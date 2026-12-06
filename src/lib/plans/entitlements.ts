@@ -1,0 +1,73 @@
+/**
+ * Single source of truth for what each plan may do. Server routes and UI both read from here.
+ * Numbers are defaults; override via env in `resolveEntitlements` if needed.
+ */
+export type PlanId = "anonymous" | "free" | "pro";
+
+export type Feature = "examAi" | "cvAdvanced" | "documentAi" | "cloudStorage" | "unbrandedExports";
+
+export interface Entitlements {
+  plan: PlanId;
+  maxFileMb: number;
+  maxFilesPerJob: number;
+  ocrPagesPerJob: number;
+  aiRequestsPerDay: number;
+  aiMaxInputChars: number;
+  features: Record<Feature, boolean>;
+}
+
+export const PLAN_ENTITLEMENTS: Record<PlanId, Entitlements> = {
+  anonymous: {
+    plan: "anonymous",
+    maxFileMb: 25,
+    maxFilesPerJob: 20,
+    ocrPagesPerJob: 10,
+    aiRequestsPerDay: 3,
+    aiMaxInputChars: 6_000,
+    features: { examAi: true, cvAdvanced: true, documentAi: true, cloudStorage: false, unbrandedExports: false },
+  },
+  free: {
+    plan: "free",
+    maxFileMb: 50,
+    maxFilesPerJob: 40,
+    ocrPagesPerJob: 25,
+    aiRequestsPerDay: 15,
+    aiMaxInputChars: 12_000,
+    features: { examAi: true, cvAdvanced: true, documentAi: true, cloudStorage: true, unbrandedExports: true },
+  },
+  pro: {
+    plan: "pro",
+    maxFileMb: 150,
+    maxFilesPerJob: 100,
+    ocrPagesPerJob: 200,
+    aiRequestsPerDay: 200,
+    aiMaxInputChars: 48_000,
+    features: { examAi: true, cvAdvanced: true, documentAi: true, cloudStorage: true, unbrandedExports: true },
+  },
+};
+
+export function getEntitlements(plan: PlanId): Entitlements {
+  return PLAN_ENTITLEMENTS[plan];
+}
+
+export function can(plan: PlanId, feature: Feature): boolean {
+  return getEntitlements(plan).features[feature];
+}
+
+/** Resolve the effective plan, treating an expired Pro subscription as Free. */
+export function effectivePlan(profile: { plan?: string | null; plan_expires_at?: string | null } | null, now = new Date()): PlanId {
+  if (!profile) return "anonymous";
+  if (profile.plan === "pro") {
+    if (!profile.plan_expires_at || new Date(profile.plan_expires_at) > now) return "pro";
+  }
+  return "free";
+}
+
+export type AiFeature = "assistant" | "exam_explain" | "cv_improve";
+
+/** Which entitlement gates each AI feature. */
+export const AI_FEATURE_GATE: Record<AiFeature, Feature | null> = {
+  assistant: null,
+  cv_improve: null,
+  exam_explain: "examAi",
+};

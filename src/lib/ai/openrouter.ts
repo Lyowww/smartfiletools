@@ -1,0 +1,96 @@
+/**
+ * OpenRouter adapter. SERVER ONLY — reads the API key from process.env and must never be
+ * imported from client components.
+ */
+import { withModelFallback, parseModelList, type AttemptError } from "./fallback";
+import { AiError, type AiProvider, type CompletionRequest, type CompletionResult } from "./types";
+
+const ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
+
+interface OpenRouterOptions {
+  apiKey: string | undefined;
+  models: string[];
+  siteUrl?: string;
+  appName?: string;
+  timeoutMs?: number;
+  fetchImpl?: typeof fetch;
+}
+
+interface OpenRouterResponse {
+  model?: string;
+  choices?: { message?: { content?: string | null } }[];
+  usage?: { prompt_tokens?: number; completion_tokens?: number };
+  error?: { message?: string; code?: number };
+}
+
+export class OpenRouterProvider implements AiProvider {
+  constructor(private readonly opts: OpenRouterOptions) {}
+
+  get configured() {
+    return Boolean(this.opts.apiKey) && this.opts.models.length > 0;
+  }
+
+  async complete(req: CompletionRequest, signal?: AbortSignal): Promise<CompletionResult> {
+    if (!this.configured) throw new AiError("not_configured", "AI is not configured on this server.");
+    const doFetch = this.opts.fetchImpl ?? fetch;
+    return withModelFallback(this.opts.models, async (model): Promise<CompletionResult | AttemptError> => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), this.opts.timeoutMs ?? 45_000);
+      const onAbort = () => controller.abort();
+      signal?.addEventListener("abort", onAbort);
+      try {
+        const res = await doFetch(ENDPOINT, {
+          method: "POST",
+          signal: controller.signal,
+          headers: {
+            Authorization: `Bearer ${this.opts.apiKey}`,
+            "Content-Type": "application/json",
+            ...(this.opts.siteUrl ? { "HTTP-Referer": this.opts.siteUrl } : {}),
+            ...(this.opts.appName ? { "X-Title": this.opts.appName } : {}),
+          },
+          body: JSON.stringify({
+            model,
+            messages: req.messages,
+            max_tokens: req.maxTokens,
+            temperature: req.temperature ?? 0.4,
+            // Reasoning models otherwise spend the whole token budget thinking and return empty content.
+            reasoning: { enabled: false },
+          }),
+        });
+        if (!res.ok) {
+          const retry = Number(res.headers.get("retry-after"));
+          return { model, status: res.status, retryAfterSeconds: Number.isFinite(retry) && retry > 0 ? retry : undefined };
+        }
+        const json = (await res.json()) as OpenRouterResponse;
+        const text = json.choices?.[0]?.message?.content?.trim();
+        if (json.error || !text) return { model, status: json.error?.code ?? 502 };
+        return {
+          text,
+          model: json.model ?? model,
+          promptTokens: json.usage?.prompt_tokens,
+          completionTokens: json.usage?.completion_tokens,
+        };
+      } catch (err) {
+        if (signal?.aborted) throw new AiError("timeout", "The request was cancelled.");
+        const aborted = err instanceof Error && err.name === "AbortError";
+        return { model, status: aborted ? 408 : 503 };
+      } finally {
+        clearTimeout(timer);
+        signal?.removeEventListener("abort", onAbort);
+      }
+    });
+  }
+}
+
+let cached: OpenRouterProvider | null = null;
+
+export function getAiProvider(): OpenRouterProvider {
+  cached ??= new OpenRouterProvider({
+    apiKey: process.env.OPENROUTER_API_KEY,
+    models: parseModelList(process.env.OPENROUTER_MODELS),
+    siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
+    appName: "SmartFileTools",
+    timeoutMs: Number(process.env.OPENROUTER_TIMEOUT_MS) || 45_000,
+  });
+  return cached;
+}

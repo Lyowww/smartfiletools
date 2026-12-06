@@ -1,0 +1,109 @@
+import "server-only";
+import { getSession } from "@/lib/supabase/server";
+import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { checkAiQuota, type Subject, type UsageStore } from "@/lib/plans/quota";
+import { MemoryUsageStore, SupabaseUsageStore, type UsageTableClient } from "@/lib/plans/usage-store";
+import type { AiFeature } from "@/lib/plans/entitlements";
+import { MemoryRateLimiter } from "@/lib/security/rate-limit";
+import { anonymousKey, logEvent, requestId } from "@/lib/security/request";
+import { parseModelList } from "./fallback";
+import { getAiProvider, OpenRouterProvider } from "./openrouter";
+import { AiError, type ChatMessage } from "./types";
+
+const memoryStore = new MemoryUsageStore();
+const burst = new MemoryRateLimiter(6, 60_000); // 6 requests / minute / subject
+
+function usageStore(): UsageStore {
+  const admin = getSupabaseAdmin();
+  return admin ? new SupabaseUsageStore(admin as unknown as UsageTableClient) : memoryStore;
+}
+
+let proProvider: OpenRouterProvider | null = null;
+function providerFor(plan: Subject["plan"]): OpenRouterProvider {
+  const base = getAiProvider();
+  const proModels = parseModelList(process.env.OPENROUTER_PRO_MODELS);
+  if (plan !== "pro" || proModels.length === 0) return base;
+  proProvider ??= new OpenRouterProvider({
+    apiKey: process.env.OPENROUTER_API_KEY,
+    models: [...proModels, ...parseModelList(process.env.OPENROUTER_MODELS)],
+    siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
+    appName: "SmartFileTools",
+  });
+  return proProvider;
+}
+
+export interface AiCallResult {
+  status: number;
+  body: Record<string, unknown>;
+  headers?: Record<string, string>;
+}
+
+/** Full AI request pipeline: identify → burst limit → quota → provider → record usage. */
+export async function runAi(headers: Headers, feature: AiFeature, messages: ChatMessage[], inputChars: number, maxTokens: number): Promise<AiCallResult> {
+  const rid = requestId();
+  const session = await getSession();
+  const subject: Subject = {
+    userId: session.userId,
+    anonKey: session.userId ? null : anonymousKey(headers, process.env.ANON_KEY_SALT),
+    plan: session.plan,
+  };
+  const provider = providerFor(subject.plan);
+  if (!provider.configured) {
+    return { status: 503, body: { error: "not_configured", message: "AI isn't configured on this server yet." } };
+  }
+
+  const rl = await burst.hit(subject.userId ?? subject.anonKey ?? "unknown");
+  if (!rl.allowed) {
+    return { status: 429, body: { error: "rate_limited", message: "You're going a bit fast. Please wait a moment." }, headers: { "Retry-After": String(rl.retryAfterSeconds) } };
+  }
+
+  const store = usageStore();
+  let decision;
+  try {
+    decision = await checkAiQuota(store, subject, feature, inputChars, { globalDailyLimit: Number(process.env.AI_GLOBAL_DAILY_LIMIT ?? 45) || 0 });
+  } catch {
+    logEvent("ai.quota_error", { rid, feature });
+    return { status: 503, body: { error: "unavailable", message: "Usage tracking is unavailable. Please try again shortly." } };
+  }
+  if (!decision.allowed) {
+    const status = decision.reason === "plan_required" ? 402 : decision.reason === "input_too_long" ? 413 : 429;
+    return { status, body: { error: decision.reason, message: decision.message, limit: decision.limit } };
+  }
+
+  const started = Date.now();
+  try {
+    const result = await provider.complete({ messages, maxTokens });
+    await store.record(subject, "ai", 1).catch(() => logEvent("ai.record_failed", { rid }));
+    logEvent("ai.ok", { rid, feature, plan: subject.plan, model: result.model, ms: Date.now() - started, inChars: inputChars });
+    return { status: 200, body: { text: result.text, model: result.model, remaining: decision.remaining, limit: decision.limit } };
+  } catch (err) {
+    const e = err instanceof AiError ? err : new AiError("unavailable", "AI is temporarily unavailable.");
+    logEvent("ai.error", { rid, feature, code: e.code, ms: Date.now() - started });
+    const status = e.code === "rate_limited" ? 429 : e.code === "bad_request" ? 400 : e.code === "not_configured" ? 503 : 502;
+    return { status, body: { error: e.code, message: e.message }, headers: e.retryAfterSeconds ? { "Retry-After": String(e.retryAfterSeconds) } : undefined };
+  }
+}
+
+/** Remaining requests today for the status endpoint. */
+export async function aiStatus(headers: Headers) {
+  const session = await getSession();
+  const { getEntitlements } = await import("@/lib/plans/entitlements");
+  const { startOfUtcDay } = await import("@/lib/plans/quota");
+  const ent = getEntitlements(session.plan);
+  const subject: Subject = { userId: session.userId, anonKey: session.userId ? null : anonymousKey(headers, process.env.ANON_KEY_SALT), plan: session.plan };
+  let used = 0;
+  try {
+    used = await usageStore().count(subject, "ai", startOfUtcDay());
+  } catch {
+    /* status is best-effort */
+  }
+  return {
+    configured: getAiProvider().configured,
+    plan: session.plan,
+    signedIn: Boolean(session.userId),
+    limit: ent.aiRequestsPerDay,
+    remaining: Math.max(0, ent.aiRequestsPerDay - used),
+    maxInputChars: ent.aiMaxInputChars,
+    examAi: ent.features.examAi,
+  };
+}

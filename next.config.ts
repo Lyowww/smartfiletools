@@ -1,0 +1,48 @@
+import type { NextConfig } from "next";
+
+const isDev = process.env.NODE_ENV !== "production";
+const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+const office = process.env.ONLYOFFICE_URL ?? "";
+const tessdata = process.env.NEXT_PUBLIC_TESSDATA_URL ? new URL(process.env.NEXT_PUBLIC_TESSDATA_URL).origin : "";
+
+// Tesseract.js loads its worker, WASM core and language data from jsDelivr by default.
+const cdn = "https://cdn.jsdelivr.net";
+
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' ${cdn} ${office}${isDev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' blob: data:",
+  "font-src 'self' data:",
+  `connect-src 'self' blob: data: ${cdn} ${tessdata} ${supabase} ${supabase.replace("https://", "wss://")}`,
+  "worker-src 'self' blob:",
+  `frame-src ${office || "'none'"}`,
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+]
+  .map((d) => d.replace(/\s+/g, " ").trim())
+  .join("; ");
+
+const nextConfig: NextConfig = {
+  reactStrictMode: true,
+  poweredByHeader: false,
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: csp },
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
+          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
+        ],
+      },
+    ];
+  },
+};
+
+export default nextConfig;

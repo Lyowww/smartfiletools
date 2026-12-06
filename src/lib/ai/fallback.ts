@@ -1,0 +1,45 @@
+/**
+ * Model fallback: try each configured model in order and move on when one is rate limited,
+ * missing or failing upstream. Client errors (400) stop immediately — another model won't fix them.
+ */
+import { AiError, type CompletionResult } from "./types";
+
+export function parseModelList(raw: string | undefined, fallback: readonly string[] = []): string[] {
+  const list = (raw ?? "")
+    .split(",")
+    .map((m) => m.trim())
+    .filter((m) => /^[a-z0-9._\-/:]+$/i.test(m));
+  return [...new Set(list.length ? list : fallback)];
+}
+
+export function shouldTryNextModel(status: number): boolean {
+  return status === 404 || status === 408 || status === 429 || status >= 500;
+}
+
+export interface AttemptError {
+  model: string;
+  status: number;
+  retryAfterSeconds?: number;
+}
+
+export async function withModelFallback(
+  models: readonly string[],
+  attempt: (model: string) => Promise<CompletionResult | AttemptError>,
+): Promise<CompletionResult> {
+  if (models.length === 0) throw new AiError("not_configured", "No AI model is configured.");
+  const failures: AttemptError[] = [];
+  for (const model of models) {
+    const res = await attempt(model);
+    if ("text" in res) return res;
+    failures.push(res);
+    if (!shouldTryNextModel(res.status)) {
+      throw new AiError("bad_request", "The AI request was rejected. Try shortening or rephrasing your text.");
+    }
+  }
+  const allRateLimited = failures.every((f) => f.status === 429);
+  if (allRateLimited) {
+    const retry = Math.max(0, ...failures.map((f) => f.retryAfterSeconds ?? 0)) || undefined;
+    throw new AiError("rate_limited", "AI models are busy right now. Please try again in a minute.", retry);
+  }
+  throw new AiError("unavailable", "AI is temporarily unavailable. Please try again later.");
+}

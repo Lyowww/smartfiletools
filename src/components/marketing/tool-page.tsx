@@ -1,0 +1,122 @@
+import type { ReactNode } from "react";
+import { JsonLd } from "@/components/seo/json-ld";
+import { Icon } from "@/components/ui/icon";
+import { Badge } from "@/components/ui/primitives";
+import { Reveal } from "@/components/ui/reveal";
+import type { Locale } from "@/i18n/config";
+import { getDict } from "@/i18n/dictionaries";
+import { localizeTool } from "@/i18n/tool-copy";
+import { LocalLink } from "@/i18n/provider";
+import { breadcrumbLd, faqLd, howToLd, pageMetadata, webAppLd } from "@/lib/seo/meta";
+import type { ToolEntry } from "@/lib/seo/tools";
+
+/**
+ * Shared layout for every tool page: heading, the working tool, then original explanatory content
+ * (how-to + FAQ) with valid structured data (WebApplication, HowTo, FAQPage, BreadcrumbList).
+ */
+export function ToolPage({ tool: base, locale, children, privacy = "local" }: { tool: ToolEntry; locale: Locale; children: ReactNode; privacy?: "local" | "ai" }) {
+  const t = getDict(locale);
+  const tool = localizeTool(base, locale);
+  const crumbs = [
+    { name: t.toolPage.breadcrumbHome, path: `/${locale}` },
+    ...(tool.category === "pdf" ? [{ name: "PDF", path: `/${locale}/pdf` }] : []),
+    { name: tool.name, path: `/${locale}${tool.href}` },
+  ];
+  const ld = [
+    webAppLd({ name: tool.name, description: tool.metaDescription, path: tool.href, locale }),
+    breadcrumbLd(crumbs),
+    ...(tool.faqs.length ? [faqLd(tool.faqs)] : []),
+    ...(tool.steps.length ? [howToLd(tool.name, tool.steps)] : []),
+  ];
+
+  return (
+    <div className="space-y-14">
+      <header className="space-y-4">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-sm text-subtle">
+          <LocalLink href="/" className="hover:text-fg">
+            {t.toolPage.breadcrumbHome}
+          </LocalLink>
+          <Icon name="chevron-right" className="size-3.5" />
+          {tool.category === "pdf" && (
+            <>
+              <LocalLink href="/pdf" className="hover:text-fg">
+                PDF
+              </LocalLink>
+              <Icon name="chevron-right" className="size-3.5" />
+            </>
+          )}
+          <span className="text-muted" aria-current="page">
+            {tool.name}
+          </span>
+        </nav>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-gradient text-balance pb-1 text-3xl font-bold tracking-tight sm:text-5xl">{tool.name}</h1>
+          {tool.badge && <Badge tone={tool.badge === "pro" ? "accent" : "warning"}>{tool.badge}</Badge>}
+        </div>
+        <p className="max-w-2xl text-lg text-muted">{tool.short}</p>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-subtle">
+          <p className="flex items-center gap-2">
+            <Icon name={privacy === "local" ? "shield" : "lock"} className="size-4 text-success" />
+            {privacy === "local" ? t.toolPage.localPrivacy : t.toolPage.aiPrivacy}
+          </p>
+          <p className="free-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold">
+            <Icon name="sparkles" className="size-3.5" /> {t.toolPage.freeNote}
+          </p>
+        </div>
+      </header>
+
+      <section aria-label="Tool">{children}</section>
+
+      {(tool.intro.length > 0 || tool.steps.length > 0) && (
+        <Reveal as="section" className="grid gap-6 lg:grid-cols-5">
+          <div className="space-y-4 lg:col-span-3">
+            <h2 className="text-xl font-semibold tracking-tight">{t.toolPage.about}</h2>
+            {tool.intro.map((p) => (
+              <p key={p.slice(0, 40)} className="leading-relaxed text-muted">
+                {p}
+              </p>
+            ))}
+          </div>
+          {tool.steps.length > 0 && (
+            <div className="glass-strong space-y-3 rounded-[28px] p-6 lg:col-span-2">
+              <h2 className="font-semibold">{t.toolPage.how}</h2>
+              <ol className="space-y-3">
+                {tool.steps.map((s, i) => (
+                  <li key={s} className="flex gap-3 text-sm">
+                    <span className="bg-grad grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold">{i + 1}</span>
+                    <span className="pt-0.5 text-muted">{s}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+        </Reveal>
+      )}
+
+      {tool.faqs.length > 0 && (
+        <Reveal as="section" className="space-y-4">
+          <h2 className="text-xl font-semibold tracking-tight">{t.toolPage.questions}</h2>
+          <div className="space-y-2">
+            {tool.faqs.map((f) => (
+              <details key={f.q} className="glass group rounded-2xl p-4 open:pb-5">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
+                  {f.q}
+                  <Icon name="chevron-down" className="size-4 shrink-0 text-subtle transition group-open:rotate-180" />
+                </summary>
+                <p className="mt-2 text-sm leading-relaxed text-muted">{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </Reveal>
+      )}
+
+      <JsonLd data={ld} />
+    </div>
+  );
+}
+
+/** Localized, complete metadata for a tool page. */
+export function toolMetadata(base: ToolEntry, locale: Locale) {
+  const tool = localizeTool(base, locale);
+  return pageMetadata({ locale, path: tool.href, title: tool.metaTitle, description: tool.metaDescription, noindex: !tool.indexable, absoluteTitle: true });
+}

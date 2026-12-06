@@ -1,0 +1,64 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { runAi } from "@/lib/ai/service";
+import { ASSISTANT_TASKS, buildAssistantMessages, buildCvImproveMessages, buildExamExplainMessages, OUTPUT_LANGUAGES } from "@/lib/ai/prompts";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+const MAX_CHARS = 60_000; // absolute ceiling; per-plan limits are enforced by the quota check
+const language = z.enum(OUTPUT_LANGUAGES).default("auto");
+
+const schema = z.discriminatedUnion("feature", [
+  z.object({
+    feature: z.literal("assistant"),
+    task: z.enum(ASSISTANT_TASKS),
+    text: z.string().trim().min(1, "Enter some text.").max(MAX_CHARS),
+    language,
+    question: z.string().trim().max(500).optional(),
+  }),
+  z.object({
+    feature: z.literal("cv_improve"),
+    section: z.string().trim().min(1).max(60),
+    text: z.string().trim().min(1).max(8_000),
+    language,
+  }),
+  z.object({
+    feature: z.literal("exam_explain"),
+    question: z.string().trim().min(3).max(4_000),
+    choices: z.array(z.string().trim().max(1_000)).max(8).default([]),
+    language,
+  }),
+]);
+
+export async function POST(req: Request) {
+  const type = req.headers.get("content-type") ?? "";
+  if (!type.includes("application/json")) return NextResponse.json({ error: "bad_request", message: "Expected JSON." }, { status: 415 });
+  const raw = await req.text();
+  if (raw.length > MAX_CHARS * 2 + 10_000) return NextResponse.json({ error: "input_too_long", message: "Request is too large." }, { status: 413 });
+
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    return NextResponse.json({ error: "bad_request", message: "Invalid JSON." }, { status: 400 });
+  }
+  const parsed = schema.safeParse(json);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "bad_request", message: parsed.error.issues[0]?.message ?? "Invalid request." }, { status: 400 });
+  }
+  const input = parsed.data;
+  if (input.feature === "assistant" && input.task === "ask" && !input.question) {
+    return NextResponse.json({ error: "bad_request", message: "Type a question about the text." }, { status: 400 });
+  }
+
+  const call =
+    input.feature === "assistant"
+      ? { messages: buildAssistantMessages(input), chars: input.text.length + (input.question?.length ?? 0), tokens: 1200 }
+      : input.feature === "cv_improve"
+        ? { messages: buildCvImproveMessages(input), chars: input.text.length, tokens: 700 }
+        : { messages: buildExamExplainMessages(input), chars: input.question.length + input.choices.join("").length, tokens: 900 };
+
+  const res = await runAi(req.headers, input.feature, call.messages, call.chars, call.tokens);
+  return NextResponse.json(res.body, { status: res.status, headers: { "Cache-Control": "no-store", ...res.headers } });
+}

@@ -1,0 +1,310 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ── Design tokens ─────────────────────────────────────────────────────── */
+/* One calm accent on neutral surfaces. Colour is used sparingly; depth comes from soft blurred glass. */
+/* Deep ink surfaces, a violet→sky accent used sparingly, and layered frosted glass for depth. */
+:root {
+  --bg: #f5f5fb;
+  --fg: #11122b;
+  --fg-muted: #4a4f6e;
+  --fg-subtle: #646886;
+  --glass-a: rgb(255 255 255 / 0.62);
+  --glass-b: rgb(255 255 255 / 0.42);
+  --glass-strong: rgb(255 255 255 / 0.78);
+  --glass-border: transparent;
+  --line: rgb(40 40 100 / 0.055);
+  --glass-highlight: rgb(255 255 255 / 0.9);
+  --glass-edge: rgb(20 20 80 / 0.05);
+  --ring: rgb(109 94 252 / 0.45);
+  --accent: #5848e6;
+  --accent-2: #2aa9f2;
+  --accent-fg: #ffffff;
+  --accent-soft: rgb(106 92 246 / 0.10);
+  --success: #0b7d58;
+  --warning: #8a5a0b;
+  --danger: #b72e2e;
+  --blob-1: rgb(124 108 255 / 0.42);
+  --blob-2: rgb(56 189 248 / 0.34);
+  --blob-3: rgb(244 114 182 / 0.22);
+  --shadow: 0 2px 6px rgb(30 30 90 / 0.04), 0 24px 48px -24px rgb(60 50 160 / 0.30);
+  --radius: 28px;
+  --grad: linear-gradient(120deg, #5f3fe8 0%, #3b61e6 55%, #1a6fc4 100%);
+  --grad-text: linear-gradient(120deg, #5f3fe8 0%, #3b61e6 55%, #1a6fc4 100%);
+}
+
+.dark {
+  --bg: #07070d;
+  --fg: #f1f2fb;
+  --fg-muted: #b3b7d0;
+  --fg-subtle: #959ab8;
+  --glass-a: rgb(255 255 255 / 0.085);
+  --glass-b: rgb(255 255 255 / 0.04);
+  --glass-strong: rgb(30 28 52 / 0.62);
+  --glass-border: transparent;
+  --line: rgb(255 255 255 / 0.06);
+  --glass-highlight: rgb(255 255 255 / 0.16);
+  --glass-edge: rgb(255 255 255 / 0.05);
+  --ring: rgb(150 138 255 / 0.6);
+  --accent: #8f82ff;
+  --accent-2: #4cc2ff;
+  --accent-fg: #07070d;
+  --accent-soft: rgb(143 130 255 / 0.14);
+  --success: #34d399;
+  --warning: #fbbf24;
+  --danger: #f87171;
+  --blob-1: rgb(106 92 246 / 0.5);
+  --blob-2: rgb(42 169 242 / 0.30);
+  --blob-3: rgb(236 72 153 / 0.22);
+  --shadow: 0 2px 8px rgb(0 0 0 / 0.35), 0 28px 56px -26px rgb(0 0 0 / 0.75);
+  --grad: linear-gradient(120deg, #6a4bf0 0%, #3f64ea 55%, #1d74c8 100%);
+  --grad-text: linear-gradient(120deg, #b4a9ff 0%, #86adff 55%, #6bd3ff 100%);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-muted: var(--fg-muted);
+  --color-subtle: var(--fg-subtle);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-line: var(--line);
+  --font-sans: var(--font-inter), var(--font-armenian), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* ── Base ──────────────────────────────────────────────────────────────── */
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--fg);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  position: relative;
+}
+
+/* Two soft, same-hue blurred fields behind everything, so the glass has something to refract. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -10vmax;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(46vmax 38vmax at 10% 2%, var(--blob-1), transparent 70%),
+    radial-gradient(40vmax 34vmax at 96% 18%, var(--blob-2), transparent 70%),
+    radial-gradient(38vmax 30vmax at 70% 62%, var(--blob-3), transparent 72%),
+    radial-gradient(44vmax 32vmax at 20% 100%, var(--blob-2), transparent 70%);
+  filter: blur(70px) saturate(140%);
+  animation: aurora 40s ease-in-out infinite alternate;
+}
+
+@keyframes aurora {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(2vmax, 1.5vmax, 0) scale(1.06); }
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* ── Glass surfaces ────────────────────────────────────────────────────── */
+@utility glass {
+  position: relative;
+  background: linear-gradient(155deg, var(--glass-a), var(--glass-b));
+  border: 0;
+  /* iOS-style glass: bright top rim, faint bottom rim, soft ambient shadow, heavy blur + saturation. */
+  box-shadow:
+    inset 0 1px 0.5px var(--glass-highlight),
+    inset 0 -1px 0.5px var(--glass-edge),
+    inset 0 0 0 0.5px var(--glass-edge),
+    var(--shadow);
+  backdrop-filter: blur(32px) saturate(185%);
+  -webkit-backdrop-filter: blur(32px) saturate(185%);
+}
+
+@utility glass-strong {
+  position: relative;
+  background: linear-gradient(155deg, var(--glass-strong), color-mix(in oklab, var(--glass-strong) 72%, transparent));
+  border: 0;
+  box-shadow:
+    inset 0 1px 0.5px var(--glass-highlight),
+    inset 0 -1px 0.5px var(--glass-edge),
+    inset 0 0 0 0.5px var(--glass-edge),
+    var(--shadow);
+  backdrop-filter: blur(44px) saturate(190%);
+  -webkit-backdrop-filter: blur(44px) saturate(190%);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass,
+  .glass-strong {
+    background: var(--glass-strong);
+  }
+}
+
+/* Cursor-following light on interactive cards (--mx/--my are set from JS; falls back to the centre). */
+@utility spotlight {
+  position: relative;
+  overflow: hidden;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), var(--accent-soft), transparent 70%);
+  }
+  &:hover::after {
+    opacity: 1;
+  }
+}
+
+/* Headline "ink": a soft top-to-bottom fade gives page titles a polished, metallic feel. */
+@utility text-gradient {
+  background: linear-gradient(180deg, var(--fg) 30%, color-mix(in oklab, var(--fg) 62%, transparent) 130%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* The one accent gradient: used for highlights, key numbers and the primary button. */
+@utility text-grad-accent {
+  background: var(--grad-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility bg-grad {
+  background: var(--grad);
+  color: #fff;
+}
+
+@utility text-balance {
+  text-wrap: balance;
+}
+
+/* ── Motion ────────────────────────────────────────────────────────────── */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); }
+  50% { transform: translateY(-10px) rotate(var(--r, 0deg)); }
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+@keyframes sheen {
+  from { transform: translateX(-120%) skewX(-18deg); }
+  to { transform: translateX(260%) skewX(-18deg); }
+}
+
+@keyframes flow {
+  to { background-position: -220% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ── Modern motion kit ─────────────────────────────────────────────────── */
+@keyframes pop {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+.animate-pop { animation: pop 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-origin: top right; }
+
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+.free-pill {
+  color: #07553b;
+  background: rgb(16 185 129 / 0.14);
+  backdrop-filter: blur(16px) saturate(160%);
+}
+.dark .free-pill { color: #6ee7b7; background: rgb(16 185 129 / 0.12); }
+
+/* Scroll reveal (hidden state only applies when JavaScript is available, so crawlers and no-JS users see everything). */
+@media (scripting: enabled) {
+  .reveal {
+    opacity: 0;
+    transform: translateY(22px) scale(0.985);
+    filter: blur(6px);
+    transition: opacity 0.8s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1), filter 0.8s;
+    transition-delay: var(--d, 0ms);
+  }
+  .reveal.in { opacity: 1; transform: none; filter: none; }
+}
+
+/* Infinite marquee of format chips */
+@keyframes marquee { to { transform: translateX(-50%); } }
+.marquee { display: flex; width: max-content; gap: 0.75rem; animation: marquee 46s linear infinite; }
+.marquee-wrap:hover .marquee { animation-play-state: paused; }
+.marquee-mask { -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+
+/* Rotating word in the hero headline */
+.rotator { display: inline-grid; vertical-align: bottom; }
+.rotator > span { grid-area: 1 / 1; opacity: 0; animation: word 15s infinite; animation-delay: calc(var(--i) * 3s); }
+@keyframes word {
+  0% { opacity: 0; transform: translateY(70%) rotateX(-40deg); filter: blur(6px); }
+  3%, 17% { opacity: 1; transform: none; filter: none; }
+  20%, 100% { opacity: 0; transform: translateY(-70%) rotateX(40deg); filter: blur(6px); }
+}
+
+/* Animated gradient text */
+.text-shimmer {
+  background: linear-gradient(100deg, #5b3fe6, #3f6bf0 50%, #1d8fd6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.dark .text-shimmer { background-image: linear-gradient(100deg, #b4a9ff, #86adff 50%, #6bd3ff); }
+
+/* Soft accent halo on the hero card (static: nothing animated off the compositor). */
+.border-glow {
+  box-shadow:
+    inset 0 1px 0.5px var(--glass-highlight),
+    0 0 0 1px color-mix(in oklab, var(--accent) 35%, transparent),
+    0 30px 70px -30px var(--accent);
+}
+
+.cv-sheet { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+/* ── Print (CV export) ─────────────────────────────────────────────────── */
+@media print {
+  body { background: #fff !important; color: #000 !important; }
+  body::before, body::after { display: none !important; }
+  .no-print { display: none !important; }
+  .print-only { display: block !important; }
+  @page { size: A4; margin: 14mm; }
+}
