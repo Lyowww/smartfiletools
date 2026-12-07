@@ -81,9 +81,9 @@ async function build(name: string, blob: Blob, urls: string[]): Promise<View> {
 }
 
 /** In-page preview of a generated file so the user can check it before downloading. */
-export function OutputPreview({ name, blob }: { name: string; blob: Blob }) {
+export function OutputPreview({ name, blob, defaultOpen = false }: { name: string; blob: Blob; defaultOpen?: boolean }) {
   const t = useT();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [view, setView] = useState<View | null>(null);
 
   useEffect(() => {
