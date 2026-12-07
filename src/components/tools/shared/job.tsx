@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { OutputPreview } from "./output-preview";
 import { Icon } from "@/components/ui/icon";
 import { Button, GlassCard, Notice, Progress } from "@/components/ui/primitives";
 import { downloadBlob } from "@/lib/core/download";
@@ -86,13 +87,16 @@ export function Results({ outputs, message, onReset }: { outputs: OutputFile[]; 
       </div>
       <ul className="divide-y divide-[var(--line)]">
         {outputs.map((o) => (
-          <li key={o.name} className="flex items-center justify-between gap-3 py-2.5">
-            <span className="min-w-0 truncate text-sm">
-              {o.name} <span className="text-subtle">· {formatBytes(o.blob.size)}</span>
-            </span>
-            <Button size="sm" variant="secondary" icon="download" onClick={() => downloadBlob(o.blob, o.name)}>
-              {t.ui.download}
-            </Button>
+          <li key={o.name} className="py-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <span className="min-w-0 truncate text-sm">
+                {o.name} <span className="text-subtle">· {formatBytes(o.blob.size)}</span>
+              </span>
+              <Button size="sm" variant="secondary" icon="download" onClick={() => downloadBlob(o.blob, o.name)}>
+                {t.ui.download}
+              </Button>
+            </div>
+            <OutputPreview name={o.name} blob={o.blob} />
           </li>
         ))}
       </ul>
