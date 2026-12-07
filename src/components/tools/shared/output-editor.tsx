@@ -2,7 +2,11 @@
 
 import dynamic from "next/dynamic";
 import type { EditorProps } from "./editors/frame";
+import { CODE_EXTS } from "@/lib/workspace/code-lang";
 
+const CodeEditor = dynamic(() => import("./editors/code-editor"), {
+  ssr: false,
+});
 const TextEditor = dynamic(() => import("./editors/text-editor"), {
   ssr: false,
 });
@@ -44,7 +48,8 @@ const TEXT = new Set([
   "rtf",
 ]);
 
-export type EditKind = "image" | "pdf" | "rich" | "text" | "grid" | "slides";
+export type EditKind =
+  "image" | "pdf" | "rich" | "text" | "code" | "grid" | "slides";
 
 export function editKind(name: string): EditKind | null {
   const ext = name.split(".").pop()?.toLowerCase() ?? "";
@@ -53,7 +58,8 @@ export function editKind(name: string): EditKind | null {
   if (ext === "html" || ext === "htm" || ext === "docx") return "rich";
   if (ext === "csv" || ext === "tsv" || ext === "xlsx") return "grid";
   if (ext === "pptx") return "slides";
-  if (TEXT.has(ext)) return "text";
+  if (ext === "rtf") return "text";
+  if (TEXT.has(ext) || CODE_EXTS.includes(ext)) return "code";
   return null;
 }
 
@@ -67,6 +73,8 @@ export function OutputEditor(props: EditorProps & { kind: EditKind }) {
       return <PdfEditor {...rest} />;
     case "rich":
       return <RichEditor {...rest} />;
+    case "code":
+      return <CodeEditor {...rest} />;
     case "grid":
       return <GridEditor {...rest} />;
     case "slides":

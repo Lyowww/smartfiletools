@@ -1,8 +1,25 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { Button, Notice } from "@/components/ui/primitives";
 import { useT } from "@/i18n/provider";
+
+/** When true the editor renders as a page section (inside the workspace shell) instead of a modal. */
+export interface InlineApi {
+  inline: boolean;
+  /** Set to "draft" while the frame runs an autosave so the host stores a draft instead of a revision. */
+  mode: { current: "save" | "draft" };
+  /** Whether the editor supports silent background saves (heavy editors opt out). */
+  autosave: boolean;
+  onDirty?: (dirty: boolean) => void;
+}
+export const InlineCtx = createContext<InlineApi | null>(null);
 
 export interface EditorProps {
   name: string;
@@ -28,25 +45,90 @@ export function EditorFrame({
   hint?: string;
 }) {
   const t = useT();
+  const ctx = useContext(InlineCtx);
+  const inline = !!ctx?.inline;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (inline) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, inline]);
+
+  const [dirty, setDirty] = useState(false);
+  const markDirty = () => {
+    if (!ctx?.autosave || dirty) return;
+    setDirty(true);
+    ctx.onDirty?.(true);
+  };
+
+  // Debounced autosave: runs the same save path, but the host stores it as a draft.
+  useEffect(() => {
+    if (!ctx || !ctx.autosave || !dirty || busy) return;
+    const timer = setTimeout(async () => {
+      ctx.mode.current = "draft";
+      try {
+        await onSave();
+      } catch {
+        /* a failed draft must never interrupt editing; the explicit Save still reports errors */
+      } finally {
+        ctx.mode.current = "save";
+      }
+    }, 2500);
+    return () => clearTimeout(timer);
+  });
 
   const save = async () => {
     setBusy(true);
     setError(null);
     try {
       await onSave();
+      setDirty(false);
+      ctx?.onDirty?.(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
+    } finally {
       setBusy(false);
     }
   };
+
+  if (inline) {
+    return (
+      <div className="space-y-3">
+        <div
+          onInput={markDirty}
+          onChange={markDirty}
+          onKeyUp={(e) =>
+            e.key.length === 1 || e.key === "Backspace" || e.key === "Delete"
+              ? markDirty()
+              : undefined
+          }
+          onClick={(e) =>
+            (e.target as HTMLElement).closest(
+              "button,select,input[type=range],input[type=color]",
+            )
+              ? markDirty()
+              : undefined
+          }
+        >
+          {children}
+        </div>
+        {hint && <p className="text-xs text-subtle">{hint}</p>}
+        {error && <Notice tone="error">{error}</Notice>}
+        <div className="flex justify-end">
+          <Button
+            icon={busy ? "spinner" : "check"}
+            onClick={save}
+            disabled={busy || !canSave}
+          >
+            {busy ? t.ui.edit.saving : t.ui.edit.save}
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
