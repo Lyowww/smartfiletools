@@ -332,13 +332,13 @@ export async function convertFile(file: File, from: Format, to: Format, onProgre
       return one("pptx", await pptxFromSlides(slides));
     }
     if (to === "html") {
-      const { renderPdfAsHtmlPages, PDF_HTML_STYLE } = await import("../pdf/render");
-      const body = await renderPdfAsHtmlPages(src.bytes, onProgress);
-      const title = stem.replace(/[<>&"]/g, "");
-      return one("html", `<!doctype html>\n<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>${PDF_HTML_STYLE}</style></head><body>\n${body}\n</body></html>\n`);
+      const { extractPdfSemanticHtml } = await import("../pdf/render");
+      const body = await extractPdfSemanticHtml(src.bytes, onProgress);
+      return one("html", H.htmlPage(body, stem));
     }
     const pages = await pdfTextLines(src.bytes);
-    const html = pages.map((lines) => H.linesToHtml(lines)).join('\n<hr data-page-break="1">\n');
+    const semantic = to === "md" || to === "docx" ? (await import("../pdf/render")).extractPdfSemanticHtml(src.bytes) : null;
+    const html = semantic ? await semantic : pages.map((lines) => H.linesToHtml(lines)).join('\n<hr data-page-break="1">\n');
     if (to === "txt") return one("txt", pages.map((p) => p.join("\n")).join("\n\n"));
     if (to === "md") return one("md", await H.htmlToMarkdown(html));
     if (to === "rtf") return one("rtf", H.textToRtf(pages.map((p) => p.join("\n")).join("\n\n")));

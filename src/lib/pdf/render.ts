@@ -7,9 +7,13 @@ type PdfJs = typeof import("pdfjs-dist");
 let pdfjsPromise: Promise<PdfJs> | null = null;
 
 async function getPdfJs(): Promise<PdfJs> {
-  if (typeof window === "undefined") throw new Error("PDF rendering is only available in the browser.");
+  if (typeof window === "undefined")
+    throw new Error("PDF rendering is only available in the browser.");
   pdfjsPromise ??= import("pdfjs-dist").then((pdfjs) => {
-    pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+      "pdfjs-dist/build/pdf.worker.min.mjs",
+      import.meta.url,
+    ).toString();
     return pdfjs;
   });
   return pdfjsPromise;
@@ -32,11 +36,18 @@ export interface RenderedPage {
 
 export async function renderPdfPages(
   bytes: Uint8Array,
-  opts: { scale?: number; format?: "image/png" | "image/jpeg"; quality?: number; pages?: number[]; onProgress?: (done: number, total: number) => void } = {},
+  opts: {
+    scale?: number;
+    format?: "image/png" | "image/jpeg";
+    quality?: number;
+    pages?: number[];
+    onProgress?: (done: number, total: number) => void;
+  } = {},
 ): Promise<RenderedPage[]> {
   const { doc, close } = await openDocument(bytes);
   const scale = opts.scale ?? 2;
-  const indices = opts.pages ?? Array.from({ length: doc.numPages }, (_, i) => i);
+  const indices =
+    opts.pages ?? Array.from({ length: doc.numPages }, (_, i) => i);
   const out: RenderedPage[] = [];
   try {
     for (const [n, index] of indices.entries()) {
@@ -52,7 +63,11 @@ export async function renderPdfPages(
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
       await page.render({ canvas, canvasContext: ctx, viewport }).promise;
-      const blob = await canvasToBlob(canvas, opts.format ?? "image/png", opts.quality ?? 0.92);
+      const blob = await canvasToBlob(
+        canvas,
+        opts.format ?? "image/png",
+        opts.quality ?? 0.92,
+      );
       out.push({ index, blob, width: canvas.width, height: canvas.height });
       page.cleanup();
       opts.onProgress?.(n + 1, indices.length);
@@ -69,7 +84,9 @@ export interface PdfTextResult {
   likelyScanned: boolean;
 }
 
-export async function extractPdfText(bytes: Uint8Array): Promise<PdfTextResult> {
+export async function extractPdfText(
+  bytes: Uint8Array,
+): Promise<PdfTextResult> {
   const { doc, close } = await openDocument(bytes);
   const pages: string[] = [];
   try {
@@ -97,7 +114,11 @@ export async function extractPdfText(bytes: Uint8Array): Promise<PdfTextResult> 
   return { pages, likelyScanned: chars < 20 * Math.max(1, pages.length) };
 }
 
-export async function renderThumbnail(bytes: Uint8Array, pageIndex = 0, width = 240): Promise<string> {
+export async function renderThumbnail(
+  bytes: Uint8Array,
+  pageIndex = 0,
+  width = 240,
+): Promise<string> {
   const { doc, close } = await openDocument(bytes);
   try {
     const page = await doc.getPage(pageIndex + 1);
@@ -115,19 +136,35 @@ export async function renderThumbnail(bytes: Uint8Array, pageIndex = 0, width = 
   }
 }
 
-export function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality?: number): Promise<Blob> {
+export function canvasToBlob(
+  canvas: HTMLCanvasElement,
+  type: string,
+  quality?: number,
+): Promise<Blob> {
   return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not encode image."))), type, quality),
+    canvas.toBlob(
+      (b) => (b ? resolve(b) : reject(new Error("Could not encode image."))),
+      type,
+      quality,
+    ),
   );
 }
 
-const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const escHtml = (s: string) =>
+  s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 
 /**
  * PDF → HTML that looks exactly like the PDF: every page is a picture of the page with the real text laid over it
  * (invisible but selectable, searchable and copyable), so nothing about the design is lost.
  */
-export async function renderPdfAsHtmlPages(bytes: Uint8Array, onProgress?: (done: number, total: number) => void): Promise<string> {
+export async function renderPdfAsHtmlPages(
+  bytes: Uint8Array,
+  onProgress?: (done: number, total: number) => void,
+): Promise<string> {
   const { doc, close } = await openDocument(bytes);
   const out: string[] = [];
   try {
@@ -159,9 +196,13 @@ export async function renderPdfAsHtmlPages(bytes: Uint8Array, onProgress?: (done
         const top = ((y - size) / base.height) * 100;
         const fs = (size / base.width) * 100;
         const w = (item.width / base.width) * 100;
-        spans.push(`<span style="left:${left.toFixed(3)}%;top:${top.toFixed(3)}%;font-size:${fs.toFixed(3)}cqw;width:${w.toFixed(3)}%">${escHtml(item.str)}</span>`);
+        spans.push(
+          `<span style="left:${left.toFixed(3)}%;top:${top.toFixed(3)}%;font-size:${fs.toFixed(3)}cqw;width:${w.toFixed(3)}%">${escHtml(item.str)}</span>`,
+        );
       }
-      out.push(`<section class="page" style="aspect-ratio:${base.width.toFixed(1)}/${base.height.toFixed(1)}"><img src="${img}" alt="Page ${i}" loading="lazy">${spans.join("")}</section>`);
+      out.push(
+        `<section class="page" style="aspect-ratio:${base.width.toFixed(1)}/${base.height.toFixed(1)}"><img src="${img}" alt="Page ${i}" loading="lazy">${spans.join("")}</section>`,
+      );
       page.cleanup();
       onProgress?.(i, doc.numPages);
     }
@@ -173,3 +214,210 @@ export async function renderPdfAsHtmlPages(bytes: Uint8Array, onProgress?: (done
 
 export const PDF_HTML_STYLE =
   "body{margin:0;background:#e9eaf2;padding:24px 12px;font-family:system-ui,sans-serif}.page{position:relative;container-type:inline-size;max-width:900px;margin:0 auto 24px;background:#fff;box-shadow:0 6px 28px rgba(20,20,60,.18);overflow:hidden}.page img{position:absolute;inset:0;width:100%;height:100%;display:block}.page span{position:absolute;color:transparent;white-space:pre;line-height:1;cursor:text}.page span::selection{background:rgba(80,110,255,.35)}";
+
+/* ── PDF → semantic HTML (headings, paragraphs, lists, tables) ───────── */
+
+interface Cell {
+  x: number;
+  w: number;
+  text: string;
+}
+interface Line {
+  y: number;
+  size: number;
+  cells: Cell[];
+}
+
+const BULLET = /^\s*([•·▪◦●■\-–*]|\d{1,3}[.)])\s+/;
+
+function groupLines(
+  items: { str: string; x: number; y: number; size: number; w: number }[],
+): Line[] {
+  const sorted = [...items].sort((a, b) => b.y - a.y || a.x - b.x);
+  const lines: Line[] = [];
+  for (const it of sorted) {
+    const last = lines[lines.length - 1];
+    if (last && Math.abs(last.y - it.y) < Math.max(2, it.size * 0.45)) {
+      last.size = Math.max(last.size, it.size);
+      last.cells.push({ x: it.x, w: it.w, text: it.str });
+    } else
+      lines.push({
+        y: it.y,
+        size: it.size,
+        cells: [{ x: it.x, w: it.w, text: it.str }],
+      });
+  }
+  // Within a line: sort by x and merge neighbours separated by a normal space into one cell, wide gaps start a new cell.
+  for (const l of lines) {
+    l.cells.sort((a, b) => a.x - b.x);
+    const merged: Cell[] = [];
+    let prevEnd = -Infinity;
+    for (const c of l.cells) {
+      const gap = c.x - prevEnd;
+      const last = merged[merged.length - 1];
+      if (last && gap < l.size * 2.2)
+        last.text +=
+          (gap > l.size * 0.15 &&
+          !last.text.endsWith(" ") &&
+          !c.text.startsWith(" ")
+            ? " "
+            : "") + c.text;
+      else merged.push({ x: c.x, w: c.w, text: c.text });
+      prevEnd = c.x + c.w;
+    }
+    l.cells = merged
+      .map((m) => ({
+        x: m.x,
+        w: m.w,
+        text: m.text.replace(/\s+/g, " ").trim(),
+      }))
+      .filter((m) => m.text);
+  }
+  return lines.filter((l) => l.cells.length);
+}
+
+/**
+ * Rebuilds real, editable HTML from a PDF's text layer: headings by font size, paragraphs by spacing,
+ * bullet/numbered lists and tables from aligned columns. Pages without text become page pictures.
+ */
+export async function extractPdfSemanticHtml(
+  bytes: Uint8Array,
+  onProgress?: (done: number, total: number) => void,
+): Promise<string> {
+  const { doc, close } = await openDocument(bytes);
+  const esc = (s: string) =>
+    s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const pagesLines: (Line[] | null)[] = [];
+  const bodyVotes = new Map<number, number>();
+  const images: (string | null)[] = [];
+  try {
+    for (let i = 1; i <= doc.numPages; i++) {
+      const page = await doc.getPage(i);
+      const content = await page.getTextContent();
+      const items: {
+        str: string;
+        x: number;
+        y: number;
+        size: number;
+        w: number;
+      }[] = [];
+      for (const it of content.items) {
+        if (!("str" in it) || !it.str.trim()) continue;
+        const [a, b, , , e, f] = it.transform as number[];
+        const size = Math.hypot(a!, b!) || 10;
+        items.push({ str: it.str, x: e!, y: f!, size, w: it.width });
+        const k = Math.round(size * 2) / 2;
+        bodyVotes.set(k, (bodyVotes.get(k) ?? 0) + it.str.length);
+      }
+      if (items.reduce((n, x) => n + x.str.length, 0) < 25) {
+        const vp = page.getViewport({ scale: 1.4 });
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.ceil(vp.width);
+        canvas.height = Math.ceil(vp.height);
+        const ctx = canvas.getContext("2d")!;
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvas, canvasContext: ctx, viewport: vp }).promise;
+        pagesLines.push(null);
+        images.push(canvas.toDataURL("image/jpeg", 0.85));
+      } else {
+        pagesLines.push(groupLines(items));
+        images.push(null);
+      }
+      page.cleanup();
+      onProgress?.(i, doc.numPages);
+    }
+  } finally {
+    await close();
+  }
+
+  let body = 10;
+  let best = -1;
+  for (const [k, v] of bodyVotes) {
+    if (v > best) {
+      best = v;
+      body = k;
+    }
+  }
+
+  const out: string[] = [];
+  pagesLines.forEach((lines, pi) => {
+    if (pi > 0) out.push('<hr data-page-break="1">');
+    if (!lines) {
+      out.push(`<p><img src="${images[pi]}" alt="Page ${pi + 1}"></p>`);
+      return;
+    }
+    let para: string[] = [];
+    let list: { tag: "ul" | "ol"; items: string[] } | null = null;
+    let table: string[][] = [];
+    const flushPara = () => {
+      if (para.length)
+        out.push(
+          `<p>${esc(para.join(" ").replace(/(\w)- (\w)/g, "$1$2"))}</p>`,
+        );
+      para = [];
+    };
+    const flushList = () => {
+      if (list)
+        out.push(
+          `<${list.tag}>${list.items.map((x) => `<li>${esc(x)}</li>`).join("")}</${list.tag}>`,
+        );
+      list = null;
+    };
+    const flushTable = () => {
+      if (table.length >= 2)
+        out.push(
+          `<table>${table.map((r, ri) => `<tr>${r.map((c) => `<${ri === 0 ? "th" : "td"}>${esc(c)}</${ri === 0 ? "th" : "td"}>`).join("")}</tr>`).join("")}</table>`,
+        );
+      else if (table.length === 1)
+        out.push(`<p>${esc(table[0]!.join("  "))}</p>`);
+      table = [];
+    };
+    const flushAll = () => {
+      flushPara();
+      flushList();
+      flushTable();
+    };
+    let prev: Line | null = null;
+    for (const l of lines) {
+      const text = l.cells.map((c) => c.text).join(" ");
+      const ratio = l.size / body;
+      const gap = prev ? prev.y - l.y : 0;
+      const cols = l.cells.length;
+      if (
+        cols >= 2 &&
+        ratio < 1.12 &&
+        (table.length === 0 || table[0]!.length === cols)
+      ) {
+        flushPara();
+        flushList();
+        table.push(l.cells.map((c) => c.text));
+        prev = l;
+        continue;
+      }
+      flushTable();
+      if (ratio >= 1.12 && text.length < 160) {
+        flushAll();
+        const h = ratio >= 1.7 ? 1 : ratio >= 1.35 ? 2 : 3;
+        out.push(`<h${h}>${esc(text)}</h${h}>`);
+      } else if (BULLET.test(text)) {
+        flushPara();
+        const ordered = /^\s*\d/.test(text);
+        const tag = ordered ? "ol" : "ul";
+        if (list && list.tag !== tag) flushList();
+        (list ??= { tag, items: [] }).items.push(text.replace(BULLET, ""));
+      } else {
+        if (list && gap < l.size * 1.9 && l.cells[0]!.x > 0)
+          list.items[list.items.length - 1] += " " + text;
+        else {
+          flushList();
+          if (para.length && gap > l.size * 1.7) flushPara();
+          para.push(text);
+        }
+      }
+      prev = l;
+    }
+    flushAll();
+  });
+  return out.join("\n");
+}

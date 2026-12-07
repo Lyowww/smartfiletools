@@ -9,7 +9,7 @@ import { useT } from "@/i18n/provider";
 type View =
   | { kind: "image"; url: string }
   | { kind: "pages"; urls: string[]; total: number }
-  | { kind: "html"; html: string }
+  | { kind: "html"; html: string; full?: boolean }
   | { kind: "text"; text: string }
   | { kind: "table"; rows: string[][] }
   | { kind: "slides"; slides: string[][] }
@@ -78,11 +78,7 @@ async function build(name: string, blob: Blob, urls: string[]): Promise<View> {
       : { kind: "none" };
   }
   if (ext === "html" || ext === "htm") {
-    const { sanitizeHtml } = await import("@/lib/convert/html-tools");
-    const raw = await blob.text();
-    const style = /<style[\s\S]*?<\/style>/gi.exec(raw)?.[0] ?? "";
-    const body = await sanitizeHtml(raw);
-    return { kind: "html", html: `${style}${body}` };
+    return { kind: "html", html: await blob.text(), full: true };
   }
   if (ext === "docx") {
     const mammoth = await import("mammoth");
@@ -210,7 +206,11 @@ export function OutputPreview({
             <iframe
               title={name}
               sandbox=""
-              srcDoc={`<base target="_blank"><body style="font:14px/1.5 system-ui;margin:12px;color:#111">${view.html}`}
+              srcDoc={
+                view.full
+                  ? view.html
+                  : `<body style="font:14px/1.5 system-ui;margin:12px;color:#111">${view.html}`
+              }
               className="h-96 w-full rounded-lg bg-white"
             />
           )}
