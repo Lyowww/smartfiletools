@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { OutputPreview } from "./output-preview";
+import { OutputEditor, editKind } from "./output-editor";
 import { Icon } from "@/components/ui/icon";
 import {
   Button,
@@ -111,6 +112,9 @@ export function Results({
 }) {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
+  const [edited, setEdited] = useState<Record<string, OutputFile>>({});
+  const [editing, setEditing] = useState<string | null>(null);
+  const files = outputs.map((o) => edited[o.name] ?? o);
   useEffect(() => {
     ref.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
@@ -135,37 +139,73 @@ export function Results({
           )}
         </div>
         <ul className="divide-y divide-[var(--line)]">
-          {outputs.map((o) => (
-            <li key={o.name} className="py-2.5">
-              <div className="flex items-center justify-between gap-3">
-                <span className="min-w-0 truncate text-sm">
-                  {o.name}{" "}
-                  <span className="text-subtle">
-                    · {formatBytes(o.blob.size)}
+          {outputs.map((orig, idx) => {
+            const o = files[idx]!;
+            const kind = editKind(o.name);
+            return (
+              <li key={orig.name} className="py-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="min-w-0 truncate text-sm">
+                    {o.name}{" "}
+                    <span className="text-subtle">
+                      · {formatBytes(o.blob.size)}
+                    </span>
+                    {edited[orig.name] && (
+                      <span className="ml-2 text-xs text-accent">
+                        {t.ui.edit.edited}
+                      </span>
+                    )}
                   </span>
-                </span>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  icon="download"
-                  onClick={() => downloadBlob(o.blob, o.name)}
-                >
-                  {t.ui.download}
-                </Button>
-              </div>
-              <OutputPreview
-                name={o.name}
-                blob={o.blob}
-                defaultOpen={outputs.length <= 3}
-              />
-            </li>
-          ))}
+                  <div className="flex shrink-0 gap-2">
+                    {kind && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        icon="edit"
+                        onClick={() => setEditing(orig.name)}
+                      >
+                        {t.ui.edit.edit}
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      icon="download"
+                      onClick={() => downloadBlob(o.blob, o.name)}
+                    >
+                      {t.ui.download}
+                    </Button>
+                  </div>
+                </div>
+                <OutputPreview
+                  name={o.name}
+                  blob={o.blob}
+                  defaultOpen={outputs.length <= 3}
+                />
+                {editing === orig.name && kind && (
+                  <OutputEditor
+                    kind={kind}
+                    name={o.name}
+                    blob={o.blob}
+                    onClose={() => setEditing(null)}
+                    onDone={(blob, name) => {
+                      setEdited((m) => ({
+                        ...m,
+                        [orig.name]: { name: name ?? o.name, blob },
+                      }));
+                      setEditing(null);
+                    }}
+                  />
+                )}
+              </li>
+            );
+          })}
         </ul>
         {outputs.length > 1 && (
           <Button
             icon="download"
             onClick={() => {
-              outputs.forEach((o, i) =>
+              files.forEach((o, i) =>
                 setTimeout(() => downloadBlob(o.blob, o.name), i * 250),
               );
             }}

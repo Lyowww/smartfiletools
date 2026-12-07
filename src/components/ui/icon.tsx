@@ -4,7 +4,7 @@ import type { IconName } from "@/lib/seo/tools";
 type UiIcon =
   | IconName
   | "upload" | "download" | "x" | "check" | "chevron-right" | "chevron-down" | "arrow-up" | "arrow-down" | "menu" | "sun" | "moon"
-  | "copy" | "alert" | "lock" | "shield" | "home" | "grid" | "user" | "plus" | "trash" | "camera" | "spinner" | "external" | "eye";
+  | "copy" | "alert" | "lock" | "shield" | "home" | "grid" | "user" | "plus" | "trash" | "camera" | "spinner" | "external" | "eye" | "edit";
 
 /** Stroke icons (24px grid, 1.6 stroke) kept in one file to avoid an icon dependency. */
 const PATHS: Record<UiIcon, string> = {
@@ -32,6 +32,7 @@ const PATHS: Record<UiIcon, string> = {
   download: "M12 4v12M7 11l5 5 5-5M4 20h16",
   x: "M6 6l12 12M18 6L6 18",
   eye: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+  edit: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
   check: "M5 12.5l4.5 4.5L19 7.5",
   "chevron-right": "M9 6l6 6-6 6",
   "chevron-down": "M6 9l6 6 6-6",

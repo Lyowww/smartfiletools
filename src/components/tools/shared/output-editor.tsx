@@ -1,0 +1,77 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import type { EditorProps } from "./editors/frame";
+
+const TextEditor = dynamic(() => import("./editors/text-editor"), {
+  ssr: false,
+});
+const GridEditor = dynamic(() => import("./editors/grid-editor"), {
+  ssr: false,
+});
+const SlidesEditor = dynamic(() => import("./editors/slides-editor"), {
+  ssr: false,
+});
+const RichEditor = dynamic(() => import("./editors/rich-editor"), {
+  ssr: false,
+});
+const ImageEditor = dynamic(() => import("./editors/image-editor"), {
+  ssr: false,
+});
+const PdfEditor = dynamic(() => import("./editors/pdf-editor"), { ssr: false });
+
+const IMG = new Set([
+  "jpg",
+  "jpeg",
+  "png",
+  "webp",
+  "gif",
+  "bmp",
+  "avif",
+  "svg",
+  "ico",
+]);
+const TEXT = new Set([
+  "txt",
+  "md",
+  "json",
+  "xml",
+  "srt",
+  "vtt",
+  "log",
+  "yaml",
+  "yml",
+  "rtf",
+]);
+
+export type EditKind = "image" | "pdf" | "rich" | "text" | "grid" | "slides";
+
+export function editKind(name: string): EditKind | null {
+  const ext = name.split(".").pop()?.toLowerCase() ?? "";
+  if (IMG.has(ext)) return "image";
+  if (ext === "pdf") return "pdf";
+  if (ext === "html" || ext === "htm" || ext === "docx") return "rich";
+  if (ext === "csv" || ext === "tsv" || ext === "xlsx") return "grid";
+  if (ext === "pptx") return "slides";
+  if (TEXT.has(ext)) return "text";
+  return null;
+}
+
+/** Opens the right editor for a generated file; calls onDone with the edited blob (and a new name if the type changed). */
+export function OutputEditor(props: EditorProps & { kind: EditKind }) {
+  const { kind, ...rest } = props;
+  switch (kind) {
+    case "image":
+      return <ImageEditor {...rest} />;
+    case "pdf":
+      return <PdfEditor {...rest} />;
+    case "rich":
+      return <RichEditor {...rest} />;
+    case "grid":
+      return <GridEditor {...rest} />;
+    case "slides":
+      return <SlidesEditor {...rest} />;
+    default:
+      return <TextEditor {...rest} />;
+  }
+}

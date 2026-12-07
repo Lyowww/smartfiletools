@@ -161,7 +161,7 @@ async function canvasPagesToPdf(canvases: HTMLCanvasElement[]): Promise<Blob> {
 
 /* ── PPTX writing ──────────────────────────────────────────────────── */
 
-async function pptxFromSlides(slides: { title?: string; lines?: string[]; image?: string; ratio?: number }[]): Promise<Blob> {
+export async function pptxFromSlides(slides: { title?: string; lines?: string[]; image?: string; ratio?: number }[]): Promise<Blob> {
   const { default: PptxGenJS } = await import("pptxgenjs");
   const pptx = new PptxGenJS();
   pptx.layout = "LAYOUT_WIDE"; // 13.33 x 7.5 in
