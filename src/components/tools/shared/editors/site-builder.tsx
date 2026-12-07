@@ -1,0 +1,905 @@
+"use client";
+
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { Select } from "@/components/ui/select";
+import { BLOCKS, SITE_TEMPLATES } from "@/lib/workspace/site-templates";
+import { exportSiteZip, importSiteZip, serializeDoc, stripEditorArtifacts } from "@/lib/workspace/site-export";
+import { DirtyCtx, EditorFrame, Loading, type EditorProps } from "./frame";
+import { ColorBtn, Ic, RB, Sep } from "./doc-icons";
+
+type LeftTab = "layers" | "insert" | "templates" | "code";
+type Viewport = "desktop" | "tablet" | "mobile";
+const VIEW_W: Record<Viewport, number | "100%"> = { desktop: "100%", tablet: 768, mobile: 390 };
+
+const EDITOR_CSS = `[data-sft-hover]{outline:1px dashed #6366f1!important;outline-offset:-1px}
+[data-sft-sel]{outline:2px solid #6366f1!important;outline-offset:-2px}
+[contenteditable=true]{outline:2px solid #22c55e!important;cursor:text}
+a{cursor:default}`;
+
+const FONT_OPTS = ["inherit", "Inter", "Arial", "Helvetica", "Georgia", "Times New Roman", "Verdana", "Trebuchet MS", "Courier New", "Comic Sans MS", "Impact", "system-ui"];
+const SHADOWS: [string, string][] = [
+  ["", "None"],
+  ["0 2px 8px rgba(0,0,0,.12)", "Soft"],
+  ["0 6px 24px rgba(0,0,0,.18)", "Medium"],
+  ["0 16px 48px rgba(0,0,0,.28)", "Strong"],
+  ["0 0 0 3px rgba(99,102,241,.5)", "Ring"],
+];
+
+const TEXT_TAGS = new Set(["H1", "H2", "H3", "H4", "H5", "H6", "P", "A", "SPAN", "LI", "BUTTON", "LABEL", "BLOCKQUOTE", "TD", "TH", "STRONG", "EM", "B", "I", "SMALL", "FIGCAPTION", "DT", "DD", "SUMMARY", "DIV", "SECTION", "HEADER", "FOOTER", "NAV", "ARTICLE", "MAIN", "UL", "OL"]);
+
+function toHex(c: string): string {
+  const m = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:[,/\s]+([\d.]+))?/.exec(c);
+  if (!m) return /^#[0-9a-f]{6}$/i.test(c) ? c : "#000000";
+  if (m[4] !== undefined && Number(m[4]) === 0) return "#ffffff";
+  return "#" + [m[1], m[2], m[3]].map((n) => Number(n).toString(16).padStart(2, "0")).join("");
+}
+
+function pathOf(el: Element, root: Element): number[] {
+  const out: number[] = [];
+  let cur: Element | null = el;
+  while (cur && cur !== root) {
+    const p: Element | null = cur.parentElement;
+    if (!p) break;
+    out.unshift(Array.prototype.indexOf.call(p.children, cur));
+    cur = p;
+  }
+  return out;
+}
+function byPath(root: Element, path: number[]): Element | null {
+  let cur: Element | null = root;
+  for (const i of path) cur = cur?.children[i] ?? null;
+  return cur;
+}
+
+
+function FieldStyle({ label, prop, ph, el, cs, fv, onChange }: { label: string; prop: string; ph?: string; el: HTMLElement | null; cs: CSSStyleDeclaration | null; fv: number; onChange: (v: string) => void }) {
+  return (
+    <label key={`${prop}-${fv}`} className="flex flex-col gap-0.5 text-[11px] text-subtle">
+      {label}
+      <input
+        key={`${prop}-${fv}`}
+        defaultValue={el ? el.style.getPropertyValue(prop) : ""}
+        placeholder={ph ?? (cs ? cs.getPropertyValue(prop) : "")}
+        disabled={!el}
+        onChange={(e) => onChange(e.target.value.trim())}
+        className="h-8 min-w-0 rounded-lg bg-[var(--line)] px-2 text-xs text-fg outline-none placeholder:text-subtle/70 disabled:opacity-40"
+      />
+    </label>
+  );
+}
+function FieldAttr({ label, attr, el, fv, onChange }: { label: string; attr: string; el: HTMLElement | null; fv: number; onChange: (v: string) => void }) {
+  return (
+    <label key={`${attr}-${fv}`} className="flex flex-col gap-0.5 text-[11px] text-subtle">
+      {label}
+      <input
+        key={`${attr}-${fv}`}
+        defaultValue={el?.getAttribute(attr) ?? ""}
+        disabled={!el}
+        onChange={(e) => {
+          const v = e.target.value;
+          if ((attr === "href" || attr === "src") && /^\s*javascript:/i.test(v)) return;
+          onChange(v);
+        }}
+        className="h-8 min-w-0 rounded-lg bg-[var(--line)] px-2 text-xs text-fg outline-none disabled:opacity-40"
+      />
+    </label>
+  );
+}
+function Sect({ title, children, open = true }: { title: string; children: React.ReactNode; open?: boolean }) {
+  return (
+    <details open={open} className="border-b border-[var(--line)] py-2">
+      <summary className="cursor-pointer text-xs font-semibold text-muted">{title}</summary>
+      <div className="mt-2 grid grid-cols-2 gap-2">{children}</div>
+    </details>
+  );
+}
+
+export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps) {
+  const markDirty = useContext(DirtyCtx);
+  const [srcDoc, setSrcDoc] = useState<string | null>(null);
+  const iframe = useRef<HTMLIFrameElement>(null);
+  const wrap = useRef<HTMLDivElement>(null);
+  const past = useRef<string[]>([]);
+  const future = useRef<string[]>([]);
+  const live = useRef("");
+  const selRef = useRef<Element | null>(null);
+  const pending = useRef<number[] | null>(null);
+  const recTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [tick, setTick] = useState(0);
+  const [fieldVer, setFieldVer] = useState(0);
+  const [tab, setTab] = useState<LeftTab>("insert");
+  const [view, setView] = useState<Viewport>("desktop");
+  const [rect, setRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [msg, setMsg] = useState("");
+  const [source, setSource] = useState("");
+  const [css, setCss] = useState("");
+  const [js, setJs] = useState("");
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const fileRef = useRef<HTMLInputElement>(null);
+  const imgRef = useRef<HTMLInputElement>(null);
+  const zipRef = useRef<HTMLInputElement>(null);
+  const bgRef = useRef<HTMLInputElement>(null);
+
+  const doc = () => iframe.current?.contentDocument ?? null;
+  const bump = () => setTick((n) => n + 1);
+  const bumpFields = () => setFieldVer((n) => n + 1);
+
+  useEffect(() => {
+    let alive = true;
+    blob.text().then((t) => {
+      if (!alive) return;
+      live.current = t;
+      setSrcDoc(t);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [blob]);
+
+  const getHtml = useCallback((): string => {
+    const d = doc();
+    if (!d) return live.current;
+    const clone = d.cloneNode(true) as Document;
+    stripEditorArtifacts(clone);
+    return serializeDoc(clone);
+  }, []);
+
+  /** Records the current DOM as an undo step. */
+  const record = useCallback(() => {
+    const next = getHtml();
+    if (next === live.current) return;
+    past.current.push(live.current);
+    if (past.current.length > 80) past.current.shift();
+    future.current = [];
+    live.current = next;
+    markDirty();
+    bump();
+  }, [getHtml, markDirty]);
+  const recordSoon = () => {
+    if (recTimer.current) clearTimeout(recTimer.current);
+    recTimer.current = setTimeout(record, 450);
+    markDirty();
+  };
+
+  const select = useCallback((el: Element | null) => {
+    const d = doc();
+    d?.querySelectorAll("[data-sft-sel]").forEach((n) => n.removeAttribute("data-sft-sel"));
+    selRef.current = el;
+    el?.setAttribute("data-sft-sel", "");
+    setFieldVer((n) => n + 1);
+    bump();
+  }, []);
+
+  const reload = (html: string) => {
+    const el = selRef.current;
+    const d = doc();
+    pending.current = el && d?.body ? pathOf(el, d.documentElement) : null;
+    live.current = html;
+    setSrcDoc(html);
+  };
+  const undo = () => {
+    const p = past.current.pop();
+    if (p === undefined) return;
+    future.current.push(live.current);
+    reload(p);
+    markDirty();
+  };
+  const redo = () => {
+    const n = future.current.pop();
+    if (n === undefined) return;
+    past.current.push(live.current);
+    reload(n);
+    markDirty();
+  };
+  const replaceAll = (html: string) => {
+    past.current.push(getHtml());
+    future.current = [];
+    selRef.current = null;
+    pending.current = null;
+    live.current = html;
+    setSrcDoc(html);
+    markDirty();
+  };
+
+  /** Wires the freshly loaded document. */
+  const setup = () => {
+    const d = doc();
+    if (!d || !d.documentElement) return;
+    const st = d.createElement("style");
+    st.setAttribute("data-sft-editor", "");
+    st.textContent = EDITOR_CSS;
+    d.head.appendChild(st);
+    let hover: Element | null = null;
+    d.addEventListener(
+      "click",
+      (e) => {
+        const t = e.target as Element;
+        if (t.closest("[contenteditable=true]")) return;
+        e.preventDefault();
+        e.stopPropagation();
+        select(t.tagName === "HTML" ? d.body : t);
+      },
+      true,
+    );
+    d.addEventListener("submit", (e) => e.preventDefault(), true);
+    d.addEventListener("mouseover", (e) => {
+      hover?.removeAttribute("data-sft-hover");
+      hover = e.target as Element;
+      if (hover !== selRef.current && hover.tagName !== "HTML") hover.setAttribute("data-sft-hover", "");
+    });
+    d.addEventListener("mouseleave", () => hover?.removeAttribute("data-sft-hover"));
+    d.addEventListener("dblclick", (e) => {
+      const t = e.target as HTMLElement;
+      if (!t || ["IMG", "HR", "HTML", "BODY", "INPUT", "SELECT"].includes(t.tagName)) return;
+      e.preventDefault();
+      t.setAttribute("contenteditable", "true");
+      t.focus();
+      const onBlur = () => {
+        t.removeEventListener("blur", onBlur);
+        t.removeAttribute("contenteditable");
+        record();
+      };
+      t.addEventListener("blur", onBlur);
+    });
+    d.addEventListener("keydown", (e) => {
+      if ((e.target as HTMLElement).isContentEditable) {
+        if (e.key === "Escape") (e.target as HTMLElement).blur();
+        return;
+      }
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.key.toLowerCase() === "z") (e.preventDefault(), e.shiftKey ? redo() : undo());
+    });
+    d.addEventListener("input", () => recordSoon());
+    d.addEventListener("scroll", () => bump(), true);
+    if (pending.current) {
+      select(byPath(d.documentElement, pending.current));
+      pending.current = null;
+    } else select(null);
+    bump();
+  };
+
+  // Overlay position follows the selected element.
+  useEffect(() => {
+    let raf = 0;
+    let last = "";
+    const loop = () => {
+      const el = selRef.current;
+      const f = iframe.current;
+      if (el && f && el.isConnected && el.tagName !== "BODY") {
+        const r = el.getBoundingClientRect();
+        const key = [r.left, r.top, r.width, r.height].map(Math.round).join(",");
+        if (key !== last) {
+          last = key;
+          setRect({ x: r.left, y: r.top, w: r.width, h: r.height });
+        }
+      } else if (last) {
+        last = "";
+        setRect(null);
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  /* ── operations on the selected element ──────────────────────────── */
+  const el = selRef.current as HTMLElement | null;
+  const live$ = (fn: (e: HTMLElement) => void, now = false) => {
+    const e = selRef.current as HTMLElement | null;
+    if (!e) return;
+    fn(e);
+    now ? record() : recordSoon();
+  };
+  const setStyle = (prop: string, val: string, refresh = false) => {
+    live$((e) => {
+      if (val === "") e.style.removeProperty(prop);
+      else e.style.setProperty(prop, val);
+      if (!e.getAttribute("style")) e.removeAttribute("style");
+    });
+    if (refresh) bumpFields();
+  };
+  const setStyle2 = (prop: string, val: string) => setStyle(prop, val, true);
+  const setAttr = (a: string, v: string) =>
+    live$((e) => {
+      if (v === "") e.removeAttribute(a);
+      else e.setAttribute(a, v);
+    });
+
+  const insertHtml = (html: string, section: boolean) => {
+    const d = doc();
+    if (!d) return;
+    const tpl = d.createElement("template");
+    tpl.innerHTML = html.trim();
+    const node = tpl.content.firstElementChild;
+    if (!node) return;
+    let target: Element | null = selRef.current;
+    if (!target || target === d.body || target === d.documentElement) d.body.appendChild(node);
+    else {
+      if (section) while (target.parentElement && target.parentElement !== d.body) target = target.parentElement;
+      target.after(node);
+    }
+    record();
+    select(node);
+    node.scrollIntoView({ block: "center" });
+  };
+  const duplicate = () =>
+    live$((e) => {
+      const c = e.cloneNode(true) as HTMLElement;
+      c.removeAttribute("data-sft-sel");
+      e.after(c);
+      select(c);
+    }, true);
+  const remove = () => {
+    const e = selRef.current;
+    if (!e || e === doc()?.body) return;
+    const next = e.nextElementSibling ?? e.previousElementSibling ?? e.parentElement;
+    e.remove();
+    record();
+    select(next && next !== doc()?.documentElement ? next : null);
+  };
+  const move = (dir: -1 | 1) =>
+    live$((e) => {
+      const sib = dir < 0 ? e.previousElementSibling : e.nextElementSibling;
+      if (!sib) return;
+      dir < 0 ? sib.before(e) : sib.after(e);
+    }, true);
+  const wrapIn = () =>
+    live$((e) => {
+      const w = e.ownerDocument.createElement("div");
+      e.before(w);
+      w.appendChild(e);
+      select(w);
+    }, true);
+  const unwrap = () =>
+    live$((e) => {
+      if (!e.parentElement || e.tagName === "BODY") return;
+      const kids = Array.from(e.childNodes);
+      kids.forEach((k) => e.before(k));
+      e.remove();
+      select(null);
+    }, true);
+  const readFile = (f: File) =>
+    new Promise<string>((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result));
+      r.onerror = () => rej(r.error);
+      r.readAsDataURL(f);
+    });
+
+  /* direct manipulation */
+  const drag = (kind: "e" | "s" | "se" | "move") => (ev: React.PointerEvent) => {
+    const e = selRef.current as HTMLElement | null;
+    if (!e) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    const sx = ev.clientX;
+    const sy = ev.clientY;
+    const r = e.getBoundingClientRect();
+    const cs = getComputedStyle(e);
+    const L = parseFloat(cs.left) || 0;
+    const T = parseFloat(cs.top) || 0;
+    if (kind === "move" && cs.position === "static") e.style.position = "relative";
+    e.style.boxSizing = "border-box";
+    const mv = (m: PointerEvent) => {
+      const dx = m.clientX - sx;
+      const dy = m.clientY - sy;
+      if (kind === "move") {
+        e.style.left = `${Math.round(L + dx)}px`;
+        e.style.top = `${Math.round(T + dy)}px`;
+      } else {
+        if (kind !== "s") e.style.width = `${Math.max(8, Math.round(r.width + dx))}px`;
+        if (kind !== "e") e.style.height = `${Math.max(8, Math.round(r.height + dy))}px`;
+      }
+    };
+    const up = () => {
+      removeEventListener("pointermove", mv);
+      removeEventListener("pointerup", up);
+      record();
+      bumpFields();
+    };
+    addEventListener("pointermove", mv);
+    addEventListener("pointerup", up);
+  };
+
+  /* actions */
+  const save = async () => {
+    onDone(new Blob([getHtml()], { type: "text/html" }));
+  };
+  const download = async () => {
+    try {
+      const zip = await exportSiteZip(getHtml());
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(zip);
+      a.download = name.replace(/\.[^.]+$/, "") + "-website.zip";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      setMsg("Downloaded a ZIP with index.html, styles.css, script.js (if the page has scripts) and assets/.");
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Export failed.");
+    }
+  };
+  const importFile = async (f: File) => {
+    try {
+      const isZip = /\.zip$/i.test(f.name) || f.type === "application/zip";
+      const html = isZip ? await importSiteZip(await f.arrayBuffer()) : await f.text();
+      if (!window.confirm("Replace the current page with the imported site?")) return;
+      replaceAll(html);
+      setMsg(`Imported ${f.name}. CSS, scripts and images were inlined so you can edit everything on one page.`);
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Import failed.");
+    }
+  };
+
+  const openCode = () => {
+    const h = getHtml();
+    setSource(h);
+    const d = new DOMParser().parseFromString(h, "text/html");
+    setCss(d.querySelector("style[data-sft-custom]")?.textContent ?? "");
+    setJs(d.querySelector("script[data-sft-custom]")?.textContent ?? "");
+  };
+  const applyCustom = () => {
+    const d = doc();
+    if (!d) return;
+    let s = d.querySelector("style[data-sft-custom]");
+    if (css.trim()) {
+      if (!s) {
+        s = d.createElement("style");
+        s.setAttribute("data-sft-custom", "");
+        d.head.appendChild(s);
+      }
+      s.textContent = css;
+    } else s?.remove();
+    let j = d.querySelector("script[data-sft-custom]");
+    if (js.trim()) {
+      if (!j) {
+        j = d.createElement("script");
+        j.setAttribute("data-sft-custom", "");
+        d.body.appendChild(j);
+      }
+      j.textContent = js;
+    } else j?.remove();
+    record();
+    setMsg("Custom CSS/JS saved into the page. Use Preview to run it.");
+  };
+
+  if (srcDoc === null)
+    return (
+      <EditorFrame title={name} onSave={save} onClose={onClose} canSave={false}>
+        <Loading />
+      </EditorFrame>
+    );
+
+  const cs = el && el.isConnected ? getComputedStyle(el) : null;
+  const inl = (p: string) => (el ? el.style.getPropertyValue(p) : "");
+  void tick;
+
+  const fv = fieldVer;
+  const F = ({ label, prop, ph }: { label: string; prop: string; ph?: string }) =>
+    FieldStyle({ label, prop, ph, el, cs, fv, onChange: (v) => setStyle(prop, v) });
+  const A = ({ label, attr }: { label: string; attr: string }) =>
+    FieldAttr({ label, attr, el, fv, onChange: (v) => setAttr(attr, v) });
+
+  const tag = el?.tagName ?? "";
+  const isText = !!el && TEXT_TAGS.has(tag);
+  const display = cs?.display ?? "";
+
+  /* layers */
+  const body = doc()?.body;
+  const Layer = ({ node, depth }: { node: Element; depth: number }) => {
+    const key = pathOf(node, doc()!.documentElement).join(".");
+    const kids = Array.from(node.children).filter((c) => !c.hasAttribute("data-sft-editor") && c.tagName !== "SCRIPT" && c.tagName !== "STYLE");
+    const open = !collapsed.has(key);
+    const label = node.tagName.toLowerCase() + (node.id ? `#${node.id}` : "") + (node.classList.length ? "." + [...node.classList][0] : "");
+    const text = kids.length === 0 ? (node.textContent ?? "").trim().slice(0, 24) : "";
+    return (
+      <div>
+        <div
+          className={`flex items-center gap-1 rounded-md px-1 py-0.5 text-xs ${selRef.current === node ? "bg-[var(--accent,#6366f1)]/25" : "hover:bg-[var(--line)]"}`}
+          style={{ paddingInlineStart: 4 + depth * 12 }}
+        >
+          {kids.length ? (
+            <button
+              type="button"
+              aria-label={open ? "Collapse" : "Expand"}
+              className="w-4 text-subtle"
+              onClick={() =>
+                setCollapsed((s) => {
+                  const n = new Set(s);
+                  open ? n.add(key) : n.delete(key);
+                  return n;
+                })
+              }
+            >
+              {open ? "▾" : "▸"}
+            </button>
+          ) : (
+            <span className="w-4" />
+          )}
+          <button type="button" className="min-w-0 flex-1 truncate text-start" onClick={() => select(node)}>
+            <span className="font-mono">{label}</span>
+            {text && <span className="ms-2 text-subtle">{text}</span>}
+          </button>
+        </div>
+        {open && kids.map((k) => <Layer key={pathOf(k, doc()!.documentElement).join(".")} node={k} depth={depth + 1} />)}
+      </div>
+    );
+  };
+
+  const w = VIEW_W[view];
+
+  return (
+    <EditorFrame title={name} onSave={save} onClose={onClose}>
+      <div className="flex flex-wrap items-center gap-1 rounded-2xl border border-[var(--line)] bg-[var(--line)]/40 px-2 py-1.5">
+        <RB label="Undo (Ctrl+Z)" icon="undo" disabled={!past.current.length} onClick={undo} />
+        <RB label="Redo" icon="redo" disabled={!future.current.length} onClick={redo} />
+        <Sep />
+        <RB label="Desktop" icon="desktop" active={view === "desktop"} onClick={() => setView("desktop")} />
+        <RB label="Tablet (768px)" icon="tablet" active={view === "tablet"} onClick={() => setView("tablet")} />
+        <RB label="Mobile (390px)" icon="phone" active={view === "mobile"} onClick={() => setView("mobile")} />
+        <Sep />
+        <RB label="Select parent" icon="chevU" text="Parent" wide disabled={!el || !el.parentElement || el.tagName === "BODY"} onClick={() => el?.parentElement && select(el.parentElement)} />
+        <RB label="Move up" icon="chevL" disabled={!el?.previousElementSibling} onClick={() => move(-1)} />
+        <RB label="Move down" icon="chevR" disabled={!el?.nextElementSibling} onClick={() => move(1)} />
+        <RB label="Duplicate" icon="copy" disabled={!el || tag === "BODY"} onClick={duplicate} />
+        <RB label="Group in container" icon="group" disabled={!el || tag === "BODY"} onClick={wrapIn} />
+        <RB label="Ungroup" icon="layers" disabled={!el || tag === "BODY" || !el?.children.length} onClick={unwrap} />
+        <RB label="Delete (Del)" icon="trash" disabled={!el || tag === "BODY"} onClick={remove} />
+        <span className="ms-auto flex items-center gap-1">
+          <RB label="Import website (.zip or .html)" icon="upload" text="Import" wide onClick={() => zipRef.current?.click()} />
+          <RB label="Preview with scripts running" icon="play" text="Preview" wide onClick={() => setPreview(getHtml())} />
+          <RB label="Download HTML + CSS + JS (.zip)" icon="download" text="Download site" wide onClick={download} />
+        </span>
+      </div>
+
+      <div className="mt-3 flex gap-3">
+        {/* left panel */}
+        <aside className="hidden max-h-[68vh] w-60 shrink-0 flex-col overflow-hidden rounded-2xl border border-[var(--line)] md:flex">
+          <div className="flex border-b border-[var(--line)] text-xs">
+            {(
+              [
+                ["insert", "Insert"],
+                ["layers", "Layers"],
+                ["templates", "Templates"],
+                ["code", "Code"],
+              ] as [LeftTab, string][]
+            ).map(([k, l]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => (setTab(k), k === "code" && openCode())}
+                className={`flex-1 px-1 py-2 font-semibold ${tab === k ? "bg-[var(--line)] text-fg" : "text-muted hover:text-fg"}`}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+          <div className="min-h-0 flex-1 overflow-auto p-2">
+            {tab === "insert" &&
+              (["Content", "Layout", "Sections"] as const).map((g) => (
+                <div key={g} className="mb-3">
+                  <p className="mb-1 text-[10px] uppercase tracking-wide text-subtle">{g}</p>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {BLOCKS.filter((b) => b.group === g).map((b) => (
+                      <button key={b.id} type="button" onClick={() => insertHtml(b.html, b.group === "Sections")} className="rounded-lg bg-[var(--line)] px-2 py-2 text-start text-xs hover:bg-[var(--line)]/70">
+                        {b.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            {tab === "insert" && (
+              <button type="button" onClick={() => imgRef.current?.click()} className="w-full rounded-lg bg-[var(--line)] px-2 py-2 text-xs">
+                Upload image…
+              </button>
+            )}
+            {tab === "layers" && body && <Layer node={body} depth={0} />}
+            {tab === "templates" && (
+              <div className="space-y-2">
+                {SITE_TEMPLATES.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => window.confirm(`Replace the current page with “${t.name}”?`) && replaceAll(t.html)}
+                    className="block w-full rounded-xl border border-[var(--line)] p-2 text-start hover:bg-[var(--line)]"
+                  >
+                    <div className="h-[104px] w-full overflow-hidden rounded-md bg-white">
+                      <iframe title={t.name} srcDoc={t.html} sandbox="" tabIndex={-1} className="pointer-events-none origin-top-left border-0 bg-white" style={{ width: 1200, height: 630, transform: "scale(0.168)" }} />
+                    </div>
+                    <span className="mt-1 block text-xs font-semibold">{t.name}</span>
+                    <span className="block text-[11px] text-subtle">{t.desc}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {tab === "code" && (
+              <div className="space-y-2">
+                <label className="block text-[11px] text-subtle">
+                  Page HTML (applies on button)
+                  <textarea value={source} onChange={(e) => setSource(e.target.value)} spellCheck={false} rows={8} className="mt-1 w-full rounded-lg bg-[var(--line)] p-2 font-mono text-[11px] text-fg outline-none" />
+                </label>
+                <button type="button" className="w-full rounded-lg bg-grad px-2 py-1.5 text-xs font-semibold" onClick={() => replaceAll(source)}>
+                  Apply HTML
+                </button>
+                <label className="block text-[11px] text-subtle">
+                  Custom CSS
+                  <textarea value={css} onChange={(e) => setCss(e.target.value)} spellCheck={false} rows={5} className="mt-1 w-full rounded-lg bg-[var(--line)] p-2 font-mono text-[11px] text-fg outline-none" />
+                </label>
+                <label className="block text-[11px] text-subtle">
+                  Custom JavaScript
+                  <textarea value={js} onChange={(e) => setJs(e.target.value)} spellCheck={false} rows={5} className="mt-1 w-full rounded-lg bg-[var(--line)] p-2 font-mono text-[11px] text-fg outline-none" />
+                </label>
+                <button type="button" className="w-full rounded-lg bg-grad px-2 py-1.5 text-xs font-semibold" onClick={applyCustom}>
+                  Apply CSS &amp; JS
+                </button>
+                <p className="text-[11px] text-subtle">Scripts are saved in the page and run in Preview and in your exported site — never inside this editor.</p>
+              </div>
+            )}
+          </div>
+        </aside>
+
+        {/* canvas */}
+        <div className="min-w-0 flex-1">
+          <div ref={wrap} className="relative h-[68vh] overflow-auto rounded-2xl bg-[#6b7280]/30 p-3">
+            <div className="relative mx-auto h-full bg-white" style={{ width: w, maxWidth: "100%" }}>
+              <iframe
+                ref={iframe}
+                title="Page"
+                sandbox="allow-same-origin"
+                srcDoc={srcDoc}
+                onLoad={setup}
+                className="block h-full w-full border-0 bg-white"
+              />
+              {rect && el && (
+                <div className="pointer-events-none absolute" style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}>
+                  <span className="pointer-events-none absolute -top-5 start-0 rounded bg-[#6366f1] px-1.5 text-[10px] font-semibold leading-4 text-white">
+                    {tag.toLowerCase()} · {Math.round(rect.w)}×{Math.round(rect.h)}
+                  </span>
+                  <span onPointerDown={drag("move")} title="Drag to move" className="pointer-events-auto absolute -start-2.5 -top-2.5 grid size-5 cursor-move place-items-center rounded-full bg-[#6366f1] text-white">
+                    <Ic n="move" size={11} />
+                  </span>
+                  <span onPointerDown={drag("e")} title="Drag to change width" className="pointer-events-auto absolute -end-1.5 top-1/2 h-4 w-2.5 -translate-y-1/2 cursor-ew-resize rounded bg-white ring-2 ring-[#6366f1]" />
+                  <span onPointerDown={drag("s")} title="Drag to change height" className="pointer-events-auto absolute -bottom-1.5 start-1/2 h-2.5 w-4 -translate-x-1/2 cursor-ns-resize rounded bg-white ring-2 ring-[#6366f1]" />
+                  <span onPointerDown={drag("se")} title="Drag to resize" className="pointer-events-auto absolute -bottom-1.5 -end-1.5 size-3 cursor-nwse-resize rounded bg-white ring-2 ring-[#6366f1]" />
+                </div>
+              )}
+            </div>
+          </div>
+          <p className="mt-1.5 text-xs text-subtle">
+            Click to select · double-click text to edit · drag the handles to move or resize · {msg || "Edits apply inline; export turns them into a stylesheet."}
+          </p>
+        </div>
+
+        {/* inspector */}
+        <aside className="hidden max-h-[68vh] w-64 shrink-0 overflow-auto rounded-2xl border border-[var(--line)] p-2 lg:block">
+          {!el ? (
+            <p className="p-3 text-xs text-subtle">Select any element on the page to style it. Use the Insert tab to add blocks, or Templates to start from a design.</p>
+          ) : (
+            <>
+              <p className="px-1 pb-1 text-xs font-semibold">
+                {tag.toLowerCase()}
+                {el.id ? `#${el.id}` : ""}
+              </p>
+              {isText && (
+                <Sect title="Text">
+                  <div className="col-span-2">
+                    <Select value={(inl("font-family") || "inherit").split(",")[0]!.replace(/["']/g, "").trim()} onChange={(e) => setStyle2("font-family", e.target.value === "inherit" ? "" : `"${e.target.value}", sans-serif`)}>
+                      {FONT_OPTS.map((f) => (
+                        <option key={f} value={f}>
+                          {f}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  {F({ label: "Size", prop: "font-size" })}
+                  <div className="text-[11px] text-subtle">
+                    Weight
+                    <Select value={inl("font-weight") || ""} onChange={(e) => setStyle2("font-weight", e.target.value)}>
+                      <option value="">Default</option>
+                      {["300", "400", "500", "600", "700", "800", "900"].map((v) => (
+                        <option key={v} value={v}>
+                          {v}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  {F({ label: "Line height", prop: "line-height" })}
+                  {F({ label: "Letter spacing", prop: "letter-spacing" })}
+                  <div className="col-span-2 flex items-center gap-1">
+                    <ColorBtn label="Text colour" icon="text" value={toHex(cs?.color ?? "")} onChange={(v) => setStyle2("color", v)} />
+                    <RB label="Align left" icon="alignLeft" active={inl("text-align") === "left"} onClick={() => setStyle2("text-align", "left")} />
+                    <RB label="Align centre" icon="alignCenter" active={inl("text-align") === "center"} onClick={() => setStyle2("text-align", "center")} />
+                    <RB label="Align right" icon="alignRight" active={inl("text-align") === "right"} onClick={() => setStyle2("text-align", "right")} />
+                    <RB label="Italic" icon="italic" active={inl("font-style") === "italic"} onClick={() => setStyle2("font-style", inl("font-style") === "italic" ? "" : "italic")} />
+                    <RB label="Underline" icon="underline" active={inl("text-decoration").includes("underline")} onClick={() => setStyle2("text-decoration", inl("text-decoration").includes("underline") ? "" : "underline")} />
+                  </div>
+                </Sect>
+              )}
+              <Sect title="Layout">
+                <div className="col-span-2 text-[11px] text-subtle">
+                  Display
+                  <Select value={inl("display") || ""} onChange={(e) => setStyle2("display", e.target.value)}>
+                    <option value="">Default ({display})</option>
+                    {["block", "flex", "grid", "inline-block", "inline", "none"].map((v) => (
+                      <option key={v} value={v}>
+                        {v}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                {display.includes("flex") && (
+                  <>
+                    <div className="text-[11px] text-subtle">
+                      Direction
+                      <Select value={inl("flex-direction") || ""} onChange={(e) => setStyle2("flex-direction", e.target.value)}>
+                        <option value="">row</option>
+                        <option value="column">column</option>
+                        <option value="row-reverse">row-reverse</option>
+                        <option value="column-reverse">column-reverse</option>
+                      </Select>
+                    </div>
+                    <div className="text-[11px] text-subtle">
+                      Wrap
+                      <Select value={inl("flex-wrap") || ""} onChange={(e) => setStyle2("flex-wrap", e.target.value)}>
+                        <option value="">nowrap</option>
+                        <option value="wrap">wrap</option>
+                      </Select>
+                    </div>
+                    <div className="text-[11px] text-subtle">
+                      Justify
+                      <Select value={inl("justify-content") || ""} onChange={(e) => setStyle2("justify-content", e.target.value)}>
+                        <option value="">start</option>
+                        {["center", "flex-end", "space-between", "space-around", "space-evenly"].map((v) => (
+                          <option key={v} value={v}>
+                            {v}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                    <div className="text-[11px] text-subtle">
+                      Align
+                      <Select value={inl("align-items") || ""} onChange={(e) => setStyle2("align-items", e.target.value)}>
+                        <option value="">stretch</option>
+                        {["flex-start", "center", "flex-end", "baseline"].map((v) => (
+                          <option key={v} value={v}>
+                            {v}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                  </>
+                )}
+                {(display.includes("flex") || display.includes("grid")) && F({ label: "Gap", prop: "gap" })}
+                {display.includes("grid") && F({ label: "Columns", prop: "grid-template-columns", ph: "repeat(3, 1fr)" })}
+              </Sect>
+              <Sect title="Size & spacing">
+                {F({ label: "Width", prop: "width" })}
+                {F({ label: "Height", prop: "height" })}
+                {F({ label: "Max width", prop: "max-width" })}
+                {F({ label: "Min height", prop: "min-height" })}
+                {F({ label: "Padding", prop: "padding" })}
+                {F({ label: "Margin", prop: "margin" })}
+              </Sect>
+              <Sect title="Appearance">
+                <div className="col-span-2 flex items-center gap-1">
+                  <span className="text-[11px] text-subtle">Background</span>
+                  <ColorBtn label="Background colour" icon="palette" value={toHex(cs?.backgroundColor ?? "")} onChange={(v) => setStyle2("background-color", v)} />
+                  <RB label="Clear background" icon="eraser" onClick={() => (setStyle2("background-color", ""), setStyle2("background-image", ""))} />
+                  <RB label="Background image" icon="image" onClick={() => bgRef.current?.click()} />
+                </div>
+                {F({ label: "Border", prop: "border", ph: "1px solid #ccc" })}
+                {F({ label: "Radius", prop: "border-radius" })}
+                {F({ label: "Opacity", prop: "opacity" })}
+                <div className="text-[11px] text-subtle">
+                  Shadow
+                  <Select value={SHADOWS.find(([v]) => v === inl("box-shadow"))?.[0] ?? ""} onChange={(e) => setStyle2("box-shadow", e.target.value)}>
+                    {SHADOWS.map(([v, l]) => (
+                      <option key={l} value={v}>
+                        {l}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              </Sect>
+              <Sect title="Position" open={false}>
+                <div className="text-[11px] text-subtle">
+                  Mode
+                  <Select value={inl("position") || ""} onChange={(e) => setStyle2("position", e.target.value)}>
+                    <option value="">static</option>
+                    {["relative", "absolute", "fixed", "sticky"].map((v) => (
+                      <option key={v} value={v}>
+                        {v}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                {F({ label: "z-index", prop: "z-index" })}
+                {F({ label: "Top", prop: "top" })}
+                {F({ label: "Left", prop: "left" })}
+                {F({ label: "Right", prop: "right" })}
+                {F({ label: "Bottom", prop: "bottom" })}
+              </Sect>
+              <Sect title="Attributes" open={tag === "A" || tag === "IMG"}>
+                {A({ label: "id", attr: "id" })}
+                {A({ label: "class", attr: "class" })}
+                {tag === "A" && (
+                  <>
+                    {A({ label: "Link (href)", attr: "href" })}
+                    {A({ label: "Target", attr: "target" })}
+                  </>
+                )}
+                {tag === "IMG" && (
+                  <>
+                    {A({ label: "Alt text", attr: "alt" })}
+                    <div className="col-span-2">
+                      <button type="button" className="w-full rounded-lg bg-[var(--line)] px-2 py-1.5 text-xs" onClick={() => fileRef.current?.click()}>
+                        Replace image…
+                      </button>
+                    </div>
+                  </>
+                )}
+              </Sect>
+            </>
+          )}
+        </aside>
+      </div>
+
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml"
+        hidden
+        onChange={async (e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f && el?.tagName === "IMG") {
+            const url = await readFile(f);
+            live$((x) => (x.removeAttribute("srcset"), x.setAttribute("src", url)), true);
+          }
+        }}
+      />
+      <input
+        ref={imgRef}
+        type="file"
+        accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml"
+        hidden
+        onChange={async (e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f) insertHtml(`<img alt="" style="max-width:100%;height:auto;display:block" src="${await readFile(f)}">`, false);
+        }}
+      />
+      <input
+        ref={bgRef}
+        type="file"
+        accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml"
+        hidden
+        onChange={async (e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f) {
+            const url = await readFile(f);
+            live$((x) => (x.style.backgroundImage = `url("${url}")`, x.style.backgroundSize = "cover", x.style.backgroundPosition = "center"), true);
+          }
+        }}
+      />
+      <input ref={zipRef} type="file" accept=".zip,.html,.htm,text/html,application/zip" hidden onChange={(e) => {
+        const f = e.target.files?.[0];
+        e.target.value = "";
+        if (f) void importFile(f);
+      }} />
+
+      {preview !== null && (
+        <div className="fixed inset-0 z-[200] flex flex-col bg-black/70 p-3" role="dialog" aria-label="Preview">
+          <div className="mb-2 flex items-center justify-between text-xs text-white">
+            <span>Preview — scripts run in an isolated sandbox</span>
+            <button type="button" onClick={() => setPreview(null)} className="rounded-lg bg-white/20 px-3 py-1.5 hover:bg-white/30">
+              Close
+            </button>
+          </div>
+          <iframe title="Preview" sandbox="allow-scripts allow-forms allow-popups" srcDoc={preview} className="min-h-0 flex-1 rounded-xl bg-white" />
+        </div>
+      )}
+    </EditorFrame>
+  );
+}

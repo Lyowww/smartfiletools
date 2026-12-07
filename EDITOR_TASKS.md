@@ -21,3 +21,11 @@ Legend: [x] done and verified · [~] partly done · [ ] open
 
 ## Later phases — not started
 Monaco/JSON tree/XML/YAML validation · Univer spreadsheet engine + formulas · PPTX with layouts/shapes · PDF annotations/forms/true redaction · layered image editor · audio/video trim · AI in editors · Google Drive · collaboration · ONLYOFFICE deployment · E2E tests · accessibility audit · SEO pages for editors.
+
+## Delivered in the "full workspace" pass
+- [x] Opaque menus (`menu-surface`)
+- [x] XLSX: Univer spreadsheet engine + ExcelJS round-trip (formulas, sheets, formats, merges, freeze panes)
+- [x] DOCX: Tiptap Word-style editor, mammoth import, extended `htmlToDocx` (fonts, colours, alignment, spacing, links, merged cells, header/footer, page numbers, page size)
+- [x] PPTX: slide model (`src/lib/workspace/deck.ts`), editor, present mode, PPTX import/export
+- [x] HTML: visual site builder, templates, blocks, ZIP import, HTML+CSS+JS+assets ZIP export
+- [ ] Real-time collaboration, comments, tracked changes, charts (spreadsheet and slides), slide animations, per-breakpoint responsive CSS, ONLYOFFICE deployment

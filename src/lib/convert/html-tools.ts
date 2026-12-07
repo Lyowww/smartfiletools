@@ -5,6 +5,12 @@
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+/** Sanitiser that keeps inline `style` (fonts, colours, alignment) for the document editor. Scripts/forms/iframes are still removed. */
+export async function sanitizeRichHtml(html: string): Promise<string> {
+  const { default: DOMPurify } = await import("dompurify");
+  return DOMPurify.sanitize(html, { USE_PROFILES: { html: true }, FORBID_TAGS: ["style", "form", "input", "button", "iframe", "object", "embed"], FORBID_ATTR: ["srcset"] });
+}
+
 export async function sanitizeHtml(html: string): Promise<string> {
   const { default: DOMPurify } = await import("dompurify");
   return DOMPurify.sanitize(html, { USE_PROFILES: { html: true }, FORBID_TAGS: ["style", "form", "input", "button", "iframe", "object", "embed"], FORBID_ATTR: ["style", "srcset"] });
@@ -139,7 +145,17 @@ async function rasterToPng(src: string): Promise<{ bytes: Uint8Array; width: num
   }
 }
 
-export async function htmlToDocx(html: string): Promise<Blob> {
+export interface DocxPageOpts {
+  size?: "A4" | "Letter";
+  landscape?: boolean;
+  /** Page margin in inches. */
+  marginIn?: number;
+  header?: string;
+  footer?: string;
+  pageNumbers?: boolean;
+}
+
+export async function htmlToDocx(html: string, page: DocxPageOpts = {}): Promise<Blob> {
   const d = await import("docx");
   const root = parseBody(html);
   type Child = InstanceType<typeof d.Paragraph> | InstanceType<typeof d.Table>;
@@ -148,12 +164,40 @@ export async function htmlToDocx(html: string): Promise<Blob> {
     H1: d.HeadingLevel.HEADING_1, H2: d.HeadingLevel.HEADING_2, H3: d.HeadingLevel.HEADING_3,
     H4: d.HeadingLevel.HEADING_4, H5: d.HeadingLevel.HEADING_5, H6: d.HeadingLevel.HEADING_6,
   };
-  type Style = { bold?: boolean; italics?: boolean; underline?: boolean; mono?: boolean };
+  type Style = { bold?: boolean; italics?: boolean; underline?: boolean; mono?: boolean; strike?: boolean; color?: string; size?: number; font?: string; highlight?: string; sup?: boolean; sub?: boolean };
+  const hex = (v: string): string | undefined => {
+    const m = v.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+    if (m) { const h = m[1] ?? ""; return (h.length === 3 ? h.replace(/./g, "$&$&") : h).toUpperCase(); }
+    const r = v.match(/^rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/i);
+    return r ? [r[1], r[2], r[3]].map((n) => Math.min(255, Number(n)).toString(16).padStart(2, "0")).join("").toUpperCase() : undefined;
+  };
+  const ALIGN: Record<string, (typeof d.AlignmentType)[keyof typeof d.AlignmentType]> = { left: d.AlignmentType.LEFT, center: d.AlignmentType.CENTER, right: d.AlignmentType.RIGHT, justify: d.AlignmentType.JUSTIFIED };
+  const alignOf = (el: HTMLElement) => ALIGN[el.style.textAlign] ?? undefined;
+  const spacingOf = (el: HTMLElement) => {
+    const lh = parseFloat(el.style.lineHeight);
+    return lh > 0 && lh < 6 ? { line: Math.round(lh * 240) } : undefined;
+  };
+  const styleOf = (el: HTMLElement, base: Style): Style => {
+    const st = el.style;
+    const out = { ...base };
+    if (st.color) out.color = hex(st.color) ?? out.color;
+    if (st.backgroundColor) out.highlight = hex(st.backgroundColor) ?? out.highlight;
+    if (st.fontFamily) out.font = (st.fontFamily.split(",")[0] ?? "").replace(/["']/g, "").trim() || out.font;
+    if (st.fontSize) {
+      const px = st.fontSize.endsWith("pt") ? parseFloat(st.fontSize) * (4 / 3) : parseFloat(st.fontSize);
+      if (px > 0) out.size = Math.round(px * 1.5); // px → half-points
+    }
+    if (st.fontWeight === "bold" || +st.fontWeight >= 600) out.bold = true;
+    if (st.fontStyle === "italic") out.italics = true;
+    if (/underline/.test(st.textDecoration || st.textDecorationLine)) out.underline = true;
+    if (/line-through/.test(st.textDecoration || st.textDecorationLine)) out.strike = true;
+    return out;
+  };
 
   async function runs(node: Node, style: Style = {}): Promise<Run[]> {
     if (node.nodeType === Node.TEXT_NODE) {
       const t = (node.textContent ?? "").replace(/\s+/g, " ");
-      return t ? [new d.TextRun({ text: t, bold: style.bold, italics: style.italics, underline: style.underline ? {} : undefined, font: style.mono ? "Courier New" : undefined })] : [];
+      return t ? [new d.TextRun({ text: t, bold: style.bold, italics: style.italics, underline: style.underline ? {} : undefined, strike: style.strike, color: style.color, size: style.size, font: style.mono ? "Courier New" : style.font, shading: style.highlight ? { type: d.ShadingType.CLEAR, fill: style.highlight, color: "auto" } : undefined, superScript: style.sup, subScript: style.sub })] : [];
     }
     if (node.nodeType !== Node.ELEMENT_NODE) return [];
     const el = node as HTMLElement;
@@ -165,12 +209,18 @@ export async function htmlToDocx(html: string): Promise<Blob> {
       const scale = Math.min(1, 560 / png.width);
       return [new d.ImageRun({ type: "png", data: png.bytes, transformation: { width: Math.max(1, Math.round(png.width * scale)), height: Math.max(1, Math.round(png.height * scale)) } })];
     }
-    const next: Style = {
+    const next: Style = styleOf(el, {
+      ...style,
       bold: style.bold || tag === "B" || tag === "STRONG" || /^H[1-6]$/.test(tag) || tag === "TH",
       italics: style.italics || tag === "I" || tag === "EM",
       underline: style.underline || tag === "U" || tag === "A",
+      strike: style.strike || tag === "S" || tag === "DEL" || tag === "STRIKE",
+      sup: style.sup || tag === "SUP",
+      sub: style.sub || tag === "SUB",
+      highlight: tag === "MARK" ? (style.highlight ?? "FFFF00") : style.highlight,
+      color: tag === "A" ? (style.color ?? "0563C1") : style.color,
       mono: style.mono || tag === "CODE" || tag === "PRE" || tag === "KBD",
-    };
+    });
     const out: Run[] = [];
     for (const c of Array.from(el.childNodes)) out.push(...(await runs(c, next)));
     return out;
@@ -181,7 +231,7 @@ export async function htmlToDocx(html: string): Promise<Blob> {
   async function para(el: HTMLElement, opts: Partial<ConstructorParameters<typeof d.Paragraph>[0] & object> = {}) {
     const r = await runs(el);
     if (r.length === 0) return;
-    children.push(new d.Paragraph({ children: r, ...(opts as object) }));
+    children.push(new d.Paragraph({ children: r, alignment: alignOf(el), spacing: spacingOf(el), ...(opts as object) }));
   }
 
   async function block(node: Node, depth = 0): Promise<void> {
@@ -224,7 +274,9 @@ export async function htmlToDocx(html: string): Promise<Blob> {
         const cells = [];
         for (const td of Array.from(tr.cells)) {
           const r = await runs(td);
-          cells.push(new d.TableCell({ children: [new d.Paragraph({ children: r })] }));
+          const span = Math.max(1, (td as HTMLTableCellElement).colSpan || 1);
+          const bg = hex(td.style.backgroundColor || "") ?? (td.tagName === "TH" ? "F0F0F4" : undefined);
+          cells.push(new d.TableCell({ columnSpan: span > 1 ? span : undefined, shading: bg ? { type: d.ShadingType.CLEAR, fill: bg, color: "auto" } : undefined, children: [new d.Paragraph({ children: r, alignment: alignOf(td) })] }));
         }
         if (cells.length) rows.push(new d.TableRow({ children: cells }));
       }
@@ -246,7 +298,24 @@ export async function htmlToDocx(html: string): Promise<Blob> {
 
   for (const c of Array.from(root.childNodes)) await block(c);
   if (children.length === 0) children.push(new d.Paragraph({}));
-  const doc = new d.Document({ creator: "SmartFileTools", sections: [{ children }] });
+  const m = Math.round((page.marginIn ?? 1) * 1440);
+  const sz = page.size === "Letter" ? { width: 12240, height: 15840 } : { width: 11906, height: 16838 };
+  const hdr = page.header?.trim();
+  const ftr = page.footer?.trim();
+  const footerKids: InstanceType<typeof d.Paragraph>[] = [];
+  if (ftr) footerKids.push(new d.Paragraph({ alignment: d.AlignmentType.CENTER, children: [new d.TextRun({ text: ftr, size: 18, color: "666666" })] }));
+  if (page.pageNumbers) footerKids.push(new d.Paragraph({ alignment: d.AlignmentType.CENTER, children: [new d.TextRun({ children: [d.PageNumber.CURRENT], size: 18, color: "666666" })] }));
+  const doc = new d.Document({
+    creator: "SmartFileTools",
+    sections: [
+      {
+        properties: { page: { size: { ...sz, orientation: page.landscape ? d.PageOrientation.LANDSCAPE : d.PageOrientation.PORTRAIT }, margin: { top: m, bottom: m, left: m, right: m } } },
+        headers: hdr ? { default: new d.Header({ children: [new d.Paragraph({ children: [new d.TextRun({ text: hdr, size: 18, color: "666666" })] })] }) } : undefined,
+        footers: footerKids.length ? { default: new d.Footer({ children: footerKids }) } : undefined,
+        children,
+      },
+    ],
+  });
   return d.Packer.toBlob(doc);
 }
 

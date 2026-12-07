@@ -115,7 +115,7 @@ export function Select({ id, value, onChange, disabled, className, children }: S
         <Icon name="chevron-down" className={cn("size-4 shrink-0 text-subtle transition", open && "rotate-180")} />
       </button>
       {open && (
-        <div className="animate-fade-up absolute z-50 mt-2 w-full overflow-hidden rounded-3xl bg-[color-mix(in_oklab,var(--bg)_90%,var(--accent))]/95 p-2 shadow-[0_30px_70px_-20px_rgb(0_0_0/0.5),inset_0_1px_0.5px_var(--glass-highlight)] backdrop-blur-2xl">
+        <div className="animate-fade-up absolute z-50 mt-2 w-full overflow-hidden rounded-3xl menu-surface p-2">
           {searchable && (
             <input
               autoFocus

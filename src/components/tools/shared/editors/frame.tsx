@@ -20,6 +20,8 @@ export interface InlineApi {
   onDirty?: (dirty: boolean) => void;
 }
 export const InlineCtx = createContext<InlineApi | null>(null);
+/** Lets canvas/third-party editors report edits so autosave and the unsaved warning work. */
+export const DirtyCtx = createContext<() => void>(() => {});
 
 export interface EditorProps {
   name: string;
@@ -58,9 +60,12 @@ export function EditorFrame({
   }, [onClose, inline]);
 
   const [dirty, setDirty] = useState(false);
+  // Every edit bumps `edits`, which restarts the autosave debounce (so later edits are drafted too).
+  const [edits, setEdits] = useState(0);
   const markDirty = () => {
-    if (!ctx?.autosave || dirty) return;
+    if (!ctx?.autosave) return;
     setDirty(true);
+    setEdits((n) => n + 1);
     ctx.onDirty?.(true);
   };
 
@@ -78,7 +83,8 @@ export function EditorFrame({
       }
     }, 2500);
     return () => clearTimeout(timer);
-  });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [edits, dirty, busy]);
 
   const save = async () => {
     setBusy(true);
@@ -97,24 +103,26 @@ export function EditorFrame({
   if (inline) {
     return (
       <div className="space-y-3">
-        <div
-          onInput={markDirty}
-          onChange={markDirty}
-          onKeyUp={(e) =>
-            e.key.length === 1 || e.key === "Backspace" || e.key === "Delete"
-              ? markDirty()
-              : undefined
-          }
-          onClick={(e) =>
-            (e.target as HTMLElement).closest(
-              "button,select,input[type=range],input[type=color]",
-            )
-              ? markDirty()
-              : undefined
-          }
-        >
-          {children}
-        </div>
+        <DirtyCtx.Provider value={markDirty}>
+          <div
+            onInput={markDirty}
+            onChange={markDirty}
+            onKeyUp={(e) =>
+              e.key.length === 1 || e.key === "Backspace" || e.key === "Delete"
+                ? markDirty()
+                : undefined
+            }
+            onClick={(e) =>
+              (e.target as HTMLElement).closest(
+                "button,select,input[type=range],input[type=color]",
+              )
+                ? markDirty()
+                : undefined
+            }
+          >
+            {children}
+          </div>
+        </DirtyCtx.Provider>
         {hint && <p className="text-xs text-subtle">{hint}</p>}
         {error && <Notice tone="error">{error}</Notice>}
         <div className="flex justify-end">

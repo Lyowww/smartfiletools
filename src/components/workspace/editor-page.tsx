@@ -216,7 +216,7 @@ export function EditorPage({ id }: { id: string }) {
           {showExport && (
             <div
               role="menu"
-              className="glass-strong absolute right-0 top-full z-30 mt-2 w-64 rounded-2xl p-1.5"
+              className="menu-surface absolute right-0 top-full z-30 mt-2 w-64 rounded-2xl p-1.5"
             >
               <button
                 role="menuitem"

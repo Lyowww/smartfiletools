@@ -10,13 +10,19 @@ const CodeEditor = dynamic(() => import("./editors/code-editor"), {
 const TextEditor = dynamic(() => import("./editors/text-editor"), {
   ssr: false,
 });
-const GridEditor = dynamic(() => import("./editors/grid-editor"), {
+const GridEditor = dynamic(() => import("./editors/sheet-editor"), {
   ssr: false,
 });
 const SlidesEditor = dynamic(() => import("./editors/slides-editor"), {
   ssr: false,
 });
 const RichEditor = dynamic(() => import("./editors/rich-editor"), {
+  ssr: false,
+});
+const DocEditor = dynamic(() => import("./editors/doc-editor"), {
+  ssr: false,
+});
+const SiteBuilder = dynamic(() => import("./editors/site-builder"), {
   ssr: false,
 });
 const ImageEditor = dynamic(() => import("./editors/image-editor"), {
@@ -49,13 +55,14 @@ const TEXT = new Set([
 ]);
 
 export type EditKind =
-  "image" | "pdf" | "rich" | "text" | "code" | "grid" | "slides";
+  "image" | "pdf" | "rich" | "doc" | "site" | "text" | "code" | "grid" | "slides";
 
 export function editKind(name: string): EditKind | null {
   const ext = name.split(".").pop()?.toLowerCase() ?? "";
   if (IMG.has(ext)) return "image";
   if (ext === "pdf") return "pdf";
-  if (ext === "html" || ext === "htm" || ext === "docx") return "rich";
+  if (ext === "docx") return "doc";
+  if (ext === "html" || ext === "htm") return "site";
   if (ext === "csv" || ext === "tsv" || ext === "xlsx") return "grid";
   if (ext === "pptx") return "slides";
   if (ext === "rtf") return "text";
@@ -71,6 +78,10 @@ export function OutputEditor(props: EditorProps & { kind: EditKind }) {
       return <ImageEditor {...rest} />;
     case "pdf":
       return <PdfEditor {...rest} />;
+    case "doc":
+      return <DocEditor {...rest} />;
+    case "site":
+      return <SiteBuilder {...rest} />;
     case "rich":
       return <RichEditor {...rest} />;
     case "code":

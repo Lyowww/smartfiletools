@@ -28,9 +28,9 @@ export async function makeNew(type: NewType, title: string): Promise<Blob> {
       return (await import("@/lib/convert/office-lite")).writeXlsx(
         Array.from({ length: 12 }, () => Array<string>(6).fill("")),
       );
-    case "pptx":
-      return (await import("@/lib/convert/browser")).pptxFromSlides([
-        { title, lines: ["Click Edit to add content"] },
-      ]);
+    case "pptx": {
+      const { newDeck, deckToPptx } = await import("@/lib/workspace/deck");
+      return deckToPptx(newDeck(title));
+    }
   }
 }

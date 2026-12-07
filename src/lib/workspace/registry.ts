@@ -4,7 +4,7 @@
  * Framework-free: safe for the browser and for tests.
  */
 export type EditorId =
-  "text" | "code" | "grid" | "slides" | "rich" | "image" | "pdf" | "viewer";
+  "text" | "code" | "grid" | "slides" | "rich" | "doc" | "site" | "image" | "pdf" | "viewer";
 export type Support = "full" | "partial" | "preview" | "unsupported";
 
 export interface Capability {
@@ -101,26 +101,26 @@ export const CAPABILITIES: Record<string, Capability> = Object.fromEntries(
     cap(
       "html",
       "Web page",
-      "rich",
+      "site",
       "full",
       ["txt", "md"],
-      "Visual editor; scripts are removed on save.",
+      "Visual website builder: templates, components, layers, live styling, custom CSS/JS and HTML/CSS/JS export. Scripts are kept in the file but never run inside the editor.",
     ),
     cap(
       "htm",
       "Web page",
-      "rich",
+      "site",
       "full",
       ["txt", "md"],
-      "Visual editor; scripts are removed on save.",
+      "Visual website builder: templates, components, layers, live styling, custom CSS/JS and HTML/CSS/JS export. Scripts are kept in the file but never run inside the editor.",
     ),
     cap(
       "docx",
       "Word document",
-      "rich",
-      "partial",
+      "doc",
+      "full",
       ["html", "txt", "md"],
-      "Basic editor: headings, lists, tables and inline styles. Page layout, headers/footers, comments and tracked changes are not preserved. Full-fidelity editing needs an ONLYOFFICE server (see docs/OFFICE_INTEGRATION.md).",
+      "Word-style editor: fonts, sizes, colours, lists, tables, images, links, find & replace, page setup, header/footer and page numbers. Headers/footers, comments, tracked changes and complex page layout in the original file are not carried over.",
     ),
     cap("csv", "CSV table", "grid", "full", ["tsv", "xlsx"]),
     cap("tsv", "TSV table", "grid", "full", ["csv", "xlsx"]),
@@ -130,7 +130,7 @@ export const CAPABILITIES: Record<string, Capability> = Object.fromEntries(
       "grid",
       "partial",
       ["csv", "tsv"],
-      "Cell values only: the first sheet is edited, formulas, styles and charts are not preserved.",
+      "Real spreadsheet engine: formulas, multiple sheets, formatting, merged cells, freeze panes, filter, sort, find & replace. Charts, images, conditional formatting, data validation and comments are not saved yet.",
     ),
     cap(
       "pptx",
@@ -138,7 +138,7 @@ export const CAPABILITIES: Record<string, Capability> = Object.fromEntries(
       "slides",
       "partial",
       [],
-      "Slide titles and bullet text only; pictures, layouts and themes are not preserved. Picture-only decks can't be edited.",
+      "Slide editor: text boxes, shapes, pictures, tables, layouts, themes, backgrounds, speaker notes and present mode. Animations, transitions, charts, SmartArt and per-word formatting inside one text box are not carried over.",
     ),
     cap(
       "pdf",
@@ -318,6 +318,8 @@ export function detect(
       capabilityFor(claimed).editor === "text" ||
       capabilityFor(claimed).editor === "code" ||
       capabilityFor(claimed).editor === "rich" ||
+      capabilityFor(claimed).editor === "doc" ||
+      capabilityFor(claimed).editor === "site" ||
       capabilityFor(claimed).editor === "grid"
     ) {
       ext = "bin";
