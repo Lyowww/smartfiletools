@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { Button, GlassCard, Notice, Segmented } from "@/components/ui/primitives";
+import { Select } from "@/components/ui/select";
 import { copyText, downloadBlob } from "@/lib/core/download";
 import { recordActivity } from "@/lib/core/history";
 import { cn } from "@/lib/core/cn";
@@ -49,6 +50,9 @@ export function CvBuilder({ initialTemplate }: { initialTemplate?: CvTemplate })
   const [importError, setImportError] = useState<string | null>(null);
   const [format, setFormat] = useState<CvFormat>("pdf");
   const [saving, setSaving] = useState(false);
+  const [confirmNew, setConfirmNew] = useState(false);
+  // Bumped by "New CV" so the panels forget their own state (open entries, job description, AI replies).
+  const [draft, setDraft] = useState(0);
   const sheetRef = useRef<HTMLDivElement>(null);
   const tx = useTx();
   const ai = useAi();
@@ -82,6 +86,16 @@ export function CvBuilder({ initialTemplate }: { initialTemplate?: CvTemplate })
   const set = <K extends keyof CvData>(key: K, value: CvData[K]) => setCv((c) => ({ ...c, [key]: value }));
   const hasContent = Boolean(cv.name.trim() || cv.summary.trim() || cv.skills.trim() || cv.experience.some((e) => e.role.trim()));
 
+  function startNew() {
+    setCv(emptyCv(cv.locale));
+    setDraft((n) => n + 1);
+    setConfirmNew(false);
+    setGallery(true);
+    setTab("edit");
+    setCopied(false);
+    setImportError(null);
+  }
+
   async function download() {
     if (!sheetRef.current) return;
     setSaving(true);
@@ -99,12 +113,15 @@ export function CvBuilder({ initialTemplate }: { initialTemplate?: CvTemplate })
 
   return (
     <div className="space-y-4">
-      <GlassCard className="no-print flex flex-wrap items-center gap-3 p-3">
+      <GlassCard className="no-print relative z-30 flex flex-wrap items-center gap-3 p-3">
         <Segmented<CvLocale> label={t.cv.language} value={cv.locale} onChange={(v) => set("locale", v)} options={[{ value: "en", label: "EN" }, { value: "hy", label: "ՀԱՅ" }, { value: "ru", label: "РУС" }]} />
         <Button variant={gallery ? "primary" : "secondary"} size="sm" icon="grid" onClick={() => setGallery((v) => !v)}>
           {t.cv.templates} ({TEMPLATES.length})
         </Button>
         <div className="ml-auto flex flex-wrap gap-2">
+          <Button variant="secondary" size="sm" icon="plus" aria-expanded={confirmNew} onClick={() => setConfirmNew((v) => !v)}>
+            {tx("New CV")}
+          </Button>
           <Button variant="secondary" size="sm" icon="copy" onClick={async () => setCopied(await copyText(cvToPlainText(cv)))}>
             {copied ? t.ui.copied : t.cv.copyText}
           </Button>
@@ -130,19 +147,37 @@ export function CvBuilder({ initialTemplate }: { initialTemplate?: CvTemplate })
               if (parsed) setCv(parsed);
             }}
           />
-          <select aria-label={tx("File type")} value={format} onChange={(e) => setFormat(e.target.value as CvFormat)} className="glass h-9 rounded-full px-3 text-sm font-medium">
-            {CV_FORMATS.map((f) => (
-              <option key={f} value={f}>{{ pdf: "PDF", docx: "Word (.docx)", png: "PNG", jpg: "JPG", txt: "TXT" }[f]}</option>
-            ))}
-          </select>
+          <div className="w-40">
+            <Select label={tx("File type")} value={format} onChange={(e) => setFormat(e.target.value as CvFormat)} className="!h-9 !rounded-full font-medium">
+              {CV_FORMATS.map((f) => (
+                <option key={f} value={f}>{{ pdf: "PDF", docx: "Word (.docx)", png: "PNG", jpg: "JPG", txt: "TXT" }[f]}</option>
+              ))}
+            </Select>
+          </div>
           <Button size="sm" icon="download" loading={saving} onClick={() => void download()}>
             {tx("Download")}
           </Button>
         </div>
       </GlassCard>
+      {confirmNew && (
+        <GlassCard className="no-print flex flex-wrap items-center justify-between gap-3 p-4" role="alertdialog" aria-label={tx("Start a new CV?")}>
+          <div className="min-w-0">
+            <p className="font-semibold">{tx("Start a new CV?")}</p>
+            <p className="text-sm text-subtle">{tx("Everything in this one will be cleared. Use Backup first if you want to keep it.")}</p>
+          </div>
+          <div className="flex gap-2">
+            <Button size="sm" icon="plus" onClick={startNew}>
+              {tx("Start new")}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setConfirmNew(false)}>
+              {tx("Cancel")}
+            </Button>
+          </div>
+        </GlassCard>
+      )}
       {importError && <Notice tone="error">{importError}</Notice>}
 
-      <CvImport cv={cv} ai={ai} onImport={(next) => { setCv(next); setGallery(false); }} />
+      <CvImport key={`import-${draft}`} cv={cv} ai={ai} onImport={(next) => { setCv(next); setGallery(false); }} />
 
       {gallery && <TemplateGallery cv={cv} sampleSource={hasContent ? cv : null} onPick={(id) => set("template", id)} />}
 
@@ -185,11 +220,11 @@ export function CvBuilder({ initialTemplate }: { initialTemplate?: CvTemplate })
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <div className={tab === "edit" ? "no-print min-w-0 space-y-4" : "no-print hidden min-w-0 space-y-4 lg:block"}>
-          <CvForm cv={cv} set={set} setCv={setCv} />
-          <CvAts cv={cv} />
+          <CvForm key={`form-${draft}`} cv={cv} set={set} setCv={setCv} />
+          <CvAts key={`ats-${draft}`} cv={cv} />
         </div>
         <div className={cn("min-w-0 space-y-3 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto", tab === "preview" ? "block" : "hidden lg:block")}>
-          <CvAssistant cv={cv} ai={ai} onApply={setCv} />
+          <CvAssistant key={`assistant-${draft}`} cv={cv} ai={ai} onApply={setCv} />
           <div className="no-print text-xs text-subtle">{tx("Live preview · A4 · The download looks exactly like this.")}</div>
           <PagedPreview cv={cv} source={sheetRef} />
         </div>

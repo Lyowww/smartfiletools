@@ -11,6 +11,8 @@ interface Opt {
 
 export interface SelectProps {
   id?: string;
+  /** Accessible name, when no <label> points at the control. */
+  label?: string;
   value: string;
   onChange: (e: ChangeEvent<HTMLSelectElement>) => void;
   disabled?: boolean;
@@ -21,7 +23,7 @@ export interface SelectProps {
 const SEARCH_FROM = 10;
 
 /** Custom dropdown (listbox) with the same API as a native <select>: glass panel, keyboard support, search for long lists. */
-export function Select({ id, value, onChange, disabled, className, children }: SelectProps) {
+export function Select({ id, label, value, onChange, disabled, className, children }: SelectProps) {
   const options = useMemo<Opt[]>(
     () =>
       Children.toArray(children).flatMap((c) => {
@@ -100,6 +102,7 @@ export function Select({ id, value, onChange, disabled, className, children }: S
         id={id}
         type="button"
         role="combobox"
+        aria-label={label}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listId}
