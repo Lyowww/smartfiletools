@@ -21,6 +21,8 @@ import { PagedPreview } from "./paged-preview";
 import { FitSheet } from "./fit-sheet";
 
 const STORAGE_KEY = "sft-cv-v1";
+/** The website language the draft was last saved under. */
+const SITE_LOCALE_KEY = "sft-cv-site-locale";
 
 /** Downscale + centre-crop a photo to a small square JPEG so it stays light in localStorage. */
 async function photoToDataUrl(file: File): Promise<string> {
@@ -63,25 +65,31 @@ export function CvBuilder({ initialTemplate }: { initialTemplate?: CvTemplate })
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       const parsed = saved ? parseCvJson(saved) : null;
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate draft from localStorage after mount
-      if (parsed) setCv(initialTemplate ? { ...parsed, template: initialTemplate } : parsed);
+      if (parsed) {
+        // A new website language moves the CV to it. Otherwise the choice made in the CV's own switch stays.
+        const before = localStorage.getItem(SITE_LOCALE_KEY);
+        const locale = before && before !== pageLocale ? pageLocale : parsed.locale;
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate draft from localStorage after mount
+        setCv({ ...parsed, locale, template: initialTemplate ?? parsed.template });
+      }
     } catch {
       /* storage unavailable */
     }
     setLoaded(true);
-  }, [initialTemplate]);
+  }, [initialTemplate, pageLocale]);
 
   useEffect(() => {
     if (!loaded) return;
     const id = setTimeout(() => {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(cv));
+        localStorage.setItem(SITE_LOCALE_KEY, pageLocale);
       } catch {
         /* storage full or unavailable */
       }
     }, 400);
     return () => clearTimeout(id);
-  }, [cv, loaded]);
+  }, [cv, loaded, pageLocale]);
 
   const set = <K extends keyof CvData>(key: K, value: CvData[K]) => setCv((c) => ({ ...c, [key]: value }));
   const hasContent = Boolean(cv.name.trim() || cv.summary.trim() || cv.skills.trim() || cv.experience.some((e) => e.role.trim()));
