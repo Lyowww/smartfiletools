@@ -9,6 +9,7 @@ import {
 } from "react";
 import { Button, Notice } from "@/components/ui/primitives";
 import { useT } from "@/i18n/provider";
+import { AiBar, type AiAdapter } from "./ai-bar";
 
 /** When true the editor renders as a page section (inside the workspace shell) instead of a modal. */
 export interface InlineApi {
@@ -38,6 +39,7 @@ export function EditorFrame({
   onClose,
   canSave = true,
   hint,
+  ai,
 }: {
   title: string;
   children: ReactNode;
@@ -45,6 +47,8 @@ export function EditorFrame({
   onClose: () => void;
   canSave?: boolean;
   hint?: string;
+  /** Lets the user change the file by describing the change. */
+  ai?: AiAdapter;
 }) {
   const t = useT();
   const ctx = useContext(InlineCtx);
@@ -102,8 +106,9 @@ export function EditorFrame({
 
   if (inline) {
     return (
-      <div className="space-y-3">
+      <div className="sft-editing space-y-3">
         <DirtyCtx.Provider value={markDirty}>
+          {ai && canSave && <AiBar adapter={ai} onChange={markDirty} />}
           <div
             onInput={markDirty}
             onChange={markDirty}
@@ -140,7 +145,7 @@ export function EditorFrame({
 
   return (
     <div
-      className="fixed inset-0 z-[80] grid place-items-center bg-black/55 p-3 backdrop-blur-sm"
+      className="sft-editing fixed inset-0 z-[80] grid place-items-center bg-black/55 p-3 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -156,7 +161,10 @@ export function EditorFrame({
             aria-label={t.ui.edit.cancel}
           />
         </div>
-        <div className="min-h-0 flex-1 overflow-auto px-5 pb-3">{children}</div>
+        <div className="min-h-0 flex-1 overflow-auto px-5 pb-3">
+          {ai && canSave && <AiBar adapter={ai} onChange={markDirty} />}
+          {children}
+        </div>
         <div className="space-y-2 px-5 py-4">
           {hint && <p className="text-xs text-subtle">{hint}</p>}
           {error && <Notice tone="error">{error}</Notice>}

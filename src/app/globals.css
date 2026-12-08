@@ -414,3 +414,8 @@ body::before {
   .print-only { display: block !important; }
   @page { size: A4; margin: 14mm; }
 }
+
+/* An open editor is a work surface: no falling snow or drifts over it. */
+html:has(.sft-editing) .sft-weather {
+  display: none;
+}

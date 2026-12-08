@@ -1,10 +1,14 @@
 /**
  * XLSX/CSV ↔ Univer workbook snapshot. Preserves: sheets and their order, values, formulas (with cached results),
  * number formats, fonts (bold/italic/underline/strike/size/name/colour), fills, alignment, wrap, borders,
- * merged cells, column widths, row heights and frozen panes.
- * NOT preserved (documented): charts, images, conditional formats, data validation, comments, pivot tables, macros.
+ * merged cells, column widths, row heights, frozen panes, links, comments, data validation, conditional
+ * formatting, pictures and the filter range. Charts are handled by xlsx-charts.ts.
+ * NOT preserved: pivot tables, macros.
  */
 import type { IWorkbookData } from "@univerjs/presets";
+import { readComments, sheetParts } from "./xlsx-zip";
+import { readCharts, splitRef, writeCharts, type Chart } from "./xlsx-charts";
+import { DEFAULT_COL_PX, DEFAULT_ROW_PX, noResources, readSheetExtras, RES, writeSheetExtras, type Resources } from "./xlsx-extras";
 
 type Json = Record<string, unknown>;
 
@@ -59,14 +63,63 @@ export function workbookToRows(wb: IWorkbookData): string[][] {
   return out;
 }
 
-export async function xlsxToWorkbook(buf: ArrayBuffer, id: string, title: string): Promise<IWorkbookData> {
+/** A cell whose text is a hyperlink, in the engine's rich-text form. */
+const linkDoc = (text: string, url: string) => ({
+  id: "d",
+  body: {
+    dataStream: `${text}\r\n`,
+    customRanges: [{ startIndex: 0, endIndex: text.length - 1, rangeType: 0, rangeId: Math.random().toString(36).slice(2, 10), properties: { url } }],
+    paragraphs: [{ startIndex: text.length }],
+    sectionBreaks: [{ startIndex: text.length + 1 }],
+  },
+  documentStyle: {},
+});
+
+/** Current values of the cells a chart refers to. */
+export function chartValues(wb: IWorkbookData, charts: Chart[], ref: string): (string | number)[] {
+  const w = wb as unknown as { sheetOrder: string[]; sheets: Record<string, { name?: string; cellData?: Record<string, Record<string, { v?: unknown; p?: { body?: { dataStream?: string } } }>> }> };
+  const at = splitRef(ref);
+  if (!at) return [];
+  // The reference may still carry a name the sheet had before it was renamed.
+  const renamed = charts.flatMap((c) => Object.entries(c.names)).find(([, name]) => name === at.sheet)?.[0];
+  const sheet = w.sheets[w.sheetOrder.find((id) => w.sheets[id]?.name === at.sheet) ?? renamed ?? ""];
+  const out: (string | number)[] = [];
+  for (let r = at.range.startRow; r <= at.range.endRow && out.length < 5000; r++)
+    for (let c = at.range.startColumn; c <= at.range.endColumn; c++) {
+      const cell = sheet?.cellData?.[r]?.[c];
+      const v = cell?.v ?? cell?.p?.body?.dataStream?.replace(/[\r\n]+$/, "");
+      out.push(typeof v === "number" ? v : String(v ?? ""));
+    }
+  return out;
+}
+
+export function readResources(wb: IWorkbookData): Resources {
+  const out = noResources();
+  const list = (wb as unknown as { resources?: { name: string; data: string }[] }).resources ?? [];
+  for (const k of Object.keys(RES) as (keyof typeof RES)[]) {
+    const raw = list.find((r) => r.name === RES[k])?.data;
+    if (raw) out[k] = JSON.parse(raw) as Record<string, unknown>;
+  }
+  return out;
+}
+
+export async function xlsxToWorkbook(buf: ArrayBuffer, id: string, title: string, charts?: Chart[]): Promise<IWorkbookData> {
   const ExcelJS = (await import("exceljs")).default;
   const book = new ExcelJS.Workbook();
-  await book.xlsx.load(buf);
+  const { default: JSZip } = await import("jszip");
+  const zip = await JSZip.loadAsync(buf);
+  // Charts are lifted out first: the library can't parse them.
+  const ids = new Map((await sheetParts(zip)).map((p, i) => [p.name, `sheet-${i + 1}`]));
+  const found = await readCharts(zip, ids);
+  charts?.push(...found.charts);
+  await book.xlsx.load(found.stripped ? await zip.generateAsync({ type: "arraybuffer" }) : buf);
+  const comments = new Map<string, { ref: string; text: string }[]>();
+  for (const part of await sheetParts(zip)) comments.set(part.name, await readComments(zip, part));
   const styles: Record<string, Json> = {};
   const styleIds = new Map<string, string>();
   const sheets: Record<string, Json> = {};
   const order: string[] = [];
+  const res = noResources();
 
   const styleOf = (cell: import("exceljs").Cell): string | undefined => {
     const s: Json = {};
@@ -110,8 +163,8 @@ export async function xlsxToWorkbook(buf: ArrayBuffer, id: string, title: string
     return styleIds.get(key);
   };
 
-  book.eachSheet((ws, idx) => {
-    const sid = `sheet-${idx}`;
+  book.eachSheet((ws) => {
+    const sid = ids.get(ws.name) ?? `sheet-${order.length + 1}`;
     order.push(sid);
     const cellData: Record<number, Record<number, Json>> = {};
     const rowData: Record<number, Json> = {};
@@ -143,8 +196,13 @@ export async function xlsxToWorkbook(buf: ArrayBuffer, id: string, title: string
             else if (typeof r === "boolean") (out.v = r ? 1 : 0), (out.t = 3);
             else if (typeof r === "string") (out.v = r), (out.t = 1);
             else if (r && typeof r === "object" && "error" in (r as object)) (out.v = (r as { error: string }).error), (out.t = 1);
-          } else if (o.text !== undefined) (out.v = o.text), (out.t = 1);
-          else hasValue = false;
+          } else if (o.text !== undefined) {
+            const text = String(o.text);
+            out.v = text;
+            out.t = 1;
+            const url = (val as { hyperlink?: string }).hyperlink;
+            if (url && text) out.p = linkDoc(text, url);
+          } else hasValue = false;
         }
         const st = styleOf(cell);
         if (st) out.s = st;
@@ -164,17 +222,23 @@ export async function xlsxToWorkbook(buf: ArrayBuffer, id: string, title: string
       ...(freeze ? { freeze } : {}),
       ...(ws.state && ws.state !== "visible" ? { hidden: 1 } : {}),
     };
+    readSheetExtras(book, ws, sid, id, res, {
+      col: (c) => (columnData[c] as { w?: number } | undefined)?.w ?? DEFAULT_COL_PX,
+      row: (r) => (rowData[r] as { h?: number } | undefined)?.h ?? DEFAULT_ROW_PX,
+    }, comments.get(ws.name) ?? []);
   });
   if (!order.length) return emptyWorkbook(id, title);
-  return { id, name: title, appVersion: "3.0.0", locale: "enUS", styles, sheetOrder: order, sheets } as unknown as IWorkbookData;
+  const resources = (Object.keys(RES) as (keyof typeof RES)[]).filter((k) => Object.keys(res[k]).length).map((k) => ({ name: RES[k], data: JSON.stringify(res[k]) }));
+  return { id, name: title, appVersion: "3.0.0", locale: "enUS", styles, sheetOrder: order, sheets, resources } as unknown as IWorkbookData;
 }
 
-export async function workbookToXlsx(wb: IWorkbookData): Promise<Blob> {
+export async function workbookToXlsx(wb: IWorkbookData, charts: Chart[] = []): Promise<Blob> {
   const ExcelJS = (await import("exceljs")).default;
   const book = new ExcelJS.Workbook();
   book.creator = "SmartFileTools";
   const w = wb as unknown as { sheetOrder: string[]; styles: Record<string, Json>; sheets: Record<string, Json> };
   const resolve = (s: unknown): Json | undefined => (typeof s === "string" ? w.styles?.[s] : (s as Json | undefined));
+  const res = readResources(wb);
 
   for (const sid of w.sheetOrder) {
     const sh = w.sheets[sid] as {
@@ -189,7 +253,13 @@ export async function workbookToXlsx(wb: IWorkbookData): Promise<Blob> {
         const st = resolve(cell.s) as { bl?: number; it?: number; ul?: { s?: number }; st?: { s?: number }; fs?: number; ff?: string; cl?: { rgb?: string }; bg?: { rgb?: string }; ht?: number; vt?: number; tb?: number; n?: { pattern?: string }; bd?: Record<string, { s?: number; cl?: { rgb?: string } }> } | undefined;
         let v = cell.v as string | number | boolean | undefined | null;
         if (cell.t === 3) v = Boolean(v);
+        // Rich-text cells keep their words in the document model, not in `v`.
+        const doc = (cell as { p?: { body?: { dataStream?: string; customRanges?: { properties?: { url?: string } }[] } } }).p?.body;
+        const rich = doc?.dataStream?.replace(/[\r\n]+$/, "").replace(/\r/g, "\n");
+        const url = doc?.customRanges?.find((r) => r.properties?.url)?.properties?.url;
         if (cell.f) x.value = { formula: cell.f.replace(/^=/, ""), result: v as number | string | boolean } as never;
+        else if (url && /^(https?:|mailto:|tel:)/i.test(url)) x.value = { text: rich || url, hyperlink: url };
+        else if (rich) x.value = rich;
         else if (v !== undefined && v !== null && v !== "") x.value = v as never;
         if (st) {
           const color = exArgb(st.cl?.rgb);
@@ -209,9 +279,17 @@ export async function workbookToXlsx(wb: IWorkbookData): Promise<Blob> {
     for (const [c, d] of Object.entries(sh.columnData ?? {})) if (d.w) ws.getColumn(+c + 1).width = Math.max(1, (d.w - 5) / 7);
     for (const [r, d] of Object.entries(sh.rowData ?? {})) if (d.h) ws.getRow(+r + 1).height = d.h * 0.75;
     if (sh.freeze && (sh.freeze.xSplit || sh.freeze.ySplit)) ws.views = [{ state: "frozen", xSplit: sh.freeze.xSplit, ySplit: sh.freeze.ySplit }];
+    writeSheetExtras(book, ws, sid, res);
   }
-  const buf = await book.xlsx.writeBuffer();
-  return new Blob([buf as ArrayBuffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  let buf = (await book.xlsx.writeBuffer()) as ArrayBuffer;
+  if (charts.length) {
+    const { default: JSZip } = await import("jszip");
+    const zip = await JSZip.loadAsync(buf);
+    const sheets = w.sheetOrder.map((id) => ({ id, name: (w.sheets[id] as { name?: string }).name || "Sheet" }));
+    await writeCharts(zip, charts, sheets, (ref) => chartValues(wb, charts, ref));
+    buf = await zip.generateAsync({ type: "arraybuffer", compression: "DEFLATE" });
+  }
+  return new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 }
 
 export { fromSerial };

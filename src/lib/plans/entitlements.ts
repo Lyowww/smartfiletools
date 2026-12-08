@@ -63,11 +63,16 @@ export function effectivePlan(profile: { plan?: string | null; plan_expires_at?:
   return "free";
 }
 
-export type AiFeature = "assistant" | "exam_explain" | "cv_improve";
+export type AiFeature = "assistant" | "exam_explain" | "cv_improve" | "edit";
 
 /** Which entitlement gates each AI feature. */
 export const AI_FEATURE_GATE: Record<AiFeature, Feature | null> = {
   assistant: null,
   cv_improve: null,
   exam_explain: "examAi",
+  edit: null,
 };
+
+/** Editing sends the whole file, so it gets a larger allowance than a question about a passage. */
+export const maxInputChars = (plan: PlanId, feature: AiFeature) =>
+  feature === "edit" ? Math.min(60_000, getEntitlements(plan).aiMaxInputChars * 4) : getEntitlements(plan).aiMaxInputChars;

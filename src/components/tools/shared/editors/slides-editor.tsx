@@ -1,5 +1,8 @@
 "use client";
 
+import { applyDeckOps } from "@/lib/ai/edit-deck";
+import { parseOps } from "@/lib/ai/edit";
+import type { AiAdapter } from "./ai-bar";
 import { useTx } from "@/i18n/editor-strings";
 import {
   useCallback,
@@ -700,8 +703,32 @@ export default function SlidesEditor({ name, blob, onDone, onClose }: EditorProp
     </label>
   );
 
+  const ai: AiAdapter = {
+    kind: "slides",
+    read: () =>
+      JSON.stringify({
+        current: cur + 1,
+        theme: deck.theme,
+        slides: deck.slides.map((s, i) => ({ slide: i + 1, bg: s.bg, notes: s.notes, elements: s.els.map((e) => (e.type === "image" ? { id: e.id, type: e.type, x: e.x, y: e.y, w: e.w, h: e.h } : e)) })),
+      }),
+    apply: (answer) => {
+      const { ops, note } = parseOps(answer);
+      const before = deckRef.current!;
+      const result = applyDeckOps(before, ops);
+      if (!result.changed) {
+        if (ops.length) throw new Error(tx("The AI didn't return a change. Try saying it differently."));
+        return { note };
+      }
+      commit(() => result.deck);
+      setSel([]);
+      setEditing(null);
+      setCur((c) => Math.min(c, result.deck.slides.length - 1));
+      return { note, undo: () => commit(() => before) };
+    },
+  };
+
   return (
-    <EditorFrame title={name} onSave={save} onClose={onClose}>
+    <EditorFrame title={name} onSave={save} onClose={onClose} ai={ai}>
       <div className="overflow-hidden rounded-2xl border border-[var(--line)]">
         <div className="flex flex-wrap items-center gap-1 border-b border-[var(--line)] px-2 pt-1.5">
           {tabs.map(([k, l]) => (

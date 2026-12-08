@@ -52,9 +52,9 @@ test("unknown text-like files fall back to the text editor", () => {
 });
 
 test("capabilities are honest about limits", () => {
-  assert.equal(capabilityFor("xlsx").support, "partial");
-  assert.match(capabilityFor("xlsx").note ?? "", /formulas/i);
-  assert.equal(capabilityFor("pdf").support, "partial");
+  assert.equal(capabilityFor("xlsx").support, "full");
+  assert.equal(capabilityFor("gif").support, "partial");
+  assert.match(capabilityFor("gif").note ?? "", /animation/i);
   assert.equal(capabilityFor("xyz").support, "unsupported");
   assert.equal(capabilityFor("mp4").editor, "viewer");
 });

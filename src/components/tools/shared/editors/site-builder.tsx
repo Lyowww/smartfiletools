@@ -1,5 +1,7 @@
 "use client";
 
+import { applyTextAnswer, hideDataUrls } from "@/lib/ai/edit";
+import type { AiAdapter } from "./ai-bar";
 import { useTx } from "@/i18n/editor-strings";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Select } from "@/components/ui/select";
@@ -533,8 +535,26 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
 
   const w = VIEW_W[view];
 
+  const ai: AiAdapter = {
+    kind: "website",
+    read: () => hideDataUrls(getHtml()).text,
+    apply: (answer) => {
+      const before = getHtml();
+      const hidden = hideDataUrls(before);
+      const { text, note } = applyTextAnswer(answer, hidden.text);
+      if (text === hidden.text) return { note };
+      const next = hidden.restore(text);
+      replaceAll(next);
+      const scripts = (h: string) => (h.match(/<script\b|\son\w+\s*=|javascript:/gi) ?? []).length;
+      return {
+        note: scripts(next) > scripts(before) ? `${note} ⚠️ ${tx("The AI added a script. Check it before publishing.")}` : note,
+        undo: () => replaceAll(before),
+      };
+    },
+  };
+
   return (
-    <EditorFrame title={name} onSave={save} onClose={onClose}>
+    <EditorFrame title={name} onSave={save} onClose={onClose} ai={ai}>
       <div className="flex flex-wrap items-center gap-1 rounded-2xl border border-[var(--line)] bg-[var(--line)]/40 px-2 py-1.5">
         <RB label="Undo (Ctrl+Z)" icon="undo" disabled={!past.current.length} onClick={undo} />
         <RB label="Redo" icon="redo" disabled={!future.current.length} onClick={redo} />

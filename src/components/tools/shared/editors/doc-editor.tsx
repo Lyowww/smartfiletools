@@ -7,7 +7,7 @@ import {
   useEditor,
   type Editor,
 } from "@tiptap/react";
-import { Extension, Node, mergeAttributes } from "@tiptap/core";
+import { Extension, Node, getHTMLFromFragment, mergeAttributes } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { TextStyleKit } from "@tiptap/extension-text-style";
 import TextAlign from "@tiptap/extension-text-align";
@@ -19,6 +19,8 @@ import Placeholder from "@tiptap/extension-placeholder";
 import CharacterCount from "@tiptap/extension-character-count";
 import { TableKit, TableCell } from "@tiptap/extension-table";
 import { Select } from "@/components/ui/select";
+import { applyTextAnswer, hideDataUrls } from "@/lib/ai/edit";
+import type { AiAdapter } from "./ai-bar";
 import { EditorFrame, Loading, type EditorProps } from "./frame";
 import { ColorBtn, Group, RB, Sep } from "./doc-icons";
 
@@ -174,6 +176,7 @@ export default function DocEditor({ name, blob, onDone, onClose }: EditorProps) 
   const [outline, setOutline] = useState(false);
   const [info, setInfo] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const aiRange = useRef<{ from: number; to: number; restore: (s: string) => string; source: string } | null>(null);
   const [initial, setInitial] = useState("");
 
   useEffect(() => {
@@ -253,6 +256,29 @@ export default function DocEditor({ name, blob, onDone, onClose }: EditorProps) 
         <Loading />
       </EditorFrame>
     );
+
+  const ai: AiAdapter = {
+    kind: "document",
+    // With text selected, only the selection is sent and replaced.
+    read: () => {
+      const { from, to, empty } = editor.state.selection;
+      const html = empty ? editor.getHTML() : getHTMLFromFragment(editor.state.doc.slice(from, to).content, editor.schema);
+      const { text, restore } = hideDataUrls(html);
+      aiRange.current = { from: empty ? -1 : from, to, restore, source: text };
+      return text;
+    },
+    apply: async (answer) => {
+      const at = aiRange.current!;
+      const { text, note } = applyTextAnswer(answer, at.source);
+      if (text === at.source) return { note };
+      const { sanitizeRichHtml } = await import("@/lib/convert/html-tools");
+      const html = await sanitizeRichHtml(at.restore(text));
+      const before = editor.getJSON();
+      if (at.from < 0) editor.commands.setContent(html);
+      else editor.chain().focus().insertContentAt({ from: at.from, to: at.to }, html).run();
+      return { note, undo: () => void editor.commands.setContent(before) };
+    },
+  };
 
   const c = () => editor.chain().focus();
   const ts = editor.getAttributes("textStyle") as { fontFamily?: string; fontSize?: string; color?: string };
@@ -357,7 +383,7 @@ export default function DocEditor({ name, blob, onDone, onClose }: EditorProps) 
   ];
 
   return (
-    <EditorFrame title={name} onSave={save} onClose={onClose}>
+    <EditorFrame title={name} onSave={save} onClose={onClose} ai={ai}>
       <style>{`
         .doc-page{background:#fff;color:#111;box-shadow:0 8px 40px rgba(0,0,0,.35);margin:0 auto;box-sizing:border-box;transform-origin:top center}
         .doc-page-body{outline:none;min-height:100%;font:11pt/1.5 Calibri,Arial,sans-serif}

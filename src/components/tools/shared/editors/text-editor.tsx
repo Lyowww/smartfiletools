@@ -1,5 +1,7 @@
 "use client";
 
+import { applyTextAnswer } from "@/lib/ai/edit";
+import type { AiAdapter } from "./ai-bar";
 import { useEffect, useState } from "react";
 import { Textarea } from "@/components/ui/primitives";
 import { fmt } from "@/i18n/dictionaries";
@@ -48,8 +50,20 @@ export default function TextEditor({
     } else onDone(new Blob([text], { type: blob.type || "text/plain" }));
   };
 
+  const ai: AiAdapter = {
+    kind: "text",
+    read: () => text ?? "",
+    apply: (answer) => {
+      const before = text ?? "";
+      const done = applyTextAnswer(answer, before);
+      setText(done.text);
+      return { note: done.note, undo: done.text === before ? undefined : () => setText(before) };
+    },
+  };
+
   return (
     <EditorFrame
+      ai={ai}
       title={name}
       onSave={save}
       onClose={onClose}

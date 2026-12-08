@@ -1,7 +1,7 @@
 /**
  * Quota decisions. Pure logic over a UsageStore so it can be tested without a database.
  */
-import { AI_FEATURE_GATE, can, getEntitlements, type AiFeature, type PlanId } from "./entitlements";
+import { AI_FEATURE_GATE, can, getEntitlements, maxInputChars, type AiFeature, type PlanId } from "./entitlements";
 
 export interface Subject {
   /** Supabase user id, or null for anonymous visitors. */
@@ -39,12 +39,13 @@ export async function checkAiQuota(
   if (gate && !can(subject.plan, gate)) {
     return { allowed: false, reason: "plan_required", limit: 0, message: "This feature is part of SmartFileTools Pro." };
   }
-  if (inputChars > ent.aiMaxInputChars) {
+  const maxChars = maxInputChars(subject.plan, feature);
+  if (inputChars > maxChars) {
     return {
       allowed: false,
       reason: "input_too_long",
-      limit: ent.aiMaxInputChars,
-      message: `Your text is ${inputChars.toLocaleString("en-US")} characters; your plan allows ${ent.aiMaxInputChars.toLocaleString("en-US")} per request.`,
+      limit: maxChars,
+      message: `Your text is ${inputChars.toLocaleString("en-US")} characters; your plan allows ${maxChars.toLocaleString("en-US")} per request.`,
     };
   }
   const since = startOfUtcDay(opts.now);

@@ -1,5 +1,7 @@
 "use client";
 
+import { applyTextAnswer } from "@/lib/ai/edit";
+import type { AiAdapter } from "./ai-bar";
 import { useContext, useEffect, useRef, useState } from "react";
 import { Button, Notice } from "@/components/ui/primitives";
 import { useT } from "@/i18n/provider";
@@ -43,6 +45,7 @@ export default function CodeEditor({
   const [msg, setMsg] = useState<string | null>(null);
   const [preview, setPreview] = useState("");
   const [initial, setInitial] = useState<string | null>(null);
+  const aiRange = useRef<{ from: number; to?: number; source: string } | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -172,6 +175,27 @@ export default function CodeEditor({
     onDone(new Blob([text], { type: blob.type || "text/plain" }));
   };
 
+  // With text selected, only the selection is sent and replaced.
+  const ai: AiAdapter = {
+    kind: "text",
+    read: () => {
+      const v = view.current;
+      const sel = v?.state.selection.main;
+      aiRange.current = sel && !sel.empty ? { from: sel.from, to: sel.to, source: v!.state.sliceDoc(sel.from, sel.to) } : { from: 0, source: text ?? "" };
+      return aiRange.current.source;
+    },
+    apply: (answer) => {
+      const at = aiRange.current!;
+      const done = applyTextAnswer(answer, at.source);
+      if (done.text === at.source) return { note: done.note };
+      const before = text ?? "";
+      const v = view.current;
+      if (v) v.dispatch({ changes: { from: at.from, to: at.to ?? v.state.doc.length, insert: done.text } });
+      else setText(done.text);
+      return { note: done.note, undo: () => setDoc(before) };
+    },
+  };
+
   const tabs: { id: Tab; label: string }[] = [
     { id: "source", label: "Source" },
     ...(isJson ? [{ id: "tree" as const, label: "Tree" }] : []),
@@ -180,6 +204,7 @@ export default function CodeEditor({
 
   return (
     <EditorFrame
+      ai={ai}
       title={name}
       onSave={save}
       onClose={onClose}

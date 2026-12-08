@@ -22,6 +22,8 @@ import type { WsFile } from "@/lib/workspace/store";
 import { FileBadge } from "./file-badge";
 import { useWs } from "./strings";
 import { Viewer } from "./viewer";
+import { useTx } from "@/i18n/editor-strings";
+import { fileWarnings } from "@/lib/workspace/file-warnings";
 
 export function EditorPage({ id }: { id: string }) {
   const w = useWs();
@@ -36,6 +38,21 @@ export function EditorPage({ id }: { id: string }) {
   const [draftAt, setDraftAt] = useState<number | null>(null);
   const [dirty, setDirty] = useState(false);
   const [bump, setBump] = useState(0);
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const tx = useTx();
+  const ext = file?.ext;
+  useEffect(() => {
+    if (!blob || !ext) return;
+    let alive = true;
+    blob
+      .arrayBuffer()
+      .then((data) => fileWarnings(ext, data))
+      .catch(() => [])
+      .then((found) => alive && setWarnings(found));
+    return () => {
+      alive = false;
+    };
+  }, [blob, ext]);
   const mode = useRef<"save" | "draft">("save");
 
   const load = useCallback(async () => {
@@ -261,9 +278,14 @@ export function EditorPage({ id }: { id: string }) {
           {cap.label} · {formatBytes(file.size)}
         </span>
       </div>
-      {cap.note && cap.support !== "full" && (
+      {cap.note && cap.support === "partial" && (
         <Notice tone="warning" title={w.noteLabel}>
           {cap.note}
+        </Notice>
+      )}
+      {warnings.length > 0 && (
+        <Notice tone="warning" title={tx("This file contains things the editor can't save")}>
+          {warnings.map((name) => tx(name)).join(", ")}. {tx("Your original stays available in version history.")}
         </Notice>
       )}
       {err && <Notice tone="error">{err}</Notice>}

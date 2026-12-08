@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { runAi } from "@/lib/ai/service";
-import { ASSISTANT_TASKS, buildAssistantMessages, buildCvImproveMessages, buildExamExplainMessages, OUTPUT_LANGUAGES } from "@/lib/ai/prompts";
+import { ASSISTANT_TASKS, buildAssistantMessages, buildCvImproveMessages, buildEditMessages, buildExamExplainMessages, OUTPUT_LANGUAGES } from "@/lib/ai/prompts";
+import { EDIT_KINDS } from "@/lib/ai/edit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -29,6 +30,12 @@ const schema = z.discriminatedUnion("feature", [
     choices: z.array(z.string().trim().max(1_000)).max(8).default([]),
     language,
   }),
+  z.object({
+    feature: z.literal("edit"),
+    kind: z.enum(EDIT_KINDS),
+    instruction: z.string().trim().min(2, "Say what to change.").max(1_000),
+    content: z.string().max(MAX_CHARS),
+  }),
 ]);
 
 export async function POST(req: Request) {
@@ -53,7 +60,10 @@ export async function POST(req: Request) {
   }
 
   const call =
-    input.feature === "assistant"
+    input.feature === "edit"
+      ? // Room for a full rewrite of the file; operations are much shorter.
+        { messages: buildEditMessages(input), chars: input.content.length + input.instruction.length, tokens: Math.min(8_000, Math.ceil(input.content.length / 2) + 1_500) }
+      : input.feature === "assistant"
       ? { messages: buildAssistantMessages(input), chars: input.text.length + (input.question?.length ?? 0), tokens: 1200 }
       : input.feature === "cv_improve"
         ? { messages: buildCvImproveMessages(input), chars: input.text.length, tokens: 700 }

@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { Notice } from "@/components/ui/primitives";
 import { fmt } from "@/i18n/dictionaries";
+import { downloadBlob } from "@/lib/core/download";
+import { safeName } from "@/lib/workspace/registry";
 import { useWs } from "./strings";
 
 const MAX_LIST = 300;
@@ -59,6 +61,13 @@ export function Viewer({
     };
   }, [blob, ext]);
 
+  /** Downloads one file out of the archive. Names are flattened so nothing can write outside the download folder. */
+  const extract = async (path: string) => {
+    const { default: JSZip } = await import("jszip");
+    const data = await (await JSZip.loadAsync(blob)).file(path)?.async("blob");
+    if (data) downloadBlob(data, safeName(path.split("/").pop() ?? "file"));
+  };
+
   if (media === "audio" && url)
     return <audio controls src={url} className="w-full" aria-label={name} />;
   if (media === "video" && url)
@@ -80,8 +89,10 @@ export function Viewer({
         </p>
         <ul className="glass max-h-[60vh] divide-y divide-[var(--line)] overflow-auto rounded-2xl text-sm">
           {entries.map((e, i) => (
-            <li key={i} className="truncate px-3 py-2">
-              {e.name}
+            <li key={i}>
+              <button type="button" onClick={() => void extract(e.name)} className="block w-full truncate px-3 py-2 text-left hover:bg-accent-soft">
+                ↓ {e.name}
+              </button>
             </li>
           ))}
         </ul>

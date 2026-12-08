@@ -421,3 +421,56 @@ export async function extractPdfSemanticHtml(
   });
   return out.join("\n");
 }
+
+/** A line of existing text, in fractions of the displayed page (top-left origin); size is in points. */
+export interface TextLine {
+  text: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  baseline: number;
+  size: number;
+}
+
+export async function pdfTextLines(bytes: Uint8Array): Promise<TextLine[][]> {
+  const { doc, close } = await openDocument(bytes);
+  const pdfjs = await getPdfJs();
+  const out: TextLine[][] = [];
+  try {
+    for (let n = 1; n <= doc.numPages; n++) {
+      const page = await doc.getPage(n);
+      const view = page.getViewport({ scale: 1 });
+      const runs: { text: string; x: number; y: number; w: number; size: number }[] = [];
+      for (const item of (await page.getTextContent()).items) {
+        if (!("str" in item) || !item.str) continue;
+        const m = pdfjs.Util.transform(view.transform, item.transform);
+        // Skip text that is not horizontal on screen.
+        if (Math.abs(m[1]) > 0.01 || m[0] <= 0) continue;
+        const run = { text: item.str, x: m[4], y: m[5], w: item.width, size: Math.hypot(m[2], m[3]) };
+        const last = runs.at(-1);
+        const gap = last ? run.x - (last.x + last.w) : 0;
+        if (last && Math.abs(last.y - run.y) < run.size * 0.3 && gap > -run.size && gap < run.size * 1.5) {
+          last.text += gap > run.size * 0.25 && !last.text.endsWith(" ") && !run.text.startsWith(" ") ? ` ${run.text}` : run.text;
+          last.w = run.x + run.w - last.x;
+        } else runs.push(run);
+      }
+      out.push(
+        runs
+          .filter((r) => r.text.trim() && r.w > 0)
+          .map((r) => ({
+            text: r.text,
+            x: r.x / view.width,
+            y: (r.y - r.size * 0.92) / view.height,
+            w: r.w / view.width,
+            h: (r.size * 1.2) / view.height,
+            baseline: r.y / view.height,
+            size: Math.round(r.size * 10) / 10,
+          })),
+      );
+    }
+  } finally {
+    await close();
+  }
+  return out;
+}

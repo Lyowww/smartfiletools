@@ -1,12 +1,16 @@
 "use client";
 
+import { parseOps } from "@/lib/ai/edit";
+import type { AiAdapter } from "./ai-bar";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Input, Notice, Segmented } from "@/components/ui/primitives";
 import { fmt } from "@/i18n/dictionaries";
+import { useTx } from "@/i18n/editor-strings";
+import type { TextLine } from "@/lib/pdf/render";
 import { useT } from "@/i18n/provider";
 import { EditorFrame, Loading, type EditorProps } from "./frame";
 
-type Tool = "select" | "text" | "box" | "highlight";
+type Tool = "select" | "edit" | "text" | "box" | "highlight";
 interface Annot {
   id: number;
   page: number;
@@ -25,7 +29,7 @@ interface Pg {
   h: number;
 }
 
-const MAX_PAGES = 40;
+const MAX_PAGES = 150;
 const DISP = 520;
 
 /** Display-frame point (pt, top-left origin) → PDF user space for a page with /Rotate = r. */
@@ -115,6 +119,19 @@ async function bake(bytes: Uint8Array, annots: Annot[]): Promise<Uint8Array> {
   return doc.save();
 }
 
+/** The paper colour just left of a line, so the cover blends in. */
+async function sampleColour(url: string, x: number, y: number): Promise<string> {
+  const image = new Image();
+  image.src = url;
+  await image.decode().catch(() => undefined);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1;
+  const ctx = canvas.getContext("2d");
+  if (!ctx || !image.width) return "#ffffff";
+  ctx.drawImage(image, Math.max(0, x * image.width - 4), y * image.height, 1, 1, 0, 0, 1, 1);
+  return `#${[...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
+
 /** Page-level PDF editor: add text, cover or highlight areas, rotate, delete and reorder pages. */
 export default function PdfEditor({
   name,
@@ -138,6 +155,8 @@ export default function PdfEditor({
     y1: number;
   } | null>(null);
   const [tooMany, setTooMany] = useState(false);
+  const [lines, setLines] = useState<TextLine[][]>([]);
+  const tx = useTx();
   const urls = useRef<string[]>([]);
   const nextId = useRef(1);
 
@@ -154,6 +173,8 @@ export default function PdfEditor({
       format: "image/jpeg",
       quality: 0.82,
     });
+    const { pdfTextLines } = await import("@/lib/pdf/render");
+    setLines(await pdfTextLines(b));
     urls.current.forEach((u) => URL.revokeObjectURL(u));
     urls.current = rendered.map((p) => URL.createObjectURL(p.blob));
     setPages(
@@ -287,12 +308,53 @@ export default function PdfEditor({
     }
   };
 
+  /** Covers a line with the page colour around it and puts an editable copy on top. */
+  const rewrite = async (i: number, pg: Pg, line: TextLine, replacement = line.text) => {
+    const paper = await sampleColour(pg.url, line.x, line.y);
+    const cover = nextId.current++;
+    const text = nextId.current++;
+    setAnnots((a) => [
+      ...a,
+      { id: cover, page: i, kind: "box", x: line.x - 0.003, y: line.y, w: line.w + 0.006, h: line.h, text: "", size: 12, color: paper },
+      { id: text, page: i, kind: "text", x: line.x, y: line.baseline - (line.size * 0.85) / pg.h, w: 0, h: 0, text: replacement, size: line.size, color: "#111111" },
+    ]);
+    setSel(text);
+    setTool("select");
+    return [cover, text];
+  };
+
+  const ai: AiAdapter = {
+    kind: "pdf",
+    read: () => {
+      if (!lines.some((l) => l.length)) throw new Error(tx("This page has no selectable text (it may be a scan)."));
+      return JSON.stringify(lines.flatMap((page, p) => page.map((l, i) => ({ id: `${p + 1}-${i}`, text: l.text }))));
+    },
+    apply: async (answer) => {
+      const { ops, note } = parseOps(answer);
+      const added: number[] = [];
+      for (const o of ops) {
+        const [p, i] = String(o.id ?? "").split("-").map(Number);
+        const line = lines[p! - 1]?.[i!];
+        const page = pages?.[p! - 1];
+        if (o.op !== "replace" || !line || !page || typeof o.text !== "string") continue;
+        added.push(...(await rewrite(p! - 1, page, line, o.text)));
+      }
+      if (!added.length) {
+        if (ops.length) throw new Error(tx("The AI didn't return a change. Try saying it differently."));
+        return { note };
+      }
+      setSel(null);
+      return { note, undo: () => setAnnots((a) => a.filter((x) => !added.includes(x.id))) };
+    },
+  };
+
   const cur = annots.find((a) => a.id === sel);
   const upd = (p: Partial<Annot>) =>
     setAnnots((a) => a.map((x) => (x.id === sel ? { ...x, ...p } : x)));
 
   return (
     <EditorFrame
+      ai={ai}
       title={name}
       onSave={save}
       onClose={onClose}
@@ -312,11 +374,17 @@ export default function PdfEditor({
               onChange={setTool}
               options={[
                 { value: "select", label: e.toolSelect },
+                { value: "edit", label: tx("Edit text") },
                 { value: "text", label: e.toolText },
                 { value: "box", label: e.toolBox },
                 { value: "highlight", label: e.toolHighlight },
               ]}
             />
+            {tool === "edit" && (
+              <p className="text-xs text-muted">
+                {lines.some((l) => l.length) ? tx("Click a line of text to rewrite it. The old text is covered, not erased from the file.") : tx("This page has no selectable text (it may be a scan).")}
+              </p>
+            )}
             {cur && (
               <div className="flex flex-wrap items-center gap-2">
                 {cur.kind === "text" && (
@@ -432,7 +500,7 @@ export default function PdfEditor({
                     touchAction: tool === "select" ? "auto" : "none",
                   }}
                   onPointerDown={(ev) => {
-                    if (tool === "select") return;
+                    if (tool === "select" || tool === "edit") return;
                     const p = frac(ev);
                     try {
                       ev.currentTarget.setPointerCapture(ev.pointerId);
@@ -504,6 +572,18 @@ export default function PdfEditor({
                         />
                       ),
                     )}
+                  {tool === "edit" &&
+                    lines[i]?.map((line, k) => (
+                      <button
+                        key={k}
+                        type="button"
+                        aria-label={line.text}
+                        title={line.text}
+                        onClick={() => void rewrite(i, pg, line)}
+                        className="absolute rounded-sm outline outline-1 outline-dashed outline-[var(--accent)]/50 hover:bg-[var(--accent)]/15"
+                        style={{ left: `${line.x * 100}%`, top: `${line.y * 100}%`, width: `${line.w * 100}%`, height: `${line.h * 100}%` }}
+                      />
+                    ))}
                   {drag?.page === i &&
                     (tool === "box" || tool === "highlight") && (
                       <div

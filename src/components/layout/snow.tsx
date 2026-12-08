@@ -176,7 +176,7 @@ function Drift({ side }: { side: "left" | "right" }) {
       viewBox="0 0 500 200"
       aria-hidden="true"
       className={cn(
-        "no-print pointer-events-none fixed overflow-visible bottom-[calc(4.6rem+env(safe-area-inset-bottom))] z-[41] h-auto w-[min(48vw,34rem)] drop-shadow-[0_-6px_16px_rgb(70_100_180/0.3)] sm:bottom-0 dark:drop-shadow-[0_-6px_22px_rgb(140_170_255/0.2)]",
+        "sft-weather no-print pointer-events-none fixed overflow-visible bottom-[calc(4.6rem+env(safe-area-inset-bottom))] z-[41] h-auto w-[min(48vw,34rem)] drop-shadow-[0_-6px_16px_rgb(70_100_180/0.3)] sm:bottom-0 dark:drop-shadow-[0_-6px_22px_rgb(140_170_255/0.2)]",
         // The right drift is the left one mirrored.
         side === "left" ? "left-0" : "right-0 -scale-x-100",
       )}
@@ -342,5 +342,5 @@ function SnowCanvas() {
     };
   }, []);
 
-  return <canvas ref={ref} aria-hidden="true" className="no-print pointer-events-none fixed inset-0 z-[45] h-full w-full" />;
+  return <canvas ref={ref} aria-hidden="true" className="sft-weather no-print pointer-events-none fixed inset-0 z-[45] h-full w-full" />;
 }
