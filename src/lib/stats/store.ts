@@ -116,6 +116,82 @@ export class FileStatsStore implements StatsStore {
   }
 }
 
+export type Query = (text: string, params?: unknown[]) => Promise<Record<string, unknown>[]>;
+
+/**
+ * Permanent, anonymous counters in Postgres (Neon). One row per day, kind, name and language:
+ * "use" feeds the home page, "tool", "ai" and "translate" are for the admin panel.
+ */
+export class NeonStatsStore implements StatsStore {
+  private ready: Promise<unknown> | null = null;
+  constructor(private readonly query: Query) {}
+
+  private setup() {
+    this.ready ??= this.query(
+      "CREATE TABLE IF NOT EXISTS sft_counts (day date NOT NULL, kind text NOT NULL, name text NOT NULL, locale text NOT NULL DEFAULT '', count bigint NOT NULL DEFAULT 0, PRIMARY KEY (day, kind, name, locale))",
+    ).catch((err) => {
+      this.ready = null;
+      throw err;
+    });
+    return this.ready;
+  }
+
+  async record(kind: string, name: string, locale = "") {
+    await this.setup();
+    await this.query("INSERT INTO sft_counts (day, kind, name, locale, count) VALUES ($1, $2, $3, $4, 1) ON CONFLICT (day, kind, name, locale) DO UPDATE SET count = sft_counts.count + 1", [today(), kind, name, locale]);
+  }
+
+  increment(event: StatEvent) {
+    return this.record("use", event);
+  }
+
+  /** Daily rows of the last `days` days, for the admin panel. */
+  async rows(days: number): Promise<{ day: string; kind: string; name: string; locale: string; count: number }[]> {
+    await this.setup();
+    const from = new Date(Date.now() - (days - 1) * 86_400_000).toISOString().slice(0, 10);
+    const rows = await this.query("SELECT to_char(day, 'YYYY-MM-DD') AS day, kind, name, locale, count FROM sft_counts WHERE day >= $1 ORDER BY day", [from]);
+    return rows.map((r) => ({ day: String(r.day), kind: String(r.kind), name: String(r.name), locale: String(r.locale), count: Number(r.count) || 0 }));
+  }
+
+  async snapshot() {
+    await this.setup();
+    const [totals, first, recent] = await Promise.all([
+      this.query("SELECT name, SUM(count) AS count FROM sft_counts WHERE kind = 'use' GROUP BY name"),
+      this.query("SELECT to_char(MIN(day), 'YYYY-MM-DD') AS day FROM sft_counts WHERE kind = 'use'"),
+      this.rows(DAYS_SHOWN),
+    ]);
+    const counts = empty();
+    for (const r of totals) if (STAT_EVENTS.includes(r.name as StatEvent)) counts[r.name as StatEvent] = Number(r.count) || 0;
+    const days: Days = {};
+    const by: DaysBy = {};
+    for (const r of recent) {
+      if (r.kind !== "use" || !STAT_EVENTS.includes(r.name as StatEvent)) continue;
+      days[r.day] = (days[r.day] ?? 0) + r.count;
+      by[r.day] = { ...by[r.day], [r.name]: (by[r.day]?.[r.name as StatEvent] ?? 0) + r.count };
+    }
+    return toSnapshot(counts, first[0]?.day ? new Date(String(first[0].day)).toISOString() : new Date().toISOString(), days, by);
+  }
+}
+
+let neonStore: NeonStatsStore | null = null;
+/** The database, when DATABASE_URL (or Vercel's POSTGRES_URL) is set. */
+export function getDatabase(): NeonStatsStore | null {
+  const url = process.env.DATABASE_URL ?? process.env.POSTGRES_URL;
+  if (!url) return null;
+  neonStore ??= new NeonStatsStore(async (text, params) => {
+    const { neon } = await import("@neondatabase/serverless");
+    return (await neon(url).query(text, params)) as Record<string, unknown>[];
+  });
+  return neonStore;
+}
+
+/** Counts something for the admin panel. Never fails the request it is part of. */
+export async function track(kind: string, name: string, locale = ""): Promise<void> {
+  await getDatabase()
+    ?.record(kind, name, locale)
+    .catch(() => undefined);
+}
+
 /**
  * Owner-supplied figures from your other site/analytics, added on top of the live counters.
  *   STATS_BASELINE        {"conversion":1200,"pdf":340,"cv":150,"ocr":80,"ai":60,"translate":20}
@@ -163,7 +239,7 @@ export function applyBaseline(snap: StatsSnapshot, env: Record<string, string | 
 
 let store: StatsStore | null = null;
 export function getStatsStore(): StatsStore {
-  store ??= new FileStatsStore(process.env.STATS_FILE ?? path.join(process.cwd(), ".data", "stats.json"));
+  store ??= getDatabase() ?? new FileStatsStore(process.env.STATS_FILE ?? path.join(process.cwd(), ".data", "stats.json"));
   return store;
 }
 

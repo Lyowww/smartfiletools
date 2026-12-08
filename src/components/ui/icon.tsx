@@ -4,7 +4,7 @@ import type { IconName } from "@/lib/seo/tools";
 type UiIcon =
   | IconName
   | "upload" | "download" | "x" | "check" | "chevron-right" | "chevron-down" | "arrow-up" | "arrow-down" | "menu" | "sun" | "moon"
-  | "copy" | "alert" | "lock" | "shield" | "home" | "grid" | "user" | "plus" | "trash" | "camera" | "spinner" | "external" | "eye" | "edit";
+  | "copy" | "alert" | "lock" | "shield" | "home" | "grid" | "user" | "plus" | "trash" | "camera" | "spinner" | "external" | "eye" | "edit" | "calendar";
 
 /** Stroke icons (24px grid, 1.6 stroke) kept in one file to avoid an icon dependency. */
 const PATHS: Record<UiIcon, string> = {
@@ -50,6 +50,7 @@ const PATHS: Record<UiIcon, string> = {
   user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4.2-6 8-6s7 2 8 6",
   plus: "M12 5v14M5 12h14",
   trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
+  calendar: "M5 6h14v14H5zM5 10h14M9 3v5M15 3v5",
   camera: "M4 8h3l2-3h6l2 3h3v12H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
   spinner: "M12 3a9 9 0 1 0 9 9",
   external: "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6",

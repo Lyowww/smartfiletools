@@ -41,5 +41,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Skip API, auth callback, Next internals, metadata files and static assets.
-  matcher: ["/((?!api/|auth/|_next/|favicon.ico|sitemap.xml|robots.txt|manifest.webmanifest|llms.txt|icon.svg|opengraph-image|.*\\.(?:png|jpg|jpeg|svg|webp|mjs|js|wasm|txt|xml|json|ico|ttf|woff2)$).*)"],
+  matcher: ["/((?!api/|auth/|admin|_next/|favicon.ico|sitemap.xml|robots.txt|manifest.webmanifest|llms.txt|icon.svg|opengraph-image|.*\\.(?:png|jpg|jpeg|svg|webp|mjs|js|wasm|txt|xml|json|ico|ttf|woff2)$).*)"],
 };

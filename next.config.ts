@@ -5,16 +5,21 @@ const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const office = process.env.ONLYOFFICE_URL ?? "";
 const tessdata = process.env.NEXT_PUBLIC_TESSDATA_URL ? new URL(process.env.NEXT_PUBLIC_TESSDATA_URL).origin : "";
 
+// Google Analytics is allowed only when it is configured.
+const ga = Boolean(process.env.NEXT_PUBLIC_GA_ID);
+const gaScript = ga ? "https://www.googletagmanager.com" : "";
+const gaSend = ga ? "https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com" : "";
+
 // Tesseract.js loads its worker, WASM core and language data from jsDelivr by default.
 const cdn = "https://cdn.jsdelivr.net";
 
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' ${cdn} ${office}${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' ${cdn} ${office} ${gaScript}${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' blob: data:",
+  `img-src 'self' blob: data: ${gaSend}`,
   "font-src 'self' data:",
-  `connect-src 'self' blob: data: ${cdn} ${tessdata} ${supabase} ${supabase.replace("https://", "wss://")}`,
+  `connect-src 'self' blob: data: ${gaSend} ${cdn} ${tessdata} ${supabase} ${supabase.replace("https://", "wss://")}`,
   "worker-src 'self' blob:",
   `frame-src ${office || "'none'"}`,
   "object-src 'none'",

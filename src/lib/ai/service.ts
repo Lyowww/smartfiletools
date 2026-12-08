@@ -4,6 +4,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { checkAiQuota, type Subject, type UsageStore } from "@/lib/plans/quota";
 import { MemoryUsageStore, SupabaseUsageStore, type UsageTableClient } from "@/lib/plans/usage-store";
 import type { AiFeature } from "@/lib/plans/entitlements";
+import { track } from "@/lib/stats/store";
 import { MemoryRateLimiter } from "@/lib/security/rate-limit";
 import { anonymousKey, logEvent, requestId } from "@/lib/security/request";
 import { parseModelList } from "./fallback";
@@ -55,6 +56,7 @@ export async function runAi(headers: Headers, feature: AiFeature, messages: Chat
 
   const rl = await burst.hit(subject.userId ?? subject.anonKey ?? "unknown");
   if (!rl.allowed) {
+    await track("ai", `${feature}:limited`);
     return { status: 429, body: { error: "rate_limited", message: "You're going a bit fast. Please wait a moment." }, headers: { "Retry-After": String(rl.retryAfterSeconds) } };
   }
 
@@ -67,6 +69,7 @@ export async function runAi(headers: Headers, feature: AiFeature, messages: Chat
     return { status: 503, body: { error: "unavailable", message: "Usage tracking is unavailable. Please try again shortly." } };
   }
   if (!decision.allowed) {
+    await track("ai", `${feature}:limited`);
     const status = decision.reason === "plan_required" ? 402 : decision.reason === "input_too_long" ? 413 : 429;
     return { status, body: { error: decision.reason, message: decision.message, limit: decision.limit } };
   }
@@ -75,10 +78,12 @@ export async function runAi(headers: Headers, feature: AiFeature, messages: Chat
   try {
     const result = await provider.complete({ messages, maxTokens, ...options });
     await store.record(subject, "ai", 1).catch(() => logEvent("ai.record_failed", { rid }));
+    await track("ai", `${feature}:ok`);
     logEvent("ai.ok", { rid, feature, plan: subject.plan, model: result.model, ms: Date.now() - started, inChars: inputChars });
     return { status: 200, body: { text: result.text, model: result.model, remaining: decision.remaining, limit: decision.limit } };
   } catch (err) {
     const e = err instanceof AiError ? err : new AiError("unavailable", "AI is temporarily unavailable.");
+    await track("ai", `${feature}:failed`);
     logEvent("ai.error", { rid, feature, code: e.code, ms: Date.now() - started });
     const status = e.code === "rate_limited" ? 429 : e.code === "bad_request" ? 400 : e.code === "not_configured" ? 503 : 502;
     return { status, body: { error: e.code, message: e.message }, headers: e.retryAfterSeconds ? { "Retry-After": String(e.retryAfterSeconds) } : undefined };

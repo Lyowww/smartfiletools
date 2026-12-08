@@ -29,7 +29,7 @@ export function readActivity(): ActivityItem[] {
 function countEvent(tool: string) {
   const event = eventForTool(tool);
   if (!event || typeof fetch === "undefined") return;
-  void fetch("/api/stats", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ event }), keepalive: true }).catch(() => undefined);
+  void fetch("/api/stats", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ event, tool, locale: typeof document === "undefined" ? "" : document.documentElement.lang.slice(0, 2) }), keepalive: true }).catch(() => undefined);
 }
 
 export function recordActivity(item: Omit<ActivityItem, "id" | "at">) {

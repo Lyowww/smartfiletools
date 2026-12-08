@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useTx } from "@/i18n/editor-strings";
+import { moveItems } from "@/lib/core/reorder";
+import { useSortable } from "../shared/use-sortable";
 import { fmt } from "@/i18n/dictionaries";
 import { LocalLink, useT } from "@/i18n/provider";
 import { Dropzone } from "@/components/ui/dropzone";
@@ -26,6 +29,20 @@ function ReorderOptions({ pdf }: { pdf: LoadedPdf }) {
   const [order, setOrder] = useState(() => Array.from({ length: pdf.pageCount }, (_, i) => i));
   const [thumbs, setThumbs] = useState<Record<number, string>>({});
   const job = useJob("pdf-reorder");
+  const tx = useTx();
+  // Pages picked to be moved together (by page number, so they survive reordering).
+  const [picked, setPicked] = useState<number[]>([]);
+  const anchor = useRef<number | null>(null);
+  const group = (pos: number) => (picked.includes(order[pos]!) ? picked.map((page) => order.indexOf(page)) : [pos]);
+  const { drag, item } = useSortable((from, to) => setOrder(moveItems(order, group(from), to)));
+  const pick = (pos: number, e: { shiftKey: boolean }) => {
+    const page = order[pos]!;
+    if (e.shiftKey && anchor.current !== null) {
+      const a = order.indexOf(anchor.current);
+      setPicked([...new Set([...picked, ...order.slice(Math.min(a, pos), Math.max(a, pos) + 1)])]);
+    } else setPicked(picked.includes(page) ? picked.filter((x) => x !== page) : [...picked, page]);
+    anchor.current = page;
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -57,10 +74,30 @@ function ReorderOptions({ pdf }: { pdf: LoadedPdf }) {
   return (
     <>
       <OptionsCard>
+        <p className="text-sm text-muted">
+          {tx("Drag pages to reorder them. Click pages to select several and drag them together.")}
+          {picked.length > 0 && (
+            <button type="button" onClick={() => setPicked([])} className="ms-2 underline">
+              {tx("Clear selection ({n})", { n: picked.length })}
+            </button>
+          )}
+        </p>
         <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
           {order.map((page, pos) => (
-            <li key={page} className="glass flex flex-col items-center gap-2 rounded-2xl p-2">
-              <div className="grid aspect-[3/4] w-full place-items-center overflow-hidden rounded-lg bg-white/70">
+            <li
+              key={page}
+              {...item(pos)}
+              className={`glass flex cursor-grab select-none flex-col items-center gap-2 rounded-2xl p-2 transition ${picked.includes(page) ? "ring-2 ring-[var(--accent)]" : ""} ${drag && group(drag.from).includes(pos) ? "scale-95 opacity-40" : ""} ${drag && drag.over === pos && drag.from !== pos ? "outline outline-2 outline-dashed outline-[var(--accent)]" : ""}`}
+            >
+              <div
+                role="checkbox"
+                tabIndex={0}
+                aria-checked={picked.includes(page)}
+                aria-label={fmt(p.pageWord, { n: page + 1 })}
+                onClick={(e) => pick(pos, e)}
+                onKeyDown={(e) => (e.key === " " || e.key === "Enter") && (e.preventDefault(), pick(pos, e))}
+                className="grid aspect-[3/4] w-full place-items-center overflow-hidden rounded-lg bg-white/70"
+              >
                 {thumbs[page] ? (
                   // eslint-disable-next-line @next/next/no-img-element -- local data URL thumbnail
                   <img src={thumbs[page]} alt={fmt(p.pageWord, { n: page + 1 })} className="max-h-full max-w-full object-contain" />

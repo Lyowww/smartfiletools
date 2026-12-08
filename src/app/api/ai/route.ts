@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { runAi } from "@/lib/ai/service";
-import { ASSISTANT_TASKS, buildAssistantMessages, buildCvImproveMessages, buildEditMessages, buildExamExplainMessages, OUTPUT_LANGUAGES } from "@/lib/ai/prompts";
+import { parseCvAnswer } from "@/lib/cv/ai-changes";
+import { hasMixedScript } from "@/lib/translate/prompt";
+import { ASSISTANT_TASKS, buildAssistantMessages, buildCvImproveMessages, buildCvMessages, buildEditMessages, buildExamExplainMessages, OUTPUT_LANGUAGES } from "@/lib/ai/prompts";
 import { EDIT_KINDS, isUsableAnswer } from "@/lib/ai/edit";
 
 export const runtime = "nodejs";
@@ -23,6 +25,12 @@ const schema = z.discriminatedUnion("feature", [
     section: z.string().trim().min(1).max(60),
     text: z.string().trim().min(1).max(8_000),
     language,
+  }),
+  z.object({
+    feature: z.literal("cv"),
+    mode: z.enum(["import", "edit"]),
+    content: z.string().trim().min(1).max(30_000),
+    instruction: z.string().trim().max(1_000).default(""),
   }),
   z.object({
     feature: z.literal("exam_explain"),
@@ -59,8 +67,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "bad_request", message: "Type a question about the text." }, { status: 400 });
   }
 
+  if (input.feature === "cv" && input.mode === "edit" && input.instruction.length < 2) {
+    return NextResponse.json({ error: "bad_request", message: "Say what to change." }, { status: 400 });
+  }
+
   const call =
-    input.feature === "edit"
+    input.feature === "cv"
+      ? { messages: buildCvMessages(input), chars: input.content.length + input.instruction.length, tokens: Math.min(12_000, input.content.length + 2_000) }
+      : input.feature === "edit"
       ? // Room for a full rewrite of the file; operations are much shorter.
         { messages: buildEditMessages(input), chars: input.content.length + input.instruction.length, tokens: Math.min(16_000, input.content.length + 2_000) }
       : input.feature === "assistant"
@@ -70,7 +84,13 @@ export async function POST(req: Request) {
         : { messages: buildExamExplainMessages(input), chars: input.question.length + input.choices.join("").length, tokens: 1800 };
 
   // An edit the editor couldn't apply is retried on the next model instead of being shown as an error.
-  const options = input.feature === "edit" ? { temperature: 0.2, accept: (answer: string) => isUsableAnswer(input.kind, answer, input.content) } : {};
+  const options =
+    input.feature === "edit"
+      ? { temperature: 0.2, accept: (answer: string) => isUsableAnswer(input.kind, answer, input.content) }
+      : input.feature === "cv"
+        ? // Reading a CV copies it, so it is kept literal; an unreadable answer goes to the next model.
+          { temperature: 0.1, accept: (answer: string) => parseCvAnswer(answer) !== null && !(hasMixedScript(answer.replace(/\\[nrt]/g, " "), "Armenian") && !hasMixedScript(input.content, "Armenian")) }
+        : {};
   const res = await runAi(req.headers, input.feature, call.messages, call.chars, call.tokens, options);
   return NextResponse.json(res.body, { status: res.status, headers: { "Cache-Control": "no-store", ...res.headers } });
 }

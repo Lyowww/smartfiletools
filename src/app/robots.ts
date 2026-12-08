@@ -4,6 +4,7 @@ import { absoluteUrl } from "@/config/site";
 const PRIVATE = [
   "/api/",
   "/auth/",
+  "/admin",
   "/*/dashboard",
   "/*/login",
   "/*/office",

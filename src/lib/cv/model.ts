@@ -27,6 +27,13 @@ export interface CvEducation {
   details: string;
 }
 
+/** Anything else a CV has: projects, certificates, volunteering… One point per line. */
+export interface CvSection {
+  id: string;
+  title: string;
+  items: string;
+}
+
 export interface CvData {
   version: 1;
   locale: CvLocale;
@@ -42,6 +49,7 @@ export interface CvData {
   education: CvEducation[];
   skills: string;
   languages: string;
+  sections: CvSection[];
   /** Accent colour (hex from CV_ACCENTS). */
   accent: string;
   font: CvFont;
@@ -74,6 +82,7 @@ export function emptyCv(locale: CvLocale = "en"): CvData {
     education: [{ id: newId("edu"), degree: "", school: "", start: "", end: "", details: "" }],
     skills: "",
     languages: "",
+    sections: [],
     accent: CV_ACCENTS[0],
     font: "sans",
     photo: "",
@@ -94,6 +103,29 @@ export function listItems(text: string): string[] {
     .map((s) => s.trim())
     .filter(Boolean);
 }
+
+/** "English (C1)", "English - C1" and "English: C1" all mean the same thing. */
+export function parseLanguage(text: string): { name: string; level: string } {
+  const m = text.match(/^(.*?)\s*\(([^()]*)\)\s*$/) ?? text.match(/^(.*?)(?:\s+[-–—]\s+|\s*:\s*)(.+)$/);
+  return m ? { name: m[1]!, level: m[2]!.trim() } : { name: text, level: "" };
+}
+
+export const formatLanguage = (name: string, level: string) => (level ? `${name} (${level})` : name);
+
+/** Degree choices written onto the CV, in its own language. */
+export const DEGREES: Record<CvLocale, string[]> = {
+  en: ["High school diploma", "Vocational diploma", "Associate degree", "Bachelor's degree", "Specialist degree", "Master's degree", "MBA", "PhD", "Doctor of Medicine", "Juris Doctor", "Professional certificate", "Course", "Exchange programme"],
+  ru: ["Среднее образование", "Среднее профессиональное образование", "Неполное высшее образование", "Бакалавр", "Специалист", "Магистр", "MBA", "Кандидат наук (PhD)", "Доктор медицины", "Доктор права", "Профессиональный сертификат", "Курс", "Программа обмена"],
+  hy: ["Միջնակարգ կրթություն", "Միջին մասնագիտական կրթություն", "Թերի բարձրագույն կրթություն", "Բակալավր", "Դիպլոմավորված մասնագետ", "Մագիստրոս", "MBA", "Գիտությունների թեկնածու (PhD)", "Բժշկության դոկտոր", "Իրավունքի դոկտոր", "Մասնագիտական վկայական", "Դասընթաց", "Փոխանակման ծրագիր"],
+};
+
+/** Splits "Bachelor's degree, Design" into a listed degree and the field of study; null for the user's own wording. */
+export function splitDegree(text: string, locale: CvLocale): { degree: string; field: string } | null {
+  const degree = DEGREES[locale].find((d) => text === d || text.startsWith(`${d}, `));
+  return degree ? { degree, field: text.slice(degree.length + 2) } : null;
+}
+
+export const filledSections = (cv: CvData) => cv.sections.filter((s) => s.title.trim() && bulletLines(s.items).length > 0);
 
 export function dateRange(start: string, end: string, locale: CvLocale): string {
   const s = start.trim();
@@ -146,6 +178,7 @@ export function cvToPlainText(cv: CvData): string {
   }
   if (listItems(cv.skills).length) lines.push("", L.skills.toUpperCase(), listItems(cv.skills).join(", "));
   if (listItems(cv.languages).length) lines.push("", L.languages.toUpperCase(), listItems(cv.languages).join(", "));
+  for (const s of filledSections(cv)) lines.push("", s.title.trim().toUpperCase(), ...bulletLines(s.items).map((b) => `• ${b}`));
   return lines
     .filter((l, i, arr) => !(l === "" && arr[i - 1] === ""))
     .join("\n")
@@ -175,6 +208,7 @@ export function parseCvJson(raw: string): CvData | null {
       summary: str(v.summary),
       skills: str(v.skills),
       languages: str(v.languages, 1000),
+      sections: (Array.isArray(v.sections) ? v.sections : []).slice(0, 12).map((x) => ({ id: str(x?.id, 60) || newId("sec"), title: str(x?.title, 100), items: str(x?.items) })),
       experience: v.experience.slice(0, 30).map((e) => ({
         id: str(e?.id, 60) || newId("exp"),
         role: str(e?.role, 200),

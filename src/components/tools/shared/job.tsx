@@ -1,5 +1,7 @@
 "use client";
 
+import { moveItems } from "@/lib/core/reorder";
+import { useSortable } from "./use-sortable";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { OutputPreview } from "./output-preview";
 import { OutputEditor, editKind } from "./output-editor";
@@ -218,7 +220,7 @@ export function Results({
   );
 }
 
-/** Ordered file list with move/remove controls (keyboard accessible, no drag library). */
+/** Ordered file list: drag a row, or use the arrow buttons from the keyboard. */
 export function FileList({
   files,
   onChange,
@@ -227,6 +229,7 @@ export function FileList({
   onChange: (files: File[]) => void;
 }) {
   const t = useT();
+  const { drag, item } = useSortable((from, to) => onChange(moveItems(files, [from], to)));
   const move = (i: number, d: -1 | 1) => {
     const next = [...files];
     const j = i + d;
@@ -239,8 +242,10 @@ export function FileList({
       {files.map((f, i) => (
         <li
           key={`${f.name}-${f.size}-${f.lastModified}-${i}`}
-          className="flex items-center gap-2 px-3 py-2"
+          {...item(i, "files")}
+          className={`flex cursor-grab select-none items-center gap-2 px-3 py-2 ${drag?.from === i ? "opacity-40" : ""} ${drag && drag.over === i && drag.from !== i ? "bg-accent-soft" : ""}`}
         >
+          <span aria-hidden className="text-subtle">⠿</span>
           <span className="w-6 text-center text-xs text-subtle tabular-nums">
             {i + 1}
           </span>

@@ -41,9 +41,10 @@ function dataToBytes(url: string): { bytes: Uint8Array; mime: string } | null {
 
 export function stripEditorArtifacts(doc: Document) {
   doc.querySelectorAll("[data-sft-editor]").forEach((n) => n.remove());
-  doc.querySelectorAll("[data-sft-sel],[data-sft-hover],[contenteditable]").forEach((n) => {
+  doc.querySelectorAll("[data-sft-sel],[data-sft-hover],[data-sft-drop],[contenteditable]").forEach((n) => {
     n.removeAttribute("data-sft-sel");
     n.removeAttribute("data-sft-hover");
+    n.removeAttribute("data-sft-drop");
     n.removeAttribute("contenteditable");
     n.removeAttribute("spellcheck");
   });

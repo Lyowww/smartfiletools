@@ -1,5 +1,7 @@
 "use client";
 
+import { moveItems } from "@/lib/core/reorder";
+import { useSortable } from "../use-sortable";
 import { parseOps } from "@/lib/ai/edit";
 import type { AiAdapter } from "./ai-bar";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -237,6 +239,9 @@ export default function PdfEditor({
       return nd;
     });
 
+  // Pages are reordered in the thumbnail strip; the large page is for drawing.
+  const sortable = useSortable((from, to) => pages && void reorder(moveItems(pages.map((_, k) => k), [from], to)));
+
   const rotate = (i: number) =>
     structural(async (doc) => {
       const { degrees } = await import("pdf-lib");
@@ -427,9 +432,28 @@ export default function PdfEditor({
               </div>
             )}
           </div>
+          {pages.length > 1 && (
+            <div className="space-y-1.5">
+              <p className="text-center text-xs text-subtle">{tx("Drag the small pages to reorder them. Click one to jump to it.")}</p>
+              <ol className="flex max-h-44 flex-wrap justify-center gap-2 overflow-y-auto p-1">
+                {pages.map((pg, i) => (
+                  <li
+                    key={pg.url}
+                    {...(busy ? {} : sortable.item(i, "pdf"))}
+                    onClick={() => document.getElementById(`pdf-page-${i}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                    className={`w-16 cursor-grab select-none rounded-md border p-1 text-center ${sortable.drag?.from === i ? "opacity-40" : ""} ${sortable.drag && sortable.drag.over === i && sortable.drag.from !== i ? "outline outline-2 outline-dashed outline-[var(--accent)]" : ""}`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={pg.url} alt={fmt(e.pageN, { n: i + 1 })} draggable={false} className="w-full rounded bg-white" />
+                    <span className="text-[11px] text-subtle">{i + 1}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
           <div className="flex flex-wrap justify-center gap-5">
             {pages.map((pg, i) => (
-              <div key={pg.url} className="space-y-1.5">
+              <div key={pg.url} id={`pdf-page-${i}`} className="space-y-1.5">
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-xs text-subtle">
                     {fmt(e.pageN, { n: i + 1 })}

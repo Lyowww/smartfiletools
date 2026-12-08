@@ -13,6 +13,7 @@
   --glass-a: rgb(255 255 255 / 0.62);
   --glass-b: rgb(255 255 255 / 0.42);
   --glass-strong: rgb(255 255 255 / 0.78);
+  --header-bg: rgb(255 255 255 / 0.72);
   --glass-border: transparent;
   --line: rgb(40 40 100 / 0.055);
   --glass-highlight: rgb(255 255 255 / 0.9);
@@ -42,6 +43,7 @@
   --glass-a: rgb(255 255 255 / 0.085);
   --glass-b: rgb(255 255 255 / 0.04);
   --glass-strong: rgb(30 28 52 / 0.62);
+  --header-bg: rgb(22 21 40 / 0.74);
   --glass-border: transparent;
   --line: rgb(255 255 255 / 0.06);
   --glass-highlight: rgb(255 255 255 / 0.16);
@@ -104,12 +106,6 @@ body::before {
     radial-gradient(38vmax 30vmax at 70% 62%, var(--blob-3), transparent 72%),
     radial-gradient(44vmax 32vmax at 20% 100%, var(--blob-2), transparent 70%);
   filter: blur(70px) saturate(140%);
-  animation: aurora 40s ease-in-out infinite alternate;
-}
-
-@keyframes aurora {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  100% { transform: translate3d(2vmax, 1.5vmax, 0) scale(1.06); }
 }
 
 ::selection {
@@ -127,14 +123,12 @@ body::before {
   position: relative;
   background: linear-gradient(155deg, var(--glass-a), var(--glass-b));
   border: 0;
-  /* iOS-style glass: bright top rim, faint bottom rim, soft ambient shadow, heavy blur + saturation. */
+  /* Glass look without live blur (too costly with many cards): bright top rim, faint bottom rim, soft shadow. */
   box-shadow:
     inset 0 1px 0.5px var(--glass-highlight),
     inset 0 -1px 0.5px var(--glass-edge),
     inset 0 0 0 0.5px var(--glass-edge),
     var(--shadow);
-  backdrop-filter: blur(32px) saturate(185%);
-  -webkit-backdrop-filter: blur(32px) saturate(185%);
 }
 
 /* Popovers/menus must stay readable over any content: nearly opaque, still softly blurred. */
@@ -145,8 +139,8 @@ body::before {
     inset 0 1px 0.5px var(--glass-highlight),
     inset 0 0 0 0.5px var(--glass-edge),
     0 28px 64px -18px rgb(0 0 0 / 0.55);
-  backdrop-filter: blur(24px) saturate(160%);
   -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
 }
 
 @utility glass-strong {
@@ -158,8 +152,20 @@ body::before {
     inset 0 -1px 0.5px var(--glass-edge),
     inset 0 0 0 0.5px var(--glass-edge),
     var(--shadow);
-  backdrop-filter: blur(44px) saturate(190%);
-  -webkit-backdrop-filter: blur(44px) saturate(190%);
+}
+
+/* The header floats over text and pictures, so it is frosted more heavily than the cards. */
+@utility glass-bar {
+  position: relative;
+  background: var(--header-bg);
+  border: 0;
+  box-shadow:
+    inset 0 1px 0.5px var(--glass-highlight),
+    inset 0 -1px 0.5px var(--glass-edge),
+    inset 0 0 0 0.5px var(--glass-edge),
+    var(--shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -226,7 +232,6 @@ body::before {
     border-width: 0 20px;
     border-color: transparent;
     border-image: url("/snow-cap.svg") 0 40 fill / 0 20px round;
-    filter: drop-shadow(0 0 2px rgb(60 90 170 / 0.35));
     pointer-events: none;
   }
 
@@ -246,7 +251,6 @@ body::before {
     border-width: 0 30px;
     border-color: transparent;
     border-image: url("/snow-roof.svg") 0 60 fill / 0 30px round;
-    filter: drop-shadow(0 0 3px rgb(60 90 170 / 0.3));
     pointer-events: none;
   }
 
@@ -258,7 +262,6 @@ body::before {
     top: calc(100% - 1px);
     height: 26px;
     background: url("/icicles.svg") repeat-x top center;
-    filter: drop-shadow(0 1px 2px rgb(60 90 170 / 0.35));
     pointer-events: none;
   }
 
@@ -291,17 +294,11 @@ body::before {
   to { opacity: 1; transform: none; }
 }
 
-/* Glints that come and go on the snow drifts. */
-@keyframes glint {
-  0%, 100% { opacity: 0; transform: scale(0.4); }
-  50% { opacity: 1; transform: scale(1); }
-}
-
-.sft-glint {
-  animation: glint 3.6s ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-}
+/* Falling snow: only transforms are animated, which the graphics chip does by itself. */
+@keyframes snow-fall { to { transform: translate3d(0, var(--fall, 100vh), 0); } }
+@keyframes snow-sway { from { transform: translate3d(-18px, 0, 0); } to { transform: translate3d(18px, 0, 0); } }
+.sft-fall { animation: snow-fall linear infinite; will-change: transform; }
+.sft-sway { animation: snow-sway ease-in-out infinite alternate; }
 
 @utility text-balance {
   text-wrap: balance;

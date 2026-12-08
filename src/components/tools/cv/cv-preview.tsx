@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { bulletLines, CV_LABELS, dateRange, listItems, type CvData, type CvFont } from "@/lib/cv/model";
+import { bulletLines, CV_LABELS, dateRange, filledSections, listItems, type CvData, type CvFont } from "@/lib/cv/model";
 import { getTemplate } from "@/lib/cv/templates";
 
 /**
@@ -78,6 +78,25 @@ function Experience({ d, timeline }: { d: Data; timeline?: boolean }) {
   );
 }
 
+function Points({ items, color }: { items: string[]; color?: string }) {
+  return (
+    <ul style={{ margin: "4px 0 0", paddingLeft: 18, listStyle: "disc", display: "grid", gap: 2, color }}>
+      {items.map((b, i) => (
+        <li key={i}>{b}</li>
+      ))}
+    </ul>
+  );
+}
+
+function Extra({ d, variant }: { d: Data; variant: "rule" | "caps" | "serif" | "center" | "bar" }) {
+  return filledSections(d.cv).map((s) => (
+    <section key={s.id}>
+      <Heading accent={d.accent} variant={variant}>{s.title}</Heading>
+      <Points items={bulletLines(s.items)} />
+    </section>
+  ));
+}
+
 function Education({ d }: { d: Data }) {
   return (
     <div style={{ display: "grid", gap: 8 }}>
@@ -90,7 +109,8 @@ function Education({ d }: { d: Data }) {
             </p>
             <p style={{ fontSize: "9pt", color: MUTED }}>{dateRange(e.start, e.end, d.cv.locale)}</p>
           </div>
-          {e.details.trim() && <p style={{ color: MUTED, marginTop: 2 }}>{e.details.trim()}</p>}
+          {bulletLines(e.details).length === 1 && <p style={{ color: MUTED, marginTop: 2 }}>{bulletLines(e.details)[0]}</p>}
+          {bulletLines(e.details).length > 1 && <Points items={bulletLines(e.details)} color={MUTED} />}
         </div>
       ))}
     </div>
@@ -100,8 +120,8 @@ function Education({ d }: { d: Data }) {
 function Chips({ items, accent, dark }: { items: string[]; accent: string; dark?: boolean }) {
   return (
     <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
-      {items.map((s) => (
-        <span key={s} style={{ fontSize: "9pt", padding: "2px 8px", borderRadius: 999, background: dark ? "rgb(255 255 255 / 0.14)" : tint(accent, 12), color: dark ? "#fff" : INK }}>
+      {items.map((s, i) => (
+        <span key={i} style={{ fontSize: "9pt", padding: "2px 8px", borderRadius: 999, background: dark ? "rgb(255 255 255 / 0.14)" : tint(accent, 12), color: dark ? "#fff" : INK }}>
           {s}
         </span>
       ))}
@@ -145,6 +165,7 @@ function Body({ d, variant, timeline, chips }: { d: Data; variant: "rule" | "cap
           <p>{d.langs.join(", ")}</p>
         </section>
       )}
+      <Extra d={d} variant={variant} />
     </>
   );
 }
@@ -152,8 +173,8 @@ function Body({ d, variant, timeline, chips }: { d: Data; variant: "rule" | "cap
 function ContactLines({ d, color, size = "9.5pt" }: { d: Data; color: string; size?: string }) {
   return (
     <ul style={{ display: "grid", gap: 4, fontSize: size, color, wordBreak: "break-word" }}>
-      {[...d.contact, ...d.links].map((c) => (
-        <li key={c}>{c}</li>
+      {[...d.contact, ...d.links].map((c, i) => (
+        <li key={i}>{c}</li>
       ))}
     </ul>
   );
@@ -217,8 +238,8 @@ export function CvPreview({ cv }: { cv: CvData }) {
           <section>
             {sideHead(d.L.languages)}
             <ul style={{ display: "grid", gap: 3, fontSize: "9.5pt" }}>
-              {d.langs.map((x) => (
-                <li key={x}>{x}</li>
+              {d.langs.map((x, i) => (
+                <li key={i}>{x}</li>
               ))}
             </ul>
           </section>
@@ -247,6 +268,7 @@ export function CvPreview({ cv }: { cv: CvData }) {
             <Education d={d} />
           </section>
         )}
+        <Extra d={d} variant="rule" />
       </div>
     );
     const cols = right ? "68% 32%" : "32% 68%";

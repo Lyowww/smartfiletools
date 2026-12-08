@@ -96,7 +96,7 @@ export const PDF_TOOLS: (ToolEntry & { pdfTool: PdfToolId })[] = [
     metaTitle: "Reorder PDF pages — rearrange visually, free",
     metaDescription: "See page thumbnails and move pages up or down to rearrange a PDF. No upload required.",
     intro: ["Scanned pages out of order? Rearrange them using thumbnails and save a new PDF."],
-    steps: ["Choose a PDF.", "Move pages with the arrow buttons.", "Save the new order."],
+    steps: ["Choose a PDF.", "Drag pages into place — select several to move them together.", "Save the new order."],
     faqs: [PRIVACY_FAQ],
   },
   {

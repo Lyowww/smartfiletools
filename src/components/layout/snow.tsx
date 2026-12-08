@@ -104,7 +104,7 @@ export function Snow() {
     <>
       <Drift side="left" />
       <Drift side="right" />
-      <SnowCanvas />
+      <SnowLayers />
     </>
   ) : null;
 }
@@ -158,7 +158,7 @@ function Fir({ x, y, size }: { x: number; y: number; size: number }) {
   );
 }
 
-/** Glints on the drift: [x, y, size, twinkle delay in seconds]. */
+/** Glints on the drift: [x, y, size, how faint (above 1.5 is fainter)]. */
 const GLINTS = [
   [34, 92, 5, 0], [88, 128, 3.5, 1.3], [132, 112, 4, 2.4], [190, 158, 3, 0.7], [58, 160, 3.5, 1.9],
   [244, 166, 4, 3.1], [16, 138, 3, 2.8], [150, 172, 2.5, 0.4], [306, 176, 3, 1.6],
@@ -176,7 +176,7 @@ function Drift({ side }: { side: "left" | "right" }) {
       viewBox="0 0 500 200"
       aria-hidden="true"
       className={cn(
-        "sft-weather no-print pointer-events-none fixed overflow-visible bottom-[calc(4.6rem+env(safe-area-inset-bottom))] z-[41] h-auto w-[min(48vw,34rem)] drop-shadow-[0_-6px_16px_rgb(70_100_180/0.3)] sm:bottom-0 dark:drop-shadow-[0_-6px_22px_rgb(140_170_255/0.2)]",
+        "sft-weather no-print pointer-events-none fixed overflow-visible bottom-[calc(4.6rem+env(safe-area-inset-bottom))] z-[41] h-auto w-[min(48vw,34rem)] [transform-style:preserve-3d] [will-change:transform] sm:bottom-0",
         // The right drift is the left one mirrored.
         side === "left" ? "left-0" : "right-0 -scale-x-100",
       )}
@@ -199,12 +199,6 @@ function Drift({ side }: { side: "left" | "right" }) {
           <stop offset="0.65" stopColor="#e7eeff" />
           <stop offset="1" stopColor="#a5b9e8" />
         </radialGradient>
-        {/* Fine grain, so the surface looks like powder rather than plastic. */}
-        <filter id={id("grain")} x="0" y="0" width="100%" height="100%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" />
-          <feColorMatrix type="matrix" values="0 0 0 0 0.45  0 0 0 0 0.56  0 0 0 0 0.85  0 0 0 -1.6 1" />
-          <feComposite in2="SourceGraphic" operator="in" />
-        </filter>
         <clipPath id={id("clip")}>
           <path d={front} />
         </clipPath>
@@ -227,15 +221,13 @@ function Drift({ side }: { side: "left" | "right" }) {
           <path d="M150 192C214 170 268 192 330 188" fill="none" strokeWidth="14" className="stroke-[#a9bdee] opacity-40 dark:stroke-[#5c72b0] dark:opacity-50" />
           <path d="M-6 104C20 90 50 90 76 108M104 112C122 108 134 110 150 118M236 154C262 154 276 146 304 160" fill="none" strokeWidth="11" strokeLinecap="round" className="stroke-white" />
         </g>
-        <path d={front} filter={url("grain")} opacity="0.35" />
       </g>
 
       <g className="fill-white">
         {GLINTS.map(([x, y, r, delay]) => (
           <path
             key={`${x}-${y}`}
-            className="sft-glint"
-            style={{ animationDelay: `${delay}s` }}
+            opacity={delay > 1.5 ? 0.55 : 0.95}
             d={`M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z`}
           />
         ))}
@@ -244,103 +236,84 @@ function Drift({ side }: { side: "left" | "right" }) {
   );
 }
 
-function SnowCanvas() {
-  const ref = useRef<HTMLCanvasElement>(null);
+/** Falling layers, far to near: flake sizes, how many per screen, seconds to fall one screen, opacity. */
+const LAYERS = [
+  { min: 3, max: 5, density: 26000, seconds: 34, alpha: 0.55 },
+  { min: 5, max: 8, density: 48000, seconds: 22, alpha: 0.75 },
+  { min: 8, max: 12, density: 130000, seconds: 14, alpha: 0.95 },
+] as const;
+
+/** One screen of still flakes, drawn once. Flakes crossing an edge are repeated so the tile joins up. */
+function tile(w: number, h: number, layer: (typeof LAYERS)[number], sprites: HTMLCanvasElement[], fewer: boolean): string {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const g = c.getContext("2d")!;
+  const count = Math.round((w * h) / layer.density / (fewer ? 2 : 1));
+  for (let i = 0; i < count; i++) {
+    const r = layer.min + Math.random() * (layer.max - layer.min);
+    const x = Math.random() * w;
+    const y = Math.random() * h;
+    const turn = Math.random() * Math.PI;
+    const sprite = sprites[Math.floor(Math.random() * sprites.length)]!;
+    for (const dy of [-h, 0, h]) {
+      if (y + dy < -r || y + dy > h + r) continue;
+      g.setTransform(Math.cos(turn), Math.sin(turn), -Math.sin(turn), Math.cos(turn), x, y + dy);
+      g.drawImage(sprite, -r, -r, r * 2, r * 2);
+    }
+  }
+  return c.toDataURL("image/png");
+}
+
+/**
+ * The flakes are painted once into tiles which the graphics chip then slides down. No script runs while
+ * they fall, so scrolling and typing stay smooth on slow computers.
+ */
+function SnowLayers() {
+  const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const canvas = ref.current!;
-    const ctx = canvas.getContext("2d")!;
-    let w = 0;
-    let h = 0;
-    type Flake = { x: number; y: number; r: number; speed: number; phase: number; turn: number; spin: number; shape: number };
-    let flakes: Flake[] = [];
-    const flake = (y: number): Flake => {
-      // Mostly small flakes with the occasional big one.
-      const r = 4 + Math.random() ** 2 * 8;
-      return {
-        x: Math.random() * w,
-        y,
-        r,
-        speed: 16 + r * 5,
-        phase: Math.random() * Math.PI * 2,
-        turn: Math.random() * Math.PI * 2,
-        spin: (Math.random() - 0.5) * 1.2,
-        shape: Math.floor(Math.random() * SHAPES.length),
-      };
+    const root = ref.current!;
+    const weak = (navigator.hardwareConcurrency || 8) <= 4;
+    const page = document.documentElement;
+    let width = 0;
+    let dark: boolean | null = null;
+    const paint = () => {
+      const nowDark = page.classList.contains("dark");
+      // Mobile browsers change height while scrolling; only a new width or theme needs new tiles.
+      if (window.innerWidth === width && nowDark === dark) return;
+      width = window.innerWidth;
+      dark = nowDark;
+      const h = Math.max(window.innerHeight, 600);
+      // White would vanish on the light theme, so it gets a soft blue.
+      const sprites = SHAPES.map((b) => crystal(b, dark ? "rgba(255,255,255,.9)" : "rgba(105,138,215,.8)"));
+      Array.from(root.children).forEach((el, i) => {
+        const layer = LAYERS[i]!;
+        const node = el.firstElementChild as HTMLElement;
+        node.style.top = `${-h}px`;
+        node.style.height = `${h * 2}px`;
+        node.style.backgroundImage = `url(${tile(width, h, layer, sprites, weak || width < 700)})`;
+        node.style.backgroundSize = `${width}px ${h}px`;
+        node.style.setProperty("--fall", `${h}px`);
+      });
     };
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      w = window.innerWidth;
-      h = window.innerHeight;
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const count = Math.min(110, Math.round((w * h) / 12000));
-      flakes = Array.from({ length: count }, () => flake(Math.random() * h));
-    };
-    resize();
-    window.addEventListener("resize", resize);
-
-    // White would vanish on the light theme, so it gets a soft blue.
-    const dark = SHAPES.map((b) => crystal(b, "rgba(255,255,255,.85)"));
-    const light = SHAPES.map((b) => crystal(b, "rgba(105,138,215,.75)"));
-    const pointer = { x: -1000, y: -1000 };
-    const move = (e: PointerEvent) => {
-      pointer.x = e.clientX;
-      pointer.y = e.clientY;
-    };
-    const leave = () => {
-      pointer.x = pointer.y = -1000;
-    };
-    window.addEventListener("pointermove", move, { passive: true });
-    document.addEventListener("pointerleave", leave);
-
-    let last = performance.now();
-    let frame = 0;
-    const draw = (now: number) => {
-      // Capped so snow doesn't jump after the tab has been in the background.
-      const dt = Math.min((now - last) / 1000, 0.05);
-      last = now;
-      ctx.clearRect(0, 0, w, h);
-      const sprites = document.documentElement.classList.contains("dark") ? dark : light;
-      // Slow gusts that rise, drop and change direction.
-      const wind = Math.sin(now / 7000) * 22 + Math.sin(now / 2600) * 9;
-      for (let i = 0; i < flakes.length; i++) {
-        const f = flakes[i]!;
-        f.y += f.speed * dt;
-        // Nearer (bigger) flakes are carried further by the same gust.
-        f.x += (Math.sin(now / 1400 + f.phase) * 14 + wind * (f.r / 8)) * dt;
-        const dx = f.x - pointer.x;
-        const dy = f.y - pointer.y;
-        const near = Math.hypot(dx, dy);
-        if (near < 90 && near > 0) {
-          const push = ((90 - near) / 90) * 190 * dt;
-          f.x += (dx / near) * push;
-          f.y += (dy / near) * push;
-        }
-        if (f.x > w + f.r) f.x = -f.r;
-        else if (f.x < -f.r) f.x = w + f.r;
-        f.turn += f.spin * dt;
-        if (f.y - f.r > h) flakes[i] = flake(-f.r);
-        ctx.save();
-        // Small flakes read as far away.
-        ctx.globalAlpha = 0.45 + 0.55 * ((f.r - 4) / 8);
-        ctx.translate(f.x, f.y);
-        ctx.rotate(f.turn);
-        ctx.drawImage(sprites[f.shape]!, -f.r, -f.r, f.r * 2, f.r * 2);
-        ctx.restore();
-      }
-      frame = requestAnimationFrame(draw);
-    };
-    frame = requestAnimationFrame(draw);
-
+    paint();
+    window.addEventListener("resize", paint);
+    const theme = new MutationObserver(paint);
+    theme.observe(page, { attributes: true, attributeFilter: ["class"] });
     return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("resize", resize);
-      window.removeEventListener("pointermove", move);
-      document.removeEventListener("pointerleave", leave);
+      window.removeEventListener("resize", paint);
+      theme.disconnect();
     };
   }, []);
 
-  return <canvas ref={ref} aria-hidden="true" className="sft-weather no-print pointer-events-none fixed inset-0 z-[45] h-full w-full" />;
+  return (
+    <div ref={ref} aria-hidden="true" className="sft-weather no-print pointer-events-none fixed inset-0 z-[45] overflow-hidden">
+      {LAYERS.map((layer, i) => (
+        <div key={i} className="sft-sway absolute inset-0" style={{ animationDuration: `${9 + i * 4}s`, opacity: layer.alpha }}>
+          <div className="sft-fall absolute inset-x-0" style={{ animationDuration: `${layer.seconds}s` }} />
+        </div>
+      ))}
+    </div>
+  );
 }

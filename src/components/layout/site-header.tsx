@@ -42,15 +42,15 @@ export function SiteHeader() {
 
   return (
     <header className="no-print sticky top-0 z-40 px-3 pt-3 sm:px-4">
-      <div className={cn("glass-strong snow-roof mx-auto flex h-14 max-w-6xl items-center gap-2 rounded-full px-3 transition-shadow duration-300 sm:px-3", scrolled && "shadow-[0_16px_40px_-22px_rgb(20_30_80/0.45)]")}>
+      <div className={cn("glass-bar snow-roof mx-auto flex h-14 max-w-6xl items-center gap-2 rounded-full px-3 transition-shadow duration-300 sm:px-3", scrolled && "shadow-[0_16px_40px_-22px_rgb(20_30_80/0.45)]")}>
         <Logo className="shrink-0 pr-1" />
-        <nav aria-label="Main" className="ml-3 hidden min-w-0 items-center gap-0.5 lg:flex">
+        <nav aria-label="Main" className="ml-1 hidden min-w-0 items-center lg:flex xl:ml-3">
           {nav.map((item) => (
             <LocalLink
               key={item.href}
               href={item.href}
               aria-current={isActive(item.href) ? "page" : undefined}
-              className={cn("rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors", isActive(item.href) ? "bg-accent-soft text-fg" : "text-muted hover:bg-accent-soft hover:text-fg")}
+              className={cn("rounded-full px-2 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors xl:px-2.5 xl:text-sm", isActive(item.href) ? "bg-accent-soft text-fg" : "text-muted hover:bg-accent-soft hover:text-fg")}
             >
               {item.label}
             </LocalLink>
@@ -81,7 +81,7 @@ export function SiteHeader() {
       {/* Icicles hang from their own strip: drawn on the frosted bar they leave a seam. */}
       <div aria-hidden className="snow-icicles relative mx-auto h-0 max-w-6xl" />
       {open && (
-        <div id="mobile-menu" className="glass-strong animate-pop mx-auto mt-2 max-w-6xl space-y-2 rounded-[28px] p-2 lg:hidden">
+        <div id="mobile-menu" className="glass-bar animate-pop mx-auto mt-2 max-w-6xl space-y-2 rounded-[28px] p-2 lg:hidden">
           <nav aria-label="Mobile" className="grid grid-cols-1 gap-0.5 sm:grid-cols-2">
             {nav.map((item) => (
               <LocalLink
@@ -118,7 +118,7 @@ export function MobileTabBar() {
   const isActive = useActive();
   return (
     <nav aria-label="Quick navigation" className="no-print fixed inset-x-3 bottom-3 z-40 sm:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
-      <ul className="glass-strong grid grid-cols-5 rounded-2xl p-1">
+      <ul className="glass-bar grid grid-cols-5 rounded-2xl p-1">
         {mobileTabs(t).map((tab) => {
           const active = isActive(tab.href);
           return (
