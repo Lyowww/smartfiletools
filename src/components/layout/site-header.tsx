@@ -9,6 +9,7 @@ import { splitLocale } from "@/i18n/config";
 import { LocalLink, useT } from "@/i18n/provider";
 import { LanguageChips, LanguageSwitcher } from "./language-switcher";
 import { mobileTabs, primaryNav } from "./nav-data";
+import { SnowToggle } from "./snow";
 import { ThemeToggle } from "./theme";
 
 export { Logo };
@@ -41,7 +42,7 @@ export function SiteHeader() {
 
   return (
     <header className="no-print sticky top-0 z-40 px-3 pt-3 sm:px-4">
-      <div className={cn("glass-strong mx-auto flex h-14 max-w-6xl items-center gap-2 rounded-full px-3 transition-shadow duration-300 sm:px-3", scrolled && "shadow-[0_16px_40px_-22px_rgb(20_30_80/0.45)]")}>
+      <div className={cn("glass-strong snow-roof mx-auto flex h-14 max-w-6xl items-center gap-2 rounded-full px-3 transition-shadow duration-300 sm:px-3", scrolled && "shadow-[0_16px_40px_-22px_rgb(20_30_80/0.45)]")}>
         <Logo className="shrink-0 pr-1" />
         <nav aria-label="Main" className="ml-3 hidden min-w-0 items-center gap-0.5 lg:flex">
           {nav.map((item) => (
@@ -55,18 +56,19 @@ export function SiteHeader() {
             </LocalLink>
           ))}
         </nav>
-        <div className="ml-auto flex shrink-0 items-center gap-1">
+        <div className="ml-auto flex shrink-0 items-center sm:gap-1">
           <span className="free-pill hidden items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap xl:inline-flex">
             <span className="size-1.5 rounded-full bg-success" aria-hidden /> {t.free.pill}
           </span>
           <LanguageSwitcher />
+          <SnowToggle />
           <ThemeToggle />
           <LocalLink href="/dashboard" aria-label={t.nav.dashboard} title={t.nav.dashboard} className="hidden size-10 place-items-center rounded-full text-muted transition hover:bg-accent-soft hover:text-fg sm:grid">
             <Icon name="user" className="size-5" />
           </LocalLink>
           <button
             type="button"
-            className="grid size-10 place-items-center rounded-full text-muted transition hover:bg-accent-soft hover:text-fg lg:hidden"
+            className="grid size-9 place-items-center rounded-full text-muted transition hover:bg-accent-soft hover:text-fg sm:size-10 lg:hidden"
             aria-expanded={open}
             aria-controls="mobile-menu"
             aria-label={open ? t.nav.closeMenu : t.nav.openMenu}
@@ -76,6 +78,8 @@ export function SiteHeader() {
           </button>
         </div>
       </div>
+      {/* Icicles hang from their own strip: drawn on the frosted bar they leave a seam. */}
+      <div aria-hidden className="snow-icicles relative mx-auto h-0 max-w-6xl" />
       {open && (
         <div id="mobile-menu" className="glass-strong animate-pop mx-auto mt-2 max-w-6xl space-y-2 rounded-[28px] p-2 lg:hidden">
           <nav aria-label="Mobile" className="grid grid-cols-1 gap-0.5 sm:grid-cols-2">

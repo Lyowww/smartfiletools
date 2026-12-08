@@ -12,7 +12,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
   const link = "text-muted transition hover:text-fg hover:translate-x-0.5 inline-block";
   return (
     <footer className="no-print mx-auto mt-28 max-w-6xl px-4 pb-28 sm:pb-12">
-      <div className="glass-strong overflow-hidden rounded-[32px] p-8 sm:p-10">
+      <div className="glass-strong snow-roof rounded-[32px] p-8 sm:p-10">
         <div className="grid gap-10 lg:grid-cols-[1.3fr_1fr_1fr_1.2fr]">
           <div className="space-y-4">
             <Logo />
@@ -69,6 +69,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
           </FooterCol>
         </div>
       </div>
+      <div aria-hidden className="snow-icicles relative h-0" />
       <p className="mt-6 text-center text-xs text-subtle">
         © {new Date().getFullYear()} {t.site.name}. {t.footer.rights}
       </p>

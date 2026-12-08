@@ -17,7 +17,7 @@ export function ToolCard({ tool, className }: { tool: ToolEntry; className?: str
     <LocalLink
       href={tool.href}
       onMouseMove={move}
-      className={`glass spotlight group relative flex h-full flex-col gap-4 rounded-[var(--radius)] p-5 transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_50px_-24px_var(--accent)] ${className ?? ""}`}
+      className={`glass spotlight snow-roof group relative flex h-full flex-col gap-4 rounded-[var(--radius)] p-5 transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_50px_-24px_var(--accent)] ${className ?? ""}`}
     >
       <div className="flex items-center justify-between">
         <span className="bg-grad grid size-11 place-items-center rounded-2xl shadow-[0_10px_22px_-10px_var(--accent),inset_0_1px_0_rgb(255_255_255/0.3)] transition duration-300 group-hover:scale-105 group-hover:-rotate-3">

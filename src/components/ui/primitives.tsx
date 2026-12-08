@@ -25,6 +25,8 @@ export function buttonClass(variant: Variant = "primary", size: Size = "md", ext
   return cn(
     "inline-flex select-none items-center justify-center font-medium whitespace-nowrap transition duration-150 disabled:pointer-events-none disabled:opacity-50",
     VARIANTS[variant],
+    // Buttons with a visible surface collect snow while it's snowing (see globals.css).
+    (variant === "primary" || variant === "secondary") && "snow-cap",
     SIZES[size],
     extra,
   );
@@ -54,7 +56,7 @@ export function LinkButton({ variant = "primary", size = "md", className, ...res
 
 /* ── Surfaces ───────────────────────────────────────────────────────── */
 export function GlassCard({ className, strong, ...rest }: HTMLAttributes<HTMLDivElement> & { strong?: boolean }) {
-  return <div className={cn(strong ? "glass-strong" : "glass", "rounded-[var(--radius)]", className)} {...rest} />;
+  return <div className={cn(strong ? "glass-strong" : "glass", "snow-roof rounded-[var(--radius)]", className)} {...rest} />;
 }
 
 export function Badge({ tone = "neutral", children, className }: { tone?: "neutral" | "accent" | "success" | "warning" | "danger"; children: ReactNode; className?: string }) {

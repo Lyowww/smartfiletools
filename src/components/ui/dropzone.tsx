@@ -77,7 +77,7 @@ export function Dropzone({ accept, multiple, maxBytes, maxFiles = 50, onFiles, t
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
         className={cn(
-          "glass group flex min-h-52 cursor-pointer flex-col items-center justify-center gap-3 rounded-[32px] p-8 text-center transition duration-300",
+          "glass snow-roof group flex min-h-52 cursor-pointer flex-col items-center justify-center gap-3 rounded-[32px] p-8 text-center transition duration-300",
           dragging ? "bg-accent-soft scale-[1.01] ring-4 ring-[var(--accent-soft)]" : "hover:shadow-[0_24px_60px_-28px_var(--accent)]",
         )}
       >

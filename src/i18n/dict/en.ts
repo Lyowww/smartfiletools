@@ -25,6 +25,7 @@ const en = {
     skip: "Skip to content",
     language: "Language",
     theme: "Toggle light/dark theme",
+    snow: "Turn snow on or off",
   },
   free: {
     pill: "100% Free",

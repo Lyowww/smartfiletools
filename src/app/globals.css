@@ -209,6 +209,100 @@ body::before {
   color: #fff;
 }
 
+/* ── Snow settled on buttons (the header's snowflake switch turns it on) ──── */
+@layer components {
+  .snowing .snow-cap {
+    position: relative;
+  }
+  /* Rounded ends keep their shape; only the middle of the cap repeats. */
+  .snowing .snow-cap::before {
+    content: "";
+    position: absolute;
+    left: 5px;
+    right: 5px;
+    top: -6px;
+    height: 16px;
+    border-style: solid;
+    border-width: 0 20px;
+    border-color: transparent;
+    border-image: url("/snow-cap.svg") 0 40 fill / 0 20px round;
+    filter: drop-shadow(0 0 2px rgb(60 90 170 / 0.35));
+    pointer-events: none;
+  }
+
+  /* A thicker layer for cards and bars. */
+  .snowing .snow-roof {
+    position: relative;
+  }
+  .snowing .snow-roof::before {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    left: 6px;
+    right: 6px;
+    top: -9px;
+    height: 24px;
+    border-style: solid;
+    border-width: 0 30px;
+    border-color: transparent;
+    border-image: url("/snow-roof.svg") 0 60 fill / 0 30px round;
+    filter: drop-shadow(0 0 3px rgb(60 90 170 / 0.3));
+    pointer-events: none;
+  }
+
+  .snowing .snow-icicles::after {
+    content: "";
+    position: absolute;
+    left: 30px;
+    right: 30px;
+    top: calc(100% - 1px);
+    height: 26px;
+    background: url("/icicles.svg") repeat-x top center;
+    filter: drop-shadow(0 1px 2px rgb(60 90 170 / 0.35));
+    pointer-events: none;
+  }
+
+  /* Snow builds up over a few seconds rather than appearing at once. */
+  .snowing .snow-cap::before,
+  .snowing .snow-roof::before {
+    transform-origin: bottom;
+    animation: settle 5s cubic-bezier(0.25, 0.6, 0.3, 1) both;
+  }
+  .snowing .snow-icicles::after {
+    transform-origin: top;
+    animation: settle 9s ease-in 2s both;
+  }
+
+  .sft-logo-snow {
+    display: none;
+  }
+  .snowing .sft-logo-snow {
+    display: block;
+  }
+}
+
+/* Cards that clip their hover light would clip the snow too. */
+.snowing .spotlight.snow-roof {
+  overflow: visible;
+}
+
+@keyframes settle {
+  from { opacity: 0; transform: scaleY(0.15); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Glints that come and go on the snow drifts. */
+@keyframes glint {
+  0%, 100% { opacity: 0; transform: scale(0.4); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+.sft-glint {
+  animation: glint 3.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
 @utility text-balance {
   text-wrap: balance;
 }

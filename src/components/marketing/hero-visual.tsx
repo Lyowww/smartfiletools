@@ -21,11 +21,11 @@ export function HeroVisual() {
     <div className="relative mx-auto mt-14 h-72 w-full max-w-3xl" aria-hidden>
       <div className="absolute inset-x-[8%] top-1/2 h-40 -translate-y-1/2 rounded-full bg-grad opacity-30 blur-3xl" />
       {FLOATERS.map(({ f, cls, delay, rot }) => (
-        <div key={f} className={`animate-float glass absolute z-0 grid rounded-2xl p-2 ${cls}`} style={{ animationDelay: delay, ["--r" as string]: rot }}>
+        <div key={f} className={`animate-float glass snow-cap absolute z-0 grid rounded-2xl p-2 ${cls}`} style={{ animationDelay: delay, ["--r" as string]: rot }}>
           <FormatChip format={f} className="h-11 min-w-14 text-sm" />
         </div>
       ))}
-      <div className="glass-strong border-glow absolute top-1/2 left-1/2 z-10 w-[min(26rem,86%)] -translate-x-1/2 -translate-y-1/2 space-y-4 rounded-[26px] p-5 text-left">
+      <div className="glass-strong snow-roof border-glow absolute top-1/2 left-1/2 z-10 w-[min(26rem,86%)] -translate-x-1/2 -translate-y-1/2 space-y-4 rounded-[26px] p-5 text-left">
         <div className="flex items-center gap-3">
           <FormatChip format="pdf" className="h-12 min-w-14 text-sm" />
           <div className="flex flex-1 items-center gap-1 text-accent">

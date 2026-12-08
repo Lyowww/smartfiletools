@@ -97,7 +97,7 @@ export default async function PairPage({ params }: Params) {
           <p className="leading-relaxed text-muted"><strong className="text-fg">{b}</strong> — {t.formats[conv.to].full}. {t.formats[conv.to].about}</p>
           {conv.note && <p className="text-sm text-subtle">{note}</p>}
         </div>
-        <div className="glass-strong space-y-3 rounded-[28px] p-6 lg:col-span-2">
+        <div className="glass-strong snow-roof space-y-3 rounded-[28px] p-6 lg:col-span-2">
           <h2 className="font-semibold">{fmt(t.pair.howTitle, v)}</h2>
           <ol className="space-y-3">
             {steps.map((s, i) => (

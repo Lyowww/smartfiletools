@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { JsonLd } from "@/components/seo/json-ld";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { MobileTabBar, SiteHeader } from "@/components/layout/site-header";
+import { Snow } from "@/components/layout/snow";
 import { THEME_SCRIPT } from "@/components/layout/theme";
 import { SITE } from "@/config/site";
 import { isLocale, LOCALE_META, LOCALES, type Locale } from "@/i18n/config";
@@ -73,6 +74,7 @@ export default async function LocaleLayout({ children, params }: Props) {
           </main>
           <SiteFooter locale={locale} />
           <MobileTabBar />
+          <Snow />
         </I18nProvider>
         <JsonLd data={siteLd(locale, dict.site.description)} />
       </body>

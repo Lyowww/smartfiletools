@@ -22,7 +22,7 @@ export function ThemeToggle() {
   }
 
   return (
-    <button type="button" onClick={toggle} className="grid size-10 place-items-center rounded-xl text-muted transition hover:bg-accent-soft hover:text-fg" aria-label={t.nav.theme}>
+    <button type="button" onClick={toggle} className="grid size-9 shrink-0 sm:size-10 place-items-center rounded-xl text-muted transition hover:bg-accent-soft hover:text-fg" aria-label={t.nav.theme}>
       <Icon name="moon" className="size-5 dark:hidden" />
       <Icon name="sun" className="hidden size-5 dark:block" />
     </button>
