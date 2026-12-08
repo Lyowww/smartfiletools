@@ -58,7 +58,7 @@ export function CvImport({ cv, ai, onImport }: { cv: CvData; ai: Ai; onImport: (
         setBusy(tx("The AI is understanding your CV… this can take up to a minute."));
         const answer = await ask({ feature: "cv", mode: "import", content: text.slice(0, Math.min(30_000, (ai.status?.maxInputChars ?? 6_000) * 4)) });
         if ("text" in answer) changes = parseCvAnswer(answer.text)?.changes ?? null;
-        else why = answer.error;
+        else why = tx(answer.error);
         void ai.refresh();
       }
       const usedAi = Boolean(changes);
@@ -150,7 +150,7 @@ export function CvAssistant({ cv, ai, onApply }: { cv: CvData; ai: Ai; onApply: 
     const answer = await ask({ feature: "cv", mode: "edit", content: cvForAi(cv), instruction: instruction.trim() });
     setBusy(false);
     void ai.refresh();
-    if ("error" in answer) return setError(answer.error);
+    if ("error" in answer) return setError(tx(answer.error));
     const parsed = parseCvAnswer(answer.text);
     if (!parsed) return setError(tx("The AI answer couldn't be used. Nothing was changed; try saying it differently."));
     const result = applyCvChanges(cv, parsed.changes);

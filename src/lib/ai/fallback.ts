@@ -21,7 +21,13 @@ export interface AttemptError {
   model: string;
   status: number;
   retryAfterSeconds?: number;
+  /** The account's free requests for the day are gone, so no other free model will answer. */
+  dailyLimit?: boolean;
 }
+
+export const DAILY_LIMIT_MESSAGE = "Today's free AI limit is used up. It resets at 00:00 UTC.";
+
+const secondsToUtcMidnight = (now = Date.now()) => 86_400 - (Math.floor(now / 1000) % 86_400);
 
 export async function withModelFallback(
   models: readonly string[],
@@ -32,6 +38,8 @@ export async function withModelFallback(
   for (const model of models) {
     const res = await attempt(model);
     if ("text" in res) return res;
+    // Every failed attempt also counts against the daily limit, so stop here.
+    if (res.dailyLimit) throw new AiError("rate_limited", DAILY_LIMIT_MESSAGE, secondsToUtcMidnight());
     failures.push(res);
     if (!shouldTryNextModel(res.status)) {
       throw new AiError("bad_request", "The AI request was rejected. Try shortening or rephrasing your text.");

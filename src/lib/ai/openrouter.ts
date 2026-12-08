@@ -67,7 +67,8 @@ export class OpenRouterProvider implements AiProvider {
         });
         if (!res.ok) {
           const retry = Number(res.headers.get("retry-after"));
-          return { model, status: res.status, retryAfterSeconds: Number.isFinite(retry) && retry > 0 ? retry : undefined };
+          const dailyLimit = res.status === 429 && (await res.text().catch(() => "")).includes("free-models-per-day");
+          return { model, status: res.status, dailyLimit, retryAfterSeconds: Number.isFinite(retry) && retry > 0 ? retry : undefined };
         }
         const json = (await res.json()) as OpenRouterResponse;
         const text = json.choices?.[0]?.message?.content?.trim();

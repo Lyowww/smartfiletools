@@ -46,6 +46,8 @@ const RULES: Rule[] = [
   [/^Type a question about the text/, "askQuestion"],
   [/^The request was cancelled/, "cancelled"],
   [/^AI is temporarily unavailable/, "aiUnavailable"],
+  [/^Today's free AI limit/, "aiDaily"],
+  [/^AI models are busy/, "aiBusy"],
   [/^Couldn't reach the server/, "network"],
   [/^This doesn't look like an RTF/, "rtf"],
   [/^This file isn't valid JSON/, "jsonInvalid"],

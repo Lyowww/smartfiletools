@@ -188,6 +188,8 @@ export const appEn = {
     invalidRequest: "Invalid request.",
     askQuestion: "Type a question about the text.",
     cancelled: "The request was cancelled.",
+    aiDaily: "Today's free AI limit is used up. It resets at 00:00 UTC.",
+    aiBusy: "AI models are busy right now. Please try again in a minute.",
     aiUnavailable: "AI is temporarily unavailable.",
     network: "Couldn't reach the server. Check your connection.",
     rtf: "This doesn't look like an RTF file.",

@@ -6,6 +6,10 @@ import { useCallback } from "react";
 import { useLocale } from "./provider";
 
 export const EDITOR_STRINGS: Record<string, [string, string]> = {
+  "Today's free AI limit is used up. It resets at 00:00 UTC.": ["Бесплатный лимит ИИ на сегодня исчерпан. Он обновится в 00:00 UTC.", "AI-ի այսօրվա անվճար սահմանաչափը սպառվել է։ Այն կթարմացվի 00:00 UTC-ին։"],
+  "AI models are busy right now. Please try again in a minute.": ["Модели ИИ сейчас заняты. Повторите через минуту.", "AI մոդելները հիմա զբաղված են։ Փորձեք մեկ րոպեից։"],
+  "AI is temporarily unavailable. Please try again later.": ["ИИ временно недоступен. Повторите позже.", "AI-ը ժամանակավորապես անհասանելի է։ Փորձեք ավելի ուշ։"],
+  "AI is temporarily unavailable.": ["ИИ временно недоступен.", "AI-ը ժամանակավորապես անհասանելի է։"],
   "Personal details": ["Личные данные", "Անձնական տվյալներ"],
   "Nothing yet": ["Пока пусто", "Դեռ դատարկ է"],
   "Open": ["Открыть", "Բացել"],

@@ -115,7 +115,7 @@ export function TranslateTool() {
         const msg = /^No translatable text/.test(raw) ? fmt(tt.empty, { name: f.name }) : localizeMessage(raw, t);
         set(f, { state: "error", message: msg });
         // Daily limits end the whole batch.
-        if (/allowance|at capacity/i.test(raw)) break;
+        if (/allowance|at capacity|free AI limit/i.test(raw)) break;
       }
       done++;
       setProgress(done / files.length);

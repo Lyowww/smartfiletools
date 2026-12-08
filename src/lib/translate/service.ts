@@ -2,6 +2,7 @@ import "server-only";
 import { getAiProvider, OpenRouterProvider } from "@/lib/ai/openrouter";
 import { parseModelList } from "@/lib/ai/fallback";
 import { DEFAULT_TRANSLATE_MODELS, freeChain } from "@/lib/ai/models";
+import { DAILY_LIMIT_MESSAGE } from "@/lib/ai/fallback";
 import { AiError } from "@/lib/ai/types";
 import { MemoryRateLimiter } from "@/lib/security/rate-limit";
 import { anonymousKey, logEvent, requestId } from "@/lib/security/request";
@@ -114,6 +115,7 @@ export async function runTranslate(headers: Headers, input: TranslateInput): Pro
         pending = still;
       } catch (err) {
         lastError = err;
+        if (err instanceof AiError && err.message === DAILY_LIMIT_MESSAGE) break;
       }
     }
     if (pending.length === input.items.length && lastError) throw lastError;
