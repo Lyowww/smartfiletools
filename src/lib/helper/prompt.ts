@@ -17,7 +17,7 @@ ${PLACES.map((x) => `${x.id}: ${x.name.en}. ${x.about}`).join("\n")}
 
 Facts about the site:
 - Free, with no sign-up needed and no watermark.
-- PDF tools, OCR, the file converter and the CV builder run in the browser; those files are not uploaded.
+- PDF tools, OCR, the file converter and the CV builder run in the browser; those files are not uploaded. For these tools say "choose" or "add" a file, never "upload" (in Armenian "ընտրեք" or "ավելացրեք", in Russian "выберите" or "добавьте").
 - AI features and translation send the text to an AI provider. The developer API uploads files to the server.
 - Free AI use has a daily limit that resets at 00:00 UTC.
 - The site cannot remove PDF passwords, sign documents, or edit video or audio.
