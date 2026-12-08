@@ -277,7 +277,7 @@ const en = {
       embedSvg:
         "Embeds the picture inside an SVG (it is not traced into vectors).",
       pagesPicture:
-        "Pages are drawn as pictures, so text in the result can't be selected.",
+        "Slides are drawn as pictures, and documents in scripts such as Chinese or Arabic too; their text can't be selected.",
     },
   },
   formats: {

@@ -159,7 +159,7 @@ export async function htmlToDocx(html: string, page: DocxPageOpts = {}): Promise
   const d = await import("docx");
   const root = parseBody(html);
   type Child = InstanceType<typeof d.Paragraph> | InstanceType<typeof d.Table>;
-  type Run = InstanceType<typeof d.TextRun> | InstanceType<typeof d.ImageRun> | InstanceType<typeof d.PageBreak>;
+  type Run = InstanceType<typeof d.TextRun> | InstanceType<typeof d.ImageRun> | InstanceType<typeof d.PageBreak> | InstanceType<typeof d.ExternalHyperlink>;
   const HEADINGS: Record<string, (typeof d.HeadingLevel)[keyof typeof d.HeadingLevel]> = {
     H1: d.HeadingLevel.HEADING_1, H2: d.HeadingLevel.HEADING_2, H3: d.HeadingLevel.HEADING_3,
     H4: d.HeadingLevel.HEADING_4, H5: d.HeadingLevel.HEADING_5, H6: d.HeadingLevel.HEADING_6,
@@ -206,12 +206,13 @@ export async function htmlToDocx(html: string, page: DocxPageOpts = {}): Promise
     if (tag === "IMG") {
       const png = await rasterToPng((el as HTMLImageElement).src || el.getAttribute("src") || "");
       if (!png) return [];
-      const scale = Math.min(1, 560 / png.width);
+      const wanted = Number(el.getAttribute("width")) || png.width;
+      const scale = Math.min(wanted, 560) / png.width;
       return [new d.ImageRun({ type: "png", data: png.bytes, transformation: { width: Math.max(1, Math.round(png.width * scale)), height: Math.max(1, Math.round(png.height * scale)) } })];
     }
     const next: Style = styleOf(el, {
       ...style,
-      bold: style.bold || tag === "B" || tag === "STRONG" || /^H[1-6]$/.test(tag) || tag === "TH",
+      bold: style.bold || tag === "B" || tag === "STRONG",
       italics: style.italics || tag === "I" || tag === "EM",
       underline: style.underline || tag === "U" || tag === "A",
       strike: style.strike || tag === "S" || tag === "DEL" || tag === "STRIKE",
@@ -223,14 +224,16 @@ export async function htmlToDocx(html: string, page: DocxPageOpts = {}): Promise
     });
     const out: Run[] = [];
     for (const c of Array.from(el.childNodes)) out.push(...(await runs(c, next)));
-    return out;
+    const href = tag === "A" ? (el.getAttribute("href") ?? "") : "";
+    return /^(https?:|mailto:|tel:)/i.test(href) ? [new d.ExternalHyperlink({ link: href, children: out })] : out;
   }
 
   const children: Child[] = [];
+  let lists = 0;
 
   async function para(el: HTMLElement, opts: Partial<ConstructorParameters<typeof d.Paragraph>[0] & object> = {}) {
     const r = await runs(el);
-    if (r.length === 0) return;
+    if (r.length === 0 && el.tagName !== "P") return; // an empty <p> is a blank line
     children.push(new d.Paragraph({ children: r, alignment: alignOf(el), spacing: spacingOf(el), ...(opts as object) }));
   }
 
@@ -250,17 +253,20 @@ export async function htmlToDocx(html: string, page: DocxPageOpts = {}): Promise
       return;
     }
     if (tag === "UL" || tag === "OL") {
-      let n = 0;
+      const instance = ++lists;
       for (const li of Array.from(el.children)) {
         if (li.tagName !== "LI") continue;
-        n++;
         const inline = document.createElement("div");
         li.childNodes.forEach((c) => {
           if (!(c.nodeType === Node.ELEMENT_NODE && /^(UL|OL)$/.test((c as HTMLElement).tagName))) inline.appendChild(c.cloneNode(true));
         });
         const r = await runs(inline);
         children.push(
-          new d.Paragraph(tag === "UL" ? { children: r, bullet: { level: Math.min(depth, 8) } } : { children: [new d.TextRun(`${n}. `), ...r], indent: { left: 360 + depth * 360 } }),
+          new d.Paragraph({
+            children: r,
+            alignment: alignOf(li.querySelector<HTMLElement>(":scope > p") ?? (li as HTMLElement)),
+            ...(tag === "UL" ? { bullet: { level: Math.min(depth, 8) } } : { numbering: { reference: "ordered", level: Math.min(depth, 8), instance } }),
+          }),
         );
         for (const nested of Array.from(li.children)) if (/^(UL|OL)$/.test(nested.tagName)) await block(nested, depth + 1);
       }
@@ -273,21 +279,28 @@ export async function htmlToDocx(html: string, page: DocxPageOpts = {}): Promise
       for (const tr of trs) {
         const cells = [];
         for (const td of Array.from(tr.cells)) {
-          const r = await runs(td);
+          // The cell's own style is its shading, not a highlight on its words.
+          const r: Run[] = [];
+          for (const c of Array.from(td.childNodes)) r.push(...(await runs(c, { bold: td.tagName === "TH" })));
           const span = Math.max(1, (td as HTMLTableCellElement).colSpan || 1);
           const bg = hex(td.style.backgroundColor || "") ?? (td.tagName === "TH" ? "F0F0F4" : undefined);
-          cells.push(new d.TableCell({ columnSpan: span > 1 ? span : undefined, shading: bg ? { type: d.ShadingType.CLEAR, fill: bg, color: "auto" } : undefined, children: [new d.Paragraph({ children: r, alignment: alignOf(td) })] }));
+          const down = Math.max(1, (td as HTMLTableCellElement).rowSpan || 1);
+          cells.push(new d.TableCell({ rowSpan: down > 1 ? down : undefined, columnSpan: span > 1 ? span : undefined, shading: bg ? { type: d.ShadingType.CLEAR, fill: bg, color: "auto" } : undefined, children: [new d.Paragraph({ children: r, alignment: alignOf(td) })] }));
         }
-        if (cells.length) rows.push(new d.TableRow({ children: cells }));
+        if (cells.length) rows.push(new d.TableRow({ children: cells, tableHeader: Array.from(tr.cells).every((c) => c.tagName === "TH") }));
       }
       if (rows.length) children.push(new d.Table({ rows, width: { size: 100, type: d.WidthType.PERCENTAGE } }), new d.Paragraph({}));
       return;
     }
     if (tag === "PRE") {
-      for (const line of (el.textContent ?? "").split("\n")) children.push(new d.Paragraph({ children: [new d.TextRun({ text: line, font: "Courier New" })] }));
+      for (const line of (el.textContent ?? "").split("\n")) children.push(new d.Paragraph({ style: "Code", children: [new d.TextRun(line)] }));
       return;
     }
-    if (tag === "BLOCKQUOTE") return para(el, { indent: { left: 720 } });
+    if (tag === "BLOCKQUOTE") {
+      const inner = Array.from(el.children).filter((c) => c.tagName === "P") as HTMLElement[];
+      for (const p of inner.length ? inner : [el]) await para(p, { style: "Quote" });
+      return;
+    }
     if (tag === "P" || tag === "FIGCAPTION" || tag === "SUMMARY" || tag === "DT" || tag === "DD") return para(el);
     // Containers (div, section, body…) — recurse when they hold blocks, otherwise treat as a paragraph.
     const hasBlocks = Array.from(el.children).some((c) => BLOCK.has(c.tagName) || /^(TABLE|FIGURE|DL)$/.test(c.tagName));
@@ -307,6 +320,27 @@ export async function htmlToDocx(html: string, page: DocxPageOpts = {}): Promise
   if (page.pageNumbers) footerKids.push(new d.Paragraph({ alignment: d.AlignmentType.CENTER, children: [new d.TextRun({ children: [d.PageNumber.CURRENT], size: 18, color: "666666" })] }));
   const doc = new d.Document({
     creator: "SmartFileTools",
+    styles: {
+      default: Object.fromEntries([32, 28, 24, 22, 22, 22].map((size, i) => [`heading${i + 1}`, { run: { bold: true, size, color: "1F3864" }, paragraph: { spacing: { before: 240, after: 120 } } }])),
+      paragraphStyles: [
+        { id: "Quote", name: "Quote", basedOn: "Normal", next: "Normal", quickFormat: true, run: { italics: true, color: "444444" }, paragraph: { indent: { left: 720 } } },
+        { id: "Code", name: "Code", basedOn: "Normal", next: "Code", quickFormat: true, run: { font: "Courier New", size: 20 } },
+      ],
+    },
+    numbering: {
+      config: [
+        {
+          reference: "ordered",
+          levels: Array.from({ length: 9 }, (_, level) => ({
+            level,
+            format: [d.LevelFormat.DECIMAL, d.LevelFormat.LOWER_LETTER, d.LevelFormat.LOWER_ROMAN][level % 3]!,
+            text: `%${level + 1}.`,
+            alignment: d.AlignmentType.LEFT,
+            style: { paragraph: { indent: { left: 720 + level * 360, hanging: 360 } } },
+          })),
+        },
+      ],
+    },
     sections: [
       {
         properties: { page: { size: { ...sz, orientation: page.landscape ? d.PageOrientation.LANDSCAPE : d.PageOrientation.PORTRAIT }, margin: { top: m, bottom: m, left: m, right: m } } },
@@ -340,18 +374,53 @@ export async function htmlToPageCanvases(html: string, onProgress?: (p: number) 
   try {
     // Make sure inline images are ready before drawing.
     await Promise.all(Array.from(host.querySelectorAll("img")).map((im) => (im.complete ? Promise.resolve() : new Promise((r) => { im.onload = im.onerror = () => r(null); }))));
+    // Choose page breaks between lines, rows and pictures so nothing is cut in half.
+    const top = host.getBoundingClientRect().top;
+    const boxes: [number, number][] = [];
+    const add = (r: DOMRect) => r.height > 0 && boxes.push([r.top - top, r.bottom - top]);
+    const walker = document.createTreeWalker(host.querySelector(".st")!, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      Array.from(range.getClientRects()).forEach(add);
+    }
+    host.querySelectorAll("img,tr").forEach((e) => add(e.getBoundingClientRect()));
+    const forced = Array.from(host.querySelectorAll("hr[data-page-break]")).map((e) => e.getBoundingClientRect().top - top);
+    const height = host.scrollHeight;
+    const MARGIN = 48;
+    const cuts: number[] = [0];
+    while (cuts[cuts.length - 1]! < height) {
+      const start = cuts[cuts.length - 1]!;
+      const room = PAGE_H - (start === 0 ? MARGIN : MARGIN * 2);
+      let cut = start + room;
+      const hard = forced.find((f) => f > start + 1 && f <= cut);
+      if (hard !== undefined) cut = hard + 1;
+      else if (cut < height) {
+        for (let moved = true; moved; ) {
+          moved = false;
+          for (const [a, b] of boxes)
+            if (a < cut && b > cut && a > start + room * 0.4) {
+              cut = a;
+              moved = true;
+            }
+        }
+      }
+      cuts.push(Math.min(cut, height));
+    }
+
     const full = await html2canvas(host, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false });
-    const pageH = PAGE_H * 2;
-    const pages = Math.max(1, Math.ceil(full.height / pageH));
+    const pages = cuts.length - 1;
     const out: HTMLCanvasElement[] = [];
     for (let i = 0; i < pages; i++) {
       const c = document.createElement("canvas");
       c.width = full.width;
-      c.height = pageH;
+      c.height = PAGE_H * 2;
       const ctx = c.getContext("2d")!;
       ctx.fillStyle = "#fff";
       ctx.fillRect(0, 0, c.width, c.height);
-      ctx.drawImage(full, 0, i * pageH, full.width, Math.min(pageH, full.height - i * pageH), 0, 0, full.width, Math.min(pageH, full.height - i * pageH));
+      const sy = Math.floor(cuts[i]! * 2);
+      const sh = Math.min(Math.ceil((cuts[i + 1]! - cuts[i]!) * 2), full.height - sy);
+      if (sh > 0) ctx.drawImage(full, 0, sy, full.width, sh, 0, i === 0 ? 0 : MARGIN * 2, full.width, sh);
       out.push(c);
       onProgress?.((i + 1) / pages);
     }

@@ -99,7 +99,7 @@ test("YAML ↔ JSON conversion and validation", async () => {
   assert.ok((await validateYaml("a: [1, 2\nb: 3")).length > 0);
 });
 
-import { guardCell } from "../src/components/tools/shared/editors/grid-editor";
+import { guardCell } from "../src/lib/workspace/csv-guard";
 test("CSV formula injection is neutralised without touching numbers", () => {
   assert.equal(guardCell("=SUM(A1:A2)"), "'=SUM(A1:A2)");
   assert.equal(guardCell("@cmd"), "'@cmd");

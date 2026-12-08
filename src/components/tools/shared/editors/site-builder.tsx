@@ -1,5 +1,6 @@
 "use client";
 
+import { useTx } from "@/i18n/editor-strings";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Select } from "@/components/ui/select";
 import { BLOCKS, SITE_TEMPLATES } from "@/lib/workspace/site-templates";
@@ -53,9 +54,10 @@ function byPath(root: Element, path: number[]): Element | null {
 
 
 function FieldStyle({ label, prop, ph, el, cs, fv, onChange }: { label: string; prop: string; ph?: string; el: HTMLElement | null; cs: CSSStyleDeclaration | null; fv: number; onChange: (v: string) => void }) {
+  const tx = useTx();
   return (
     <label key={`${prop}-${fv}`} className="flex flex-col gap-0.5 text-[11px] text-subtle">
-      {label}
+      {tx(label)}
       <input
         key={`${prop}-${fv}`}
         defaultValue={el ? el.style.getPropertyValue(prop) : ""}
@@ -68,9 +70,10 @@ function FieldStyle({ label, prop, ph, el, cs, fv, onChange }: { label: string; 
   );
 }
 function FieldAttr({ label, attr, el, fv, onChange }: { label: string; attr: string; el: HTMLElement | null; fv: number; onChange: (v: string) => void }) {
+  const tx = useTx();
   return (
     <label key={`${attr}-${fv}`} className="flex flex-col gap-0.5 text-[11px] text-subtle">
-      {label}
+      {tx(label)}
       <input
         key={`${attr}-${fv}`}
         defaultValue={el?.getAttribute(attr) ?? ""}
@@ -86,15 +89,17 @@ function FieldAttr({ label, attr, el, fv, onChange }: { label: string; attr: str
   );
 }
 function Sect({ title, children, open = true }: { title: string; children: React.ReactNode; open?: boolean }) {
+  const tx = useTx();
   return (
     <details open={open} className="border-b border-[var(--line)] py-2">
-      <summary className="cursor-pointer text-xs font-semibold text-muted">{title}</summary>
+      <summary className="cursor-pointer text-xs font-semibold text-muted">{tx(title)}</summary>
       <div className="mt-2 grid grid-cols-2 gap-2">{children}</div>
     </details>
   );
 }
 
 export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps) {
+  const tx = useTx();
   const markDirty = useContext(DirtyCtx);
   const [srcDoc, setSrcDoc] = useState<string | null>(null);
   const iframe = useRef<HTMLIFrameElement>(null);
@@ -414,20 +419,20 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
       a.download = name.replace(/\.[^.]+$/, "") + "-website.zip";
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      setMsg("Downloaded a ZIP with index.html, styles.css, script.js (if the page has scripts) and assets/.");
+      setMsg(tx("Downloaded a ZIP with index.html, styles.css, script.js (if the page has scripts) and assets/."));
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : "Export failed.");
+      setMsg(e instanceof Error ? e.message : tx("Export failed."));
     }
   };
   const importFile = async (f: File) => {
     try {
       const isZip = /\.zip$/i.test(f.name) || f.type === "application/zip";
       const html = isZip ? await importSiteZip(await f.arrayBuffer()) : await f.text();
-      if (!window.confirm("Replace the current page with the imported site?")) return;
+      if (!window.confirm(tx("Replace the current page with the imported site?"))) return;
       replaceAll(html);
-      setMsg(`Imported ${f.name}. CSS, scripts and images were inlined so you can edit everything on one page.`);
+      setMsg(tx("Imported {name}. CSS, scripts and images were inlined so you can edit everything on one page.", { name: f.name }));
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : "Import failed.");
+      setMsg(e instanceof Error ? e.message : tx("Import failed."));
     }
   };
 
@@ -460,7 +465,7 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
       j.textContent = js;
     } else j?.remove();
     record();
-    setMsg("Custom CSS/JS saved into the page. Use Preview to run it.");
+    setMsg(tx("Custom CSS/JS saved into the page. Use Preview to run it."));
   };
 
   if (srcDoc === null)
@@ -570,7 +575,7 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
                 onClick={() => (setTab(k), k === "code" && openCode())}
                 className={`flex-1 px-1 py-2 font-semibold ${tab === k ? "bg-[var(--line)] text-fg" : "text-muted hover:text-fg"}`}
               >
-                {l}
+                {tx(l)}
               </button>
             ))}
           </div>
@@ -578,11 +583,11 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
             {tab === "insert" &&
               (["Content", "Layout", "Sections"] as const).map((g) => (
                 <div key={g} className="mb-3">
-                  <p className="mb-1 text-[10px] uppercase tracking-wide text-subtle">{g}</p>
+                  <p className="mb-1 text-[10px] uppercase tracking-wide text-subtle">{tx(g)}</p>
                   <div className="grid grid-cols-2 gap-1.5">
                     {BLOCKS.filter((b) => b.group === g).map((b) => (
                       <button key={b.id} type="button" onClick={() => insertHtml(b.html, b.group === "Sections")} className="rounded-lg bg-[var(--line)] px-2 py-2 text-start text-xs hover:bg-[var(--line)]/70">
-                        {b.name}
+                        {tx(b.name)}
                       </button>
                     ))}
                   </div>
@@ -590,7 +595,7 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
               ))}
             {tab === "insert" && (
               <button type="button" onClick={() => imgRef.current?.click()} className="w-full rounded-lg bg-[var(--line)] px-2 py-2 text-xs">
-                Upload image…
+                {tx("Upload image…")}
               </button>
             )}
             {tab === "layers" && body && <Layer node={body} depth={0} />}
@@ -600,13 +605,13 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
                   <button
                     key={t.id}
                     type="button"
-                    onClick={() => window.confirm(`Replace the current page with “${t.name}”?`) && replaceAll(t.html)}
+                    onClick={() => window.confirm(tx("Replace the current page with “{name}”?", { name: tx(t.name) })) && replaceAll(t.html)}
                     className="block w-full rounded-xl border border-[var(--line)] p-2 text-start hover:bg-[var(--line)]"
                   >
                     <div className="h-[104px] w-full overflow-hidden rounded-md bg-white">
-                      <iframe title={t.name} srcDoc={t.html} sandbox="" tabIndex={-1} className="pointer-events-none origin-top-left border-0 bg-white" style={{ width: 1200, height: 630, transform: "scale(0.168)" }} />
+                      <iframe title={tx(t.name)} srcDoc={t.html} sandbox="" tabIndex={-1} className="pointer-events-none origin-top-left border-0 bg-white" style={{ width: 1200, height: 630, transform: "scale(0.168)" }} />
                     </div>
-                    <span className="mt-1 block text-xs font-semibold">{t.name}</span>
+                    <span className="mt-1 block text-xs font-semibold">{tx(t.name)}</span>
                     <span className="block text-[11px] text-subtle">{t.desc}</span>
                   </button>
                 ))}
@@ -615,24 +620,24 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
             {tab === "code" && (
               <div className="space-y-2">
                 <label className="block text-[11px] text-subtle">
-                  Page HTML (applies on button)
+                  {tx("Page HTML (applies on button)")}
                   <textarea value={source} onChange={(e) => setSource(e.target.value)} spellCheck={false} rows={8} className="mt-1 w-full rounded-lg bg-[var(--line)] p-2 font-mono text-[11px] text-fg outline-none" />
                 </label>
                 <button type="button" className="w-full rounded-lg bg-grad px-2 py-1.5 text-xs font-semibold" onClick={() => replaceAll(source)}>
-                  Apply HTML
+                  {tx("Apply HTML")}
                 </button>
                 <label className="block text-[11px] text-subtle">
-                  Custom CSS
+                  {tx("Custom CSS")}
                   <textarea value={css} onChange={(e) => setCss(e.target.value)} spellCheck={false} rows={5} className="mt-1 w-full rounded-lg bg-[var(--line)] p-2 font-mono text-[11px] text-fg outline-none" />
                 </label>
                 <label className="block text-[11px] text-subtle">
-                  Custom JavaScript
+                  {tx("Custom JavaScript")}
                   <textarea value={js} onChange={(e) => setJs(e.target.value)} spellCheck={false} rows={5} className="mt-1 w-full rounded-lg bg-[var(--line)] p-2 font-mono text-[11px] text-fg outline-none" />
                 </label>
                 <button type="button" className="w-full rounded-lg bg-grad px-2 py-1.5 text-xs font-semibold" onClick={applyCustom}>
-                  Apply CSS &amp; JS
+                  {tx("Apply CSS & JS")}
                 </button>
-                <p className="text-[11px] text-subtle">Scripts are saved in the page and run in Preview and in your exported site — never inside this editor.</p>
+                <p className="text-[11px] text-subtle">{tx("Scripts are saved in the page and run in Preview and in your exported site — never inside this editor.")}</p>
               </div>
             )}
           </div>
@@ -644,7 +649,7 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
             <div className="relative mx-auto h-full bg-white" style={{ width: w, maxWidth: "100%" }}>
               <iframe
                 ref={iframe}
-                title="Page"
+                title={tx("Page")}
                 sandbox="allow-same-origin"
                 srcDoc={srcDoc}
                 onLoad={setup}
@@ -666,14 +671,14 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
             </div>
           </div>
           <p className="mt-1.5 text-xs text-subtle">
-            Click to select · double-click text to edit · drag the handles to move or resize · {msg || "Edits apply inline; export turns them into a stylesheet."}
+            {tx("Click to select · double-click text to edit · drag the handles to move or resize ·")}{" "}{msg || "Edits apply inline; export turns them into a stylesheet."}
           </p>
         </div>
 
         {/* inspector */}
         <aside className="hidden max-h-[68vh] w-64 shrink-0 overflow-auto rounded-2xl border border-[var(--line)] p-2 lg:block">
           {!el ? (
-            <p className="p-3 text-xs text-subtle">Select any element on the page to style it. Use the Insert tab to add blocks, or Templates to start from a design.</p>
+            <p className="p-3 text-xs text-subtle">{tx("Select any element on the page to style it. Use the Insert tab to add blocks, or Templates to start from a design.")}</p>
           ) : (
             <>
               <p className="px-1 pb-1 text-xs font-semibold">
@@ -693,9 +698,9 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
                   </div>
                   {F({ label: "Size", prop: "font-size" })}
                   <div className="text-[11px] text-subtle">
-                    Weight
+                    {tx("Weight")}
                     <Select value={inl("font-weight") || ""} onChange={(e) => setStyle2("font-weight", e.target.value)}>
-                      <option value="">Default</option>
+                      <option value="">{tx("Default")}</option>
                       {["300", "400", "500", "600", "700", "800", "900"].map((v) => (
                         <option key={v} value={v}>
                           {v}
@@ -717,9 +722,9 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
               )}
               <Sect title="Layout">
                 <div className="col-span-2 text-[11px] text-subtle">
-                  Display
+                  {tx("Display")}
                   <Select value={inl("display") || ""} onChange={(e) => setStyle2("display", e.target.value)}>
-                    <option value="">Default ({display})</option>
+                    <option value="">{`${tx("Default")} (${display})`}</option>
                     {["block", "flex", "grid", "inline-block", "inline", "none"].map((v) => (
                       <option key={v} value={v}>
                         {v}
@@ -730,7 +735,7 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
                 {display.includes("flex") && (
                   <>
                     <div className="text-[11px] text-subtle">
-                      Direction
+                      {tx("Direction")}
                       <Select value={inl("flex-direction") || ""} onChange={(e) => setStyle2("flex-direction", e.target.value)}>
                         <option value="">row</option>
                         <option value="column">column</option>
@@ -739,14 +744,14 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
                       </Select>
                     </div>
                     <div className="text-[11px] text-subtle">
-                      Wrap
+                      {tx("Wrap")}
                       <Select value={inl("flex-wrap") || ""} onChange={(e) => setStyle2("flex-wrap", e.target.value)}>
                         <option value="">nowrap</option>
                         <option value="wrap">wrap</option>
                       </Select>
                     </div>
                     <div className="text-[11px] text-subtle">
-                      Justify
+                      {tx("Justify")}
                       <Select value={inl("justify-content") || ""} onChange={(e) => setStyle2("justify-content", e.target.value)}>
                         <option value="">start</option>
                         {["center", "flex-end", "space-between", "space-around", "space-evenly"].map((v) => (
@@ -757,7 +762,7 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
                       </Select>
                     </div>
                     <div className="text-[11px] text-subtle">
-                      Align
+                      {tx("Align")}
                       <Select value={inl("align-items") || ""} onChange={(e) => setStyle2("align-items", e.target.value)}>
                         <option value="">stretch</option>
                         {["flex-start", "center", "flex-end", "baseline"].map((v) => (
@@ -782,7 +787,7 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
               </Sect>
               <Sect title="Appearance">
                 <div className="col-span-2 flex items-center gap-1">
-                  <span className="text-[11px] text-subtle">Background</span>
+                  <span className="text-[11px] text-subtle">{tx("Background")}</span>
                   <ColorBtn label="Background colour" icon="palette" value={toHex(cs?.backgroundColor ?? "")} onChange={(v) => setStyle2("background-color", v)} />
                   <RB label="Clear background" icon="eraser" onClick={() => (setStyle2("background-color", ""), setStyle2("background-image", ""))} />
                   <RB label="Background image" icon="image" onClick={() => bgRef.current?.click()} />
@@ -791,11 +796,11 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
                 {F({ label: "Radius", prop: "border-radius" })}
                 {F({ label: "Opacity", prop: "opacity" })}
                 <div className="text-[11px] text-subtle">
-                  Shadow
+                  {tx("Shadow")}
                   <Select value={SHADOWS.find(([v]) => v === inl("box-shadow"))?.[0] ?? ""} onChange={(e) => setStyle2("box-shadow", e.target.value)}>
                     {SHADOWS.map(([v, l]) => (
                       <option key={l} value={v}>
-                        {l}
+                        {tx(l)}
                       </option>
                     ))}
                   </Select>
@@ -803,7 +808,7 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
               </Sect>
               <Sect title="Position" open={false}>
                 <div className="text-[11px] text-subtle">
-                  Mode
+                  {tx("Mode")}
                   <Select value={inl("position") || ""} onChange={(e) => setStyle2("position", e.target.value)}>
                     <option value="">static</option>
                     {["relative", "absolute", "fixed", "sticky"].map((v) => (
@@ -833,7 +838,7 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
                     {A({ label: "Alt text", attr: "alt" })}
                     <div className="col-span-2">
                       <button type="button" className="w-full rounded-lg bg-[var(--line)] px-2 py-1.5 text-xs" onClick={() => fileRef.current?.click()}>
-                        Replace image…
+                        {tx("Replace image…")}
                       </button>
                     </div>
                   </>
@@ -890,14 +895,14 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
       }} />
 
       {preview !== null && (
-        <div className="fixed inset-0 z-[200] flex flex-col bg-black/70 p-3" role="dialog" aria-label="Preview">
+        <div className="fixed inset-0 z-[200] flex flex-col bg-black/70 p-3" role="dialog" aria-label={tx("Preview")}>
           <div className="mb-2 flex items-center justify-between text-xs text-white">
-            <span>Preview — scripts run in an isolated sandbox</span>
+            <span>{tx("Preview — scripts run in an isolated sandbox")}</span>
             <button type="button" onClick={() => setPreview(null)} className="rounded-lg bg-white/20 px-3 py-1.5 hover:bg-white/30">
-              Close
+              {tx("Close")}
             </button>
           </div>
-          <iframe title="Preview" sandbox="allow-scripts allow-forms allow-popups" srcDoc={preview} className="min-h-0 flex-1 rounded-xl bg-white" />
+          <iframe title={tx("Preview")} sandbox="allow-scripts allow-forms allow-popups" srcDoc={preview} className="min-h-0 flex-1 rounded-xl bg-white" />
         </div>
       )}
     </EditorFrame>

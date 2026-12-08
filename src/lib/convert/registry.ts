@@ -92,7 +92,7 @@ function build(from: Format[], to: Format[], extraNote?: (f: Format, t: Format) 
 
 const seen = new Set<string>();
 export const CONVERSIONS: readonly Conversion[] = [
-  ...build(DOC_SRC, DOC_OUT, (_f, t) => (t === "pdf" || t === "png" || t === "jpg" ? DOC_TO_PAGES_NOTE : undefined)),
+  ...build(DOC_SRC, DOC_OUT, (_f, t) => (t === "pdf" ? DOC_TO_PAGES_NOTE : undefined)),
   ...build(TABLE_SRC, TABLE_OUT, (_f, t) => (t === "pdf" ? DOC_TO_PAGES_NOTE : undefined)),
   ...build(IMG_SRC, IMG_OUT),
   ...build(["pdf"], PDF_OUT),

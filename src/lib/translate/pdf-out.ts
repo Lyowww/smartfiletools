@@ -33,7 +33,7 @@ export async function buildPdf(pages: string[][]): Promise<Blob> {
     if (!need[k]) continue;
     const res = await fetch(`/fonts/${files[k]}.ttf`);
     if (!res.ok) throw new Error("Couldn't load the PDF font.");
-    fonts[k] = await doc.embedFont(await res.arrayBuffer(), { subset: true });
+    fonts[k] = await doc.embedFont(await res.arrayBuffer(), { subset: false });
   }
   fonts.hy ??= fonts.base;
   fonts.ka ??= fonts.base;

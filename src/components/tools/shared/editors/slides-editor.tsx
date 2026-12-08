@@ -1,5 +1,6 @@
 "use client";
 
+import { useTx } from "@/i18n/editor-strings";
 import {
   useCallback,
   useContext,
@@ -238,6 +239,7 @@ function SlideView({ slide, deck, scale, children }: { slide: Slide; deck: Deck;
 /* ── Present mode ───────────────────────────────────────────────────── */
 
 function Present({ deck, start, onExit }: { deck: Deck; start: number; onExit: () => void }) {
+  const tx = useTx();
   const [i, setI] = useState(start);
   const [size, setSize] = useState({ w: 1280, h: 720 });
   useEffect(() => {
@@ -260,7 +262,7 @@ function Present({ deck, start, onExit }: { deck: Deck; start: number; onExit: (
     <div
       className="fixed inset-0 z-[200] grid cursor-pointer place-items-center bg-black"
       role="dialog"
-      aria-label="Slide show"
+      aria-label={tx("Slide show")}
       onClick={() => setI((n) => Math.min(deck.slides.length - 1, n + 1))}
     >
       <SlideView slide={deck.slides[i]!} deck={deck} scale={scale} />
@@ -269,7 +271,7 @@ function Present({ deck, start, onExit }: { deck: Deck; start: number; onExit: (
           {i + 1} / {deck.slides.length}
         </span>
         <button type="button" onClick={onExit} className="rounded-lg bg-white/15 px-3 py-1.5 hover:bg-white/25">
-          Exit (Esc)
+          {tx("Exit (Esc)")}
         </button>
       </div>
     </div>
@@ -279,6 +281,7 @@ function Present({ deck, start, onExit }: { deck: Deck; start: number; onExit: (
 /* ── Editor ─────────────────────────────────────────────────────────── */
 
 export default function SlidesEditor({ name, blob, onDone, onClose }: EditorProps) {
+  const tx = useTx();
   const markDirty = useContext(DirtyCtx);
   const [deck, setDeckRaw] = useState<Deck | null>(null);
   const past = useRef<Deck[]>([]);
@@ -367,7 +370,7 @@ export default function SlidesEditor({ name, blob, onDone, onClose }: EditorProp
   };
 
   const save = async () => {
-    if (!deck) throw new Error("Editor isn't ready.");
+    if (!deck) throw new Error(tx("Editor isn't ready."));
     onDone(await deckToPptx(deck));
   };
 
@@ -703,7 +706,7 @@ export default function SlidesEditor({ name, blob, onDone, onClose }: EditorProp
         <div className="flex flex-wrap items-center gap-1 border-b border-[var(--line)] px-2 pt-1.5">
           {tabs.map(([k, l]) => (
             <button key={k} type="button" onClick={() => setTab(k)} className={`rounded-t-lg px-3 py-1.5 text-xs font-semibold ${tab === k ? "bg-[var(--line)] text-fg" : "text-muted hover:text-fg"}`}>
-              {l}
+              {tx(l)}
             </button>
           ))}
           <span className="ms-auto flex items-center gap-1 pe-1">
@@ -719,10 +722,10 @@ export default function SlidesEditor({ name, blob, onDone, onClose }: EditorProp
               <Group title="Slides">
                 <div className="w-44">
                   <Select value="+" onChange={(e) => e.target.value !== "+" && addSlide(e.target.value as LayoutId)}>
-                    <option value="+">＋ New slide…</option>
+                    <option value="+">{tx("＋ New slide…")}</option>
                     {LAYOUTS.map((l) => (
                       <option key={l.id} value={l.id}>
-                        {l.label}
+                        {tx(l.label)}
                       </option>
                     ))}
                   </Select>
@@ -745,7 +748,7 @@ export default function SlidesEditor({ name, blob, onDone, onClose }: EditorProp
                   type="number"
                   min={6}
                   max={200}
-                  aria-label="Font size"
+                  aria-label={tx("Font size")}
                   value={st?.size ?? ""}
                   disabled={!st}
                   onChange={(e) => patchStyle({ size: Math.max(6, Number(e.target.value) || 6) })}
@@ -919,7 +922,7 @@ export default function SlidesEditor({ name, blob, onDone, onClose }: EditorProp
       </div>
 
       <div className="mt-3 flex gap-3" onKeyDown={onKey}>
-        <div className="hidden max-h-[66vh] w-44 shrink-0 space-y-2 overflow-auto rounded-2xl border border-[var(--line)] p-2 sm:block" aria-label="Slides">
+        <div className="hidden max-h-[66vh] w-44 shrink-0 space-y-2 overflow-auto rounded-2xl border border-[var(--line)] p-2 sm:block" aria-label={tx("Slides")}>
           {deck.slides.map((s, i) => (
             <div
               key={s.id}
@@ -1018,17 +1021,17 @@ export default function SlidesEditor({ name, blob, onDone, onClose }: EditorProp
             <textarea
               value={slide.notes}
               onChange={(e) => commit((d) => ((d.slides[cur]!.notes = e.target.value), d), false)}
-              placeholder="Speaker notes"
-              aria-label="Speaker notes"
+              placeholder={tx("Speaker notes")}
+              aria-label={tx("Speaker notes")}
               rows={2}
               className="mt-2 w-full resize-y rounded-xl bg-[var(--line)] px-3 py-2 text-sm outline-none"
             />
           )}
           <p className="mt-1.5 flex flex-wrap items-center gap-x-4 text-xs text-subtle">
             <span>
-              Slide {cur + 1} of {deck.slides.length}
+              {tx("Slide {a} of {b}", { a: cur + 1, b: deck.slides.length })}
             </span>
-            <span>Double-click or press Enter to edit text · Shift-click to multi-select · Arrows nudge · Alt disables snapping</span>
+            <span>{tx("Double-click or press Enter to edit text · Shift-click to multi-select · Arrows nudge · Alt disables snapping")}</span>
           </p>
         </div>
       </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { useTx } from "@/i18n/editor-strings";
+
 /** Small stroke-icon set (24×24, lucide-style paths) used by the document, slide and site editors. */
 const P: Record<string, string> = {
   undo: "M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
@@ -109,11 +111,12 @@ export function RB({
   disabled?: boolean;
   wide?: boolean;
 }) {
+  const tx = useTx();
   return (
     <button
       type="button"
-      title={label}
-      aria-label={label}
+      title={tx(label)}
+      aria-label={tx(label)}
       aria-pressed={active}
       disabled={disabled}
       onMouseDown={(e) => e.preventDefault()}
@@ -121,7 +124,7 @@ export function RB({
       className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-lg text-xs font-medium transition disabled:opacity-35 ${wide ? "px-2.5" : "w-8"} ${active ? "bg-grad" : "text-fg/80 hover:bg-[var(--line)]"}`}
     >
       {icon && <Ic n={icon} />}
-      {text}
+      {text && tx(text)}
     </button>
   );
 }
@@ -131,10 +134,11 @@ export function Sep() {
 }
 
 export function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  const tx = useTx();
   return (
     <div className="flex flex-col items-start gap-0.5 px-1.5">
       <div className="flex flex-wrap items-center gap-0.5">{children}</div>
-      <span className="text-[10px] uppercase tracking-wide text-subtle">{title}</span>
+      <span className="text-[10px] uppercase tracking-wide text-subtle">{tx(title)}</span>
     </div>
   );
 }
@@ -151,16 +155,17 @@ export function ColorBtn({
   value: string;
   onChange: (v: string) => void;
 }) {
+  const tx = useTx();
   return (
     <label
-      title={label}
+      title={tx(label)}
       className="relative inline-flex h-8 w-8 cursor-pointer flex-col items-center justify-center rounded-lg text-fg/80 hover:bg-[var(--line)]"
     >
       <Ic n={icon} />
       <span className="mt-0.5 h-1 w-4 rounded-sm" style={{ background: value }} />
       <input
         type="color"
-        aria-label={label}
+        aria-label={tx(label)}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="absolute inset-0 cursor-pointer opacity-0"

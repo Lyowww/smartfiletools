@@ -1,5 +1,6 @@
 "use client";
 
+import { useTx } from "@/i18n/editor-strings";
 import { useEffect, useRef, useState } from "react";
 import {
   EditorContent,
@@ -156,6 +157,7 @@ function findAll(ed: Editor, term: string, matchCase: boolean) {
 }
 
 export default function DocEditor({ name, blob, onDone, onClose }: EditorProps) {
+  const tx = useTx();
   const [ready, setReady] = useState(false);
   const [tab, setTab] = useState<Tab>("home");
   const [zoom, setZoom] = useState(100);
@@ -180,10 +182,16 @@ export default function DocEditor({ name, blob, onDone, onClose }: EditorProps) 
       const { sanitizeRichHtml } = await import("@/lib/convert/html-tools");
       let html = "";
       if (blob.size) {
-        const mammoth = await import("mammoth");
-        const res = await mammoth.convertToHtml({ arrayBuffer: await blob.arrayBuffer() });
-        html = await sanitizeRichHtml(res.value);
-        if (res.messages.length) setInfo(`${res.messages.length} formatting notes while opening`);
+        const { docxToHtml } = await import("@/lib/convert/docx-read");
+        const { html: raw, page } = await docxToHtml(await blob.arrayBuffer());
+        html = await sanitizeRichHtml(raw);
+        if (!alive) return;
+        if (page.size) setPageSize(page.size);
+        if (page.landscape !== undefined) setLandscape(page.landscape);
+        if (page.marginIn) setMargin(page.marginIn);
+        setHeader(page.header ?? "");
+        setFooter(page.footer ?? "");
+        setPageNumbers(page.pageNumbers ?? false);
       }
       if (alive) {
         setInitial(html);
@@ -212,7 +220,7 @@ export default function DocEditor({ name, blob, onDone, onClose }: EditorProps) 
         PageBreak,
         LineSpacing,
         CharacterCount,
-        Placeholder.configure({ placeholder: "Start typing…" }),
+        Placeholder.configure({ placeholder: tx("Start typing…") }),
       ],
       content: initial,
       editorProps: {
@@ -233,7 +241,7 @@ export default function DocEditor({ name, blob, onDone, onClose }: EditorProps) 
   });
 
   const save = async () => {
-    if (!editor) throw new Error("Editor isn't ready.");
+    if (!editor) throw new Error(tx("Editor isn't ready."));
     const { sanitizeRichHtml, htmlToDocx } = await import("@/lib/convert/html-tools");
     const html = await sanitizeRichHtml(editor.getHTML());
     onDone(await htmlToDocx(html, { size: pageSize, landscape, marginIn: margin, header, footer, pageNumbers }));
@@ -273,28 +281,28 @@ export default function DocEditor({ name, blob, onDone, onClose }: EditorProps) 
 
   const setLink = () => {
     const prev = editor.getAttributes("link").href as string | undefined;
-    const url = window.prompt("Link address (leave empty to remove)", prev ?? "https://");
+    const url = window.prompt(tx("Link address (leave empty to remove)"), prev ?? "https://");
     if (url === null) return;
     if (!url.trim()) c().extendMarkRange("link").unsetLink().run();
     else if (/^(https?:|mailto:|tel:|#|\/)/i.test(url.trim()))
       c().extendMarkRange("link").setLink({ href: url.trim() }).run();
-    else window.alert("Only http, https, mailto and tel links are allowed.");
+    else window.alert(tx("Only http, https, mailto and tel links are allowed."));
   };
   const addImageUrl = () => {
-    const url = window.prompt("Image address (https://…)");
+    const url = window.prompt(tx("Image address (https://…)"));
     if (url && /^https?:\/\//i.test(url.trim())) c().setImage({ src: url.trim() }).run();
   };
 
   const doFindNext = (dir: 1 | -1 = 1) => {
     const all = findAll(editor, find, matchCase);
-    if (!all.length) return setInfo("No matches");
+    if (!all.length) return setInfo(tx("No matches"));
     const { from, to } = editor.state.selection;
     const m =
       dir === 1
         ? (all.find((x) => x.from >= to) ?? all[0]!)
         : ([...all].reverse().find((x) => x.to <= from) ?? all[all.length - 1]!);
     editor.chain().focus().setTextSelection(m).scrollIntoView().run();
-    setInfo(`${all.length} match${all.length === 1 ? "" : "es"}`);
+    setInfo(tx("{n} matches", { n: all.length }));
   };
   const replaceOne = () => {
     const { from, to } = editor.state.selection;
@@ -305,11 +313,11 @@ export default function DocEditor({ name, blob, onDone, onClose }: EditorProps) 
   };
   const replaceAll = () => {
     const all = findAll(editor, find, matchCase).reverse();
-    if (!all.length) return setInfo("No matches");
+    if (!all.length) return setInfo(tx("No matches"));
     const ch = editor.chain().focus();
     all.forEach((m) => ch.insertContentAt({ from: m.from, to: m.to }, repl));
     ch.run();
-    setInfo(`Replaced ${all.length}`);
+    setInfo(tx("Replaced {n}", { n: all.length }));
   };
 
   const headings: { level: number; text: string; pos: number }[] = [];
@@ -381,7 +389,7 @@ export default function DocEditor({ name, blob, onDone, onClose }: EditorProps) 
               onClick={() => setTab(k)}
               className={`rounded-t-lg px-3 py-1.5 text-xs font-semibold ${tab === k ? "bg-[var(--line)] text-fg" : "text-muted hover:text-fg"}`}
             >
-              {l}
+              {tx(l)}
             </button>
           ))}
           <span className="ms-auto flex items-center gap-1 pe-1">
@@ -399,11 +407,11 @@ export default function DocEditor({ name, blob, onDone, onClose }: EditorProps) 
               </Group>
               <Sep />
               <Group title="Style">
-                <div className="w-32">
+                <div className="w-44">
                   <Select value={curStyle} onChange={(e) => applyStyle(e.target.value)}>
                     {STYLES.map(([v, l]) => (
                       <option key={v} value={v}>
-                        {l}
+                        {tx(l)}
                       </option>
                     ))}
                   </Select>
@@ -461,7 +469,7 @@ export default function DocEditor({ name, blob, onDone, onClose }: EditorProps) 
                 <RB label="Align centre" icon="alignCenter" active={editor.isActive({ textAlign: "center" })} onClick={() => c().setTextAlign("center").run()} />
                 <RB label="Align right" icon="alignRight" active={editor.isActive({ textAlign: "right" })} onClick={() => c().setTextAlign("right").run()} />
                 <RB label="Justify" icon="alignJustify" active={editor.isActive({ textAlign: "justify" })} onClick={() => c().setTextAlign("justify").run()} />
-                <div className="w-20">
+                <div className="w-28">
                   <Select
                     value={(editor.getAttributes("paragraph").lineHeight as string) || "1.5"}
                     onChange={(e) => c().setParaSpacing(e.target.value).run()}
@@ -502,7 +510,7 @@ export default function DocEditor({ name, blob, onDone, onClose }: EditorProps) 
                 ].map(([w, l]) => (
                   <RB
                     key={w}
-                    label={`Image width ${w}`}
+                    label={w ? tx("Image width {w}", { w }) : "Full"}
                     text={l}
                     wide
                     disabled={!editor.isActive("image")}
@@ -554,15 +562,15 @@ export default function DocEditor({ name, blob, onDone, onClose }: EditorProps) 
                 </div>
                 <div className="w-32">
                   <Select value={landscape ? "l" : "p"} onChange={(e) => setLandscape(e.target.value === "l")}>
-                    <option value="p">Portrait</option>
-                    <option value="l">Landscape</option>
+                    <option value="p">{tx("Portrait")}</option>
+                    <option value="l">{tx("Landscape")}</option>
                   </Select>
                 </div>
                 <div className="w-36">
                   <Select value={String(margin)} onChange={(e) => setMargin(Number(e.target.value))}>
-                    <option value="0.5">Narrow margins</option>
-                    <option value="1">Normal margins</option>
-                    <option value="1.5">Wide margins</option>
+                    <option value="0.5">{tx("Narrow margins")}</option>
+                    <option value="1">{tx("Normal margins")}</option>
+                    <option value="1.5">{tx("Wide margins")}</option>
                   </Select>
                 </div>
               </Group>
@@ -571,15 +579,15 @@ export default function DocEditor({ name, blob, onDone, onClose }: EditorProps) 
                 <input
                   value={header}
                   onChange={(e) => setHeader(e.target.value)}
-                  placeholder="Header text"
-                  aria-label="Header text"
+                  placeholder={tx("Header text")}
+                  aria-label={tx("Header text")}
                   className="h-8 w-40 rounded-lg bg-[var(--line)] px-2 text-xs outline-none"
                 />
                 <input
                   value={footer}
                   onChange={(e) => setFooter(e.target.value)}
-                  placeholder="Footer text"
-                  aria-label="Footer text"
+                  placeholder={tx("Footer text")}
+                  aria-label={tx("Footer text")}
                   className="h-8 w-40 rounded-lg bg-[var(--line)] px-2 text-xs outline-none"
                 />
                 <RB label="Page numbers" icon="list" text="Page numbers" wide active={pageNumbers} onClick={() => setPageNumbers((v) => !v)} />
@@ -609,15 +617,15 @@ export default function DocEditor({ name, blob, onDone, onClose }: EditorProps) 
               value={find}
               onChange={(e) => setFind(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && doFindNext(e.shiftKey ? -1 : 1)}
-              placeholder="Find"
-              aria-label="Find"
+              placeholder={tx("Find")}
+              aria-label={tx("Find")}
               className="h-8 w-40 rounded-lg bg-[var(--line)] px-2 text-xs outline-none"
             />
             <input
               value={repl}
               onChange={(e) => setRepl(e.target.value)}
-              placeholder="Replace with"
-              aria-label="Replace with"
+              placeholder={tx("Replace with")}
+              aria-label={tx("Replace with")}
               className="h-8 w-40 rounded-lg bg-[var(--line)] px-2 text-xs outline-none"
             />
             <RB label="Previous" icon="chevL" onClick={() => doFindNext(-1)} />
@@ -631,8 +639,8 @@ export default function DocEditor({ name, blob, onDone, onClose }: EditorProps) 
 
       <div className="mt-3 flex gap-3">
         {outline && (
-          <nav aria-label="Outline" className="hidden max-h-[62vh] w-52 shrink-0 overflow-auto rounded-2xl border border-[var(--line)] p-2 text-xs sm:block">
-            {headings.length === 0 && <p className="p-2 text-subtle">Add headings to build an outline.</p>}
+          <nav aria-label={tx("Outline")} className="hidden max-h-[62vh] w-52 shrink-0 overflow-auto rounded-2xl border border-[var(--line)] p-2 text-xs sm:block">
+            {headings.length === 0 && <p className="p-2 text-subtle">{tx("Add headings to build an outline.")}</p>}
             {headings.map((h) => (
               <button
                 key={h.pos}
@@ -662,8 +670,8 @@ export default function DocEditor({ name, blob, onDone, onClose }: EditorProps) 
       </div>
 
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-subtle">
-        <span>{words} words</span>
-        <span>{chars} characters</span>
+        <span>{words}{" "}{tx("words")}</span>
+        <span>{chars}{" "}{tx("characters")}</span>
         <span>
           {pageSize} · {landscape ? "landscape" : "portrait"}
         </span>

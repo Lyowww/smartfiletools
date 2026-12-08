@@ -23,3 +23,10 @@ Levels: **Full** = edit + save valid file of same type · **Partial** = edits a 
 | DOC/ODT/ODS/ODP/XLS/PPT/EPUB/TIFF/HEIC | None | — | needs ONLYOFFICE/Collabora or a decoder | — |
 
 Automated tests: `tests/workspace.test.ts` (detection, honesty of capability notes, name sanitising). Persistence/versioning/export verified manually in Chrome (see EDITOR_TASKS.md).
+
+## Fidelity notes (December 2026)
+
+- **DOCX** is read by `src/lib/convert/docx-read.ts` (editor, preview and converters). Kept: headings, fonts, sizes, colours, highlight, alignment, line spacing, links, nested lists, quotes, code, tables with merged cells, images, page breaks, page size, margins, header, footer and page numbers. Not kept: comments, tracked-change history, floating layout, columns, custom heading looks.
+- **Document → PDF** has selectable text. Slides, and scripts the bundled fonts can't draw (Chinese, Arabic, emoji and the like), are rendered as pictures.
+- **XLSX → other formats** reads every sheet; CSV, TSV and JSON produce one file per sheet.
+- **Website ZIP import** edits one page: `index.html` (or the first HTML file). Other pages in the archive are not carried over.

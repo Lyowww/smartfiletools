@@ -4,7 +4,7 @@
  * Framework-free: safe for the browser and for tests.
  */
 export type EditorId =
-  "text" | "code" | "grid" | "slides" | "rich" | "doc" | "site" | "image" | "pdf" | "viewer";
+  "text" | "code" | "grid" | "slides" | "doc" | "site" | "image" | "pdf" | "viewer";
 export type Support = "full" | "partial" | "preview" | "unsupported";
 
 export interface Capability {
@@ -317,7 +317,6 @@ export function detect(
     if (
       capabilityFor(claimed).editor === "text" ||
       capabilityFor(claimed).editor === "code" ||
-      capabilityFor(claimed).editor === "rich" ||
       capabilityFor(claimed).editor === "doc" ||
       capabilityFor(claimed).editor === "site" ||
       capabilityFor(claimed).editor === "grid"

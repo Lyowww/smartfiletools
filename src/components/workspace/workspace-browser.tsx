@@ -279,12 +279,12 @@ export function WorkspaceBrowser() {
               key={f.id}
               className={
                 layout === "grid"
-                  ? "glass flex items-center gap-3 rounded-2xl p-3"
-                  : "flex items-center gap-3 px-3 py-2.5"
+                  ? "glass flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl p-3"
+                  : "flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5"
               }
             >
               <FileBadge ext={f.ext} />
-              <div className="min-w-0 flex-1">
+              <div className={`min-w-0 flex-1 ${layout === "list" ? "basis-40" : ""}`}>
                 {renaming === f.id ? (
                   <form
                     onSubmit={(e) => {
@@ -320,7 +320,7 @@ export function WorkspaceBrowser() {
                   {fmt(w.modified, { when: when(f.updatedAt) })}
                 </p>
               </div>
-              <div className="flex shrink-0">
+              <div className={`flex shrink-0 justify-end ${layout === "grid" ? "w-full" : "ml-auto"}`}>
                 {view === "trash" ? (
                   <>
                     <Button

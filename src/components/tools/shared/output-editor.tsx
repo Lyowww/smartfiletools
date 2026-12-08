@@ -16,9 +16,6 @@ const GridEditor = dynamic(() => import("./editors/sheet-editor"), {
 const SlidesEditor = dynamic(() => import("./editors/slides-editor"), {
   ssr: false,
 });
-const RichEditor = dynamic(() => import("./editors/rich-editor"), {
-  ssr: false,
-});
 const DocEditor = dynamic(() => import("./editors/doc-editor"), {
   ssr: false,
 });
@@ -55,7 +52,7 @@ const TEXT = new Set([
 ]);
 
 export type EditKind =
-  "image" | "pdf" | "rich" | "doc" | "site" | "text" | "code" | "grid" | "slides";
+  "image" | "pdf" | "doc" | "site" | "text" | "code" | "grid" | "slides";
 
 export function editKind(name: string): EditKind | null {
   const ext = name.split(".").pop()?.toLowerCase() ?? "";
@@ -82,8 +79,6 @@ export function OutputEditor(props: EditorProps & { kind: EditKind }) {
       return <DocEditor {...rest} />;
     case "site":
       return <SiteBuilder {...rest} />;
-    case "rich":
-      return <RichEditor {...rest} />;
     case "code":
       return <CodeEditor {...rest} />;
     case "grid":

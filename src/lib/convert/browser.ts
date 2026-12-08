@@ -202,8 +202,8 @@ function linesToSlides(title: string | undefined, lines: string[], per = 9) {
 /* ── Hubs ──────────────────────────────────────────────────────────── */
 
 type Hub =
-  | { hub: "doc"; html: string; title: string; slides?: string[][] }
-  | { hub: "table"; rows: string[][]; asJsonText?: string }
+  | { hub: "doc"; html: string; title: string; deck?: import("../workspace/deck").Deck }
+  | { hub: "table"; rows: string[][]; asJsonText?: string; sheets?: import("./sheets-read").SheetRows[] }
   | { hub: "image"; file: File; svg: boolean }
   | { hub: "pdf"; bytes: Uint8Array };
 
@@ -225,29 +225,28 @@ function jsonToRows(text: string): string[][] | null {
 }
 
 async function load(file: File, from: Format): Promise<Hub> {
-  const { sanitizeHtml, textToHtml, linesToHtml } = await import("./html-tools");
+  const { sanitizeHtml, sanitizeRichHtml, textToHtml } = await import("./html-tools");
   const title = file.name.replace(/\.[^.]+$/, "");
   switch (from) {
     case "docx": {
-      const mammoth = await import("mammoth");
-      const res = await mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() });
-      return { hub: "doc", html: await sanitizeHtml(res.value), title };
+      const { docxToHtml } = await import("./docx-read");
+      return { hub: "doc", html: await sanitizeRichHtml((await docxToHtml(await file.arrayBuffer())).html), title };
     }
     case "md": {
       const { markdownToHtml } = await import("./html-tools");
       return { hub: "doc", html: await markdownToHtml(await file.text()), title };
     }
     case "html":
-      return { hub: "doc", html: await sanitizeHtml(await file.text()), title };
+      return { hub: "doc", html: await sanitizeRichHtml(await file.text()), title };
     case "txt":
       return { hub: "doc", html: textToHtml(await file.text()), title };
     case "rtf":
       return { hub: "doc", html: textToHtml(rtfToText(await file.text())), title };
     case "pptx": {
-      const { readPptxText } = await import("./office-lite");
-      const slides = await readPptxText(await file.arrayBuffer());
-      const html = slides.map((p, i) => `<h2>${p[0] ? textToHtml(p[0]).replace(/<\/?p>/g, "") : `Slide ${i + 1}`}</h2>\n${linesToHtml(p.slice(1))}`).join("\n<hr>\n");
-      return { hub: "doc", html: await sanitizeHtml(html), title, slides };
+      const { pptxToDeck } = await import("../workspace/deck");
+      const { deckToHtml } = await import("../workspace/deck-render");
+      const deck = await pptxToDeck(await file.arrayBuffer());
+      return { hub: "doc", html: await sanitizeHtml(deckToHtml(deck)), title, deck };
     }
     case "csv":
     case "tsv":
@@ -265,8 +264,10 @@ async function load(file: File, from: Format): Promise<Hub> {
       return { hub: "table", rows: [], asJsonText: pretty };
     }
     case "xlsx": {
-      const { readXlsx } = await import("./office-lite");
-      return { hub: "table", rows: await readXlsx(await file.arrayBuffer()) };
+      const { readWorkbook } = await import("./sheets-read");
+      const sheets = await readWorkbook(await file.arrayBuffer());
+      const used = sheets.filter((sh) => sh.rows.length);
+      return { hub: "table", rows: (used[0] ?? sheets[0]!).rows, sheets: used };
     }
     case "pdf":
       return { hub: "pdf", bytes: new Uint8Array(await file.arrayBuffer()) };
@@ -351,15 +352,18 @@ export async function convertFile(file: File, from: Format, to: Format, onProgre
     const needRows = () => {
       if (rows.length === 0) throw new Error(`This JSON isn't a table (an array of objects), so it can't become ${to.toUpperCase()}.`);
     };
-    if (to === "csv" || to === "tsv") {
-      needRows();
-      const sep = to === "csv" ? "," : "\t";
+    const many = (src.sheets?.length ?? 0) > 1 ? src.sheets! : null;
+    const asCsv = (data: string[][], sep: string) => {
       const q = (v: string) => (new RegExp(`["\\r\\n${sep}]`).test(v) ? `"${v.replace(/"/g, '""')}"` : v);
-      return one(to, "﻿" + rows.map((r) => r.map(q).join(sep)).join("\r\n"));
-    }
-    if (to === "json") {
+      return data.map((r) => r.map(q).join(sep)).join("\r\n");
+    };
+    const asJson = (data: string[][]) => csvToJson(data.map((r) => r.map((v) => `"${v.replace(/"/g, '""')}"`).join(",")).join("\n"));
+    if (to === "csv" || to === "tsv" || to === "json") {
       needRows();
-      return one("json", csvToJson(rows.map((r) => r.map((v) => `"${v.replace(/"/g, '""')}"`).join(",")).join("\n")));
+      const emit = (data: string[][]) => (to === "json" ? asJson(data) : "\ufeff" + asCsv(data, to === "csv" ? "," : "\t"));
+      // A workbook with several sheets becomes one file per sheet.
+      if (many) return many.flatMap((sh) => one(to, emit(sh.rows)).map((f) => ({ ...f, name: withExtension(`${stem}-${sh.name.replace(/[\\/:*?"<>|]/g, "_")}.x`, to) })));
+      return one(to, emit(rows));
     }
     if (to === "xlsx") {
       needRows();
@@ -372,30 +376,41 @@ export async function convertFile(file: File, from: Format, to: Format, onProgre
       if (to === "md") return one("md", "```json\n" + src.asJsonText + "\n```\n");
       return emitDoc({ hub: "doc", html: pre, title: stem }, to);
     }
-    if (to === "md") return one("md", H.tableToMarkdown(rows));
-    if (to === "txt") return one("txt", rows.map((r) => r.join("\t")).join("\n") + "\n");
-    if (to === "html") return one("html", H.htmlPage(H.tableToHtml(rows), stem));
-    return emitDoc({ hub: "doc", html: H.tableToHtml(rows), title: stem }, to);
+    const parts = many ?? [{ name: "", rows }];
+    const head = (n: string) => n.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    const tables = parts.map((sh) => (sh.name ? `<h2>${head(sh.name)}</h2>\n` : "") + H.tableToHtml(sh.rows)).join("\n");
+    if (to === "md") return one("md", parts.map((sh) => (sh.name ? `## ${sh.name}\n\n` : "") + H.tableToMarkdown(sh.rows)).join("\n\n"));
+    if (to === "txt") return one("txt", parts.map((sh) => (sh.name ? `${sh.name}\n` : "") + sh.rows.map((r) => r.join("\t")).join("\n") + "\n").join("\n"));
+    if (to === "html") return one("html", H.htmlPage(tables, stem));
+    const wide = parts.some((sh) => (sh.rows[0]?.length ?? 0) > 6);
+    return emitDoc({ hub: "doc", html: tables, title: stem }, to, wide);
   }
 
   /* doc → … */
   if (src.hub === "doc") return emitDoc(src, to);
   throw new Error("Conversion not implemented.");
 
-  async function emitDoc(doc: Extract<Hub, { hub: "doc" }>, target: Format): Promise<ConvertedFile[]> {
+  async function emitDoc(doc: Extract<Hub, { hub: "doc" }>, target: Format, landscape = false): Promise<ConvertedFile[]> {
     if (target === "html") return one("html", H.htmlPage(doc.html, doc.title));
     if (target === "txt") return one("txt", H.htmlToText(doc.html));
     if (target === "md") return one("md", await H.htmlToMarkdown(doc.html));
     if (target === "rtf") return one("rtf", H.textToRtf(H.htmlToText(doc.html)));
     if (target === "docx") return one("docx", await H.htmlToDocx(doc.html));
     if (target === "pptx") {
-      if (doc.slides) return one("pptx", await pptxFromSlides(doc.slides.map((p) => ({ title: p[0], lines: p.slice(1) }))));
       const text = H.htmlToText(doc.html).split("\n").filter((l) => l.trim());
       const slides = linesToSlides(doc.title, text.map((l) => l.trim()));
       return one("pptx", await pptxFromSlides(slides));
     }
     if (target === "pdf" || target === "png" || target === "jpg") {
-      const canvases = await H.htmlToPageCanvases(doc.html, (p) => onProgress?.(p, 1));
+      if (target === "pdf" && !doc.deck) {
+        const { htmlToTextPdf } = await import("./html-pdf");
+        const pdf = await htmlToTextPdf(doc.html, { landscape });
+        if (pdf) return one("pdf", pdf);
+      }
+      // Slides are drawn as they look; other documents fall back to picture pages for scripts the PDF fonts lack.
+      const canvases = doc.deck
+        ? await (await import("../workspace/deck-render")).renderDeck(doc.deck, onProgress)
+        : await H.htmlToPageCanvases(doc.html, (p) => onProgress?.(p, 1));
       if (target === "pdf") return one("pdf", await canvasPagesToPdf(canvases));
       const out: ConvertedFile[] = [];
       for (const [i, c] of canvases.entries()) out.push({ name: withExtension(`${stem}${canvases.length > 1 ? `-page-${i + 1}` : ""}.x`, target), blob: await canvasTo(c, target) });

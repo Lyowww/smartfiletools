@@ -77,7 +77,9 @@ export async function exportSiteZip(html: string): Promise<Blob> {
   // 1. <style> blocks → styles.css
   let css = "";
   doc.querySelectorAll("style").forEach((s) => {
-    css += (s.textContent ?? "").trim() + "\n\n";
+    const text = (s.textContent ?? "").trim();
+    const media = s.getAttribute("media");
+    css += (media ? `@media ${media}{\n${text}\n}` : text) + "\n\n";
     s.remove();
   });
 
@@ -97,13 +99,17 @@ export async function exportSiteZip(html: string): Promise<Blob> {
   });
   if (classFor.size) {
     css += "/* Styles from the visual editor */\n";
-    for (const [style, cls] of classFor) css += `.${cls}{${style.replace(/;?\s*$/, ";")}}\n`;
+    // :not(#_) keeps these above the page's own selectors, as the inline styles they replace were.
+    for (const [style, cls] of classFor) css += `.${cls}:not(#_){${style.replace(/;?\s*$/, ";")}}\n`;
   }
   css = rewriteUrls(css);
 
   // 3. inline scripts → script.js
   let js = "";
   doc.querySelectorAll("script:not([src])").forEach((s) => {
+    // Data blocks (JSON-LD, templates) and modules stay where they are.
+    const type = (s.getAttribute("type") ?? "").trim().toLowerCase();
+    if (type && type !== "text/javascript" && type !== "application/javascript") return;
     js += (s.textContent ?? "").trim() + "\n\n";
     s.remove();
   });
@@ -192,8 +198,14 @@ export async function importSiteZip(data: ArrayBuffer): Promise<string> {
     const f = p ? zip.file(p) : null;
     if (!f) continue;
     const inline = doc.createElement("script");
-    inline.textContent = await f.async("string");
-    sc.replaceWith(inline);
+    const type = sc.getAttribute("type");
+    if (type) inline.setAttribute("type", type);
+    inline.textContent = (await f.async("string")).replace(/<\/(script)/gi, "<\\/$1");
+    // Inline scripts can't be deferred, so a deferred one moves to the end of the page instead.
+    if (sc.hasAttribute("defer") && type !== "module") {
+      sc.remove();
+      doc.body.appendChild(inline);
+    } else sc.replaceWith(inline);
   }
   for (const img of Array.from(doc.querySelectorAll("img[src],source[src],link[rel~='icon'][href]"))) {
     const attr = img.tagName === "LINK" ? "href" : "src";

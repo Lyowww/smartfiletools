@@ -12,7 +12,6 @@ type View =
   | { kind: "html"; html: string; full?: boolean }
   | { kind: "text"; text: string }
   | { kind: "table"; rows: string[][] }
-  | { kind: "slides"; slides: string[][] }
   | { kind: "none" };
 
 const IMG = new Set([
@@ -81,12 +80,9 @@ async function build(name: string, blob: Blob, urls: string[]): Promise<View> {
     return { kind: "html", html: await blob.text(), full: true };
   }
   if (ext === "docx") {
-    const mammoth = await import("mammoth");
-    const { sanitizeHtml } = await import("@/lib/convert/html-tools");
-    const r = await mammoth.convertToHtml({
-      arrayBuffer: await blob.arrayBuffer(),
-    });
-    return { kind: "html", html: await sanitizeHtml(r.value) };
+    const { docxToHtml } = await import("@/lib/convert/docx-read");
+    const { sanitizeRichHtml } = await import("@/lib/convert/html-tools");
+    return { kind: "html", html: await sanitizeRichHtml((await docxToHtml(await blob.arrayBuffer())).html) };
   }
   if (ext === "csv" || ext === "tsv") {
     const { parseCsv } = await import("@/lib/convert/text-formats");
@@ -99,18 +95,26 @@ async function build(name: string, blob: Blob, urls: string[]): Promise<View> {
     };
   }
   if (ext === "xlsx") {
-    const { readXlsx } = await import("@/lib/convert/office-lite");
+    const { readWorkbook } = await import("@/lib/convert/sheets-read");
     return {
       kind: "table",
-      rows: (await readXlsx(await blob.arrayBuffer())).slice(0, MAX_ROWS),
+      rows: (await readWorkbook(await blob.arrayBuffer()))[0]!.rows.slice(0, MAX_ROWS),
     };
   }
   if (ext === "pptx") {
-    const { readPptxText } = await import("@/lib/convert/office-lite");
-    return {
-      kind: "slides",
-      slides: await readPptxText(await blob.arrayBuffer()),
-    };
+    const { pptxToDeck } = await import("@/lib/workspace/deck");
+    const { renderSlide } = await import("@/lib/workspace/deck-render");
+    const deck = await pptxToDeck(await blob.arrayBuffer());
+    const out: string[] = [];
+    for (const slide of deck.slides.slice(0, MAX_PAGES)) {
+      const canvas = await renderSlide(deck, slide, 1);
+      const png = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.85));
+      if (!png) continue;
+      const u = URL.createObjectURL(png);
+      urls.push(u);
+      out.push(u);
+    }
+    return out.length ? { kind: "pages", urls: out, total: deck.slides.length } : { kind: "none" };
   }
   if (TEXT.has(ext)) {
     let text = (await blob.text()).slice(0, MAX_TEXT);
@@ -236,23 +240,6 @@ export function OutputPreview({
                 ))}
               </tbody>
             </table>
-          )}
-          {view?.kind === "slides" && (
-            <div className="grid gap-2 sm:grid-cols-2">
-              {view.slides.map((s, i) => (
-                <div
-                  key={i}
-                  className="rounded-xl bg-white p-3 text-xs text-neutral-900"
-                >
-                  <p className="mb-1 font-semibold text-neutral-500">
-                    {t.ui.preview.slide} {i + 1}
-                  </p>
-                  {s.map((l, k) => (
-                    <p key={k}>{l}</p>
-                  ))}
-                </div>
-              ))}
-            </div>
           )}
         </div>
       )}

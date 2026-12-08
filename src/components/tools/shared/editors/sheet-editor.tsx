@@ -1,5 +1,6 @@
 "use client";
 
+import { useTx } from "@/i18n/editor-strings";
 import "@univerjs/preset-sheets-core/lib/index.css";
 import "@univerjs/preset-sheets-filter/lib/index.css";
 import "@univerjs/preset-sheets-find-replace/lib/index.css";
@@ -7,19 +8,20 @@ import "@univerjs/preset-sheets-find-replace/lib/index.css";
 import { useContext, useEffect, useRef, useState } from "react";
 import { Notice } from "@/components/ui/primitives";
 import { useLocale } from "@/i18n/provider";
+import { guardCell } from "@/lib/workspace/csv-guard";
 import { emptyWorkbook, rowsToWorkbook, workbookToRows, workbookToXlsx, xlsxToWorkbook } from "@/lib/workspace/xlsx-univer";
 import { DirtyCtx, EditorFrame, Loading, type EditorProps } from "./frame";
 
 type Api = { getActiveWorkbook: () => { save: () => unknown } | null; dispose: () => void };
 
-const guard = (v: string) => (/^[=+@]/.test(v) || /^-(?![\d.])/.test(v) ? `'${v}` : v);
 const csvCell = (v: string, d: string) => {
-  const g = guard(v);
+  const g = guardCell(v);
   return d === "\t" ? g.replace(/[\t\r\n]+/g, " ") : /[",\n\r]/.test(g) ? `"${g.replace(/"/g, '""')}"` : g;
 };
 
 /** Real spreadsheet (Univer): formulas, multiple sheets, formatting, merge, freeze, filter, sort, find & replace, number formats. */
 export default function SheetEditor({ name, blob, onDone, onClose }: EditorProps) {
+  const tx = useTx();
   const ext = name.split(".").pop()?.toLowerCase() ?? "";
   const locale = useLocale();
   const markDirty = useContext(DirtyCtx);
@@ -35,6 +37,7 @@ export default function SheetEditor({ name, blob, onDone, onClose }: EditorProps
   useEffect(() => {
     let dead = false;
     let ownApi: Api | null = null;
+    let engine: { dispose: () => void } | null = null;
     (async () => {
       try {
         const [presets, core, filter, sort, find] = await Promise.all([
@@ -56,12 +59,13 @@ export default function SheetEditor({ name, blob, onDone, onClose }: EditorProps
         const id = `wb-${crypto.randomUUID()}`;
         const data = ext === "xlsx" ? await xlsxToWorkbook(await blob.arrayBuffer(), id, title) : ext === "csv" || ext === "tsv" ? rowsToWorkbook((await import("@/lib/convert/text-formats")).parseCsv(await blob.text(), ext === "tsv" ? "\t" : undefined), id, title) : emptyWorkbook(id, title);
         if (dead || !host.current) return;
-        const { univerAPI } = presets.createUniver({
+        const { univer, univerAPI } = presets.createUniver({
           locale: tag,
           locales: { [tag]: presets.mergeLocales(coreL.default, filterL.default, sortL.default, findL.default) },
           darkMode: document.documentElement.classList.contains("dark"),
           presets: [core.UniverSheetsCorePreset({ container: host.current }), filter.UniverSheetsFilterPreset(), sort.UniverSheetsSortPreset(), find.UniverSheetsFindReplacePreset()],
         });
+        engine = univer;
         univerAPI.createWorkbook(data);
         ownApi = univerAPI as unknown as Api;
         api.current = ownApi;
@@ -79,18 +83,24 @@ export default function SheetEditor({ name, blob, onDone, onClose }: EditorProps
     })();
     return () => {
       dead = true;
-      try {
-        ownApi?.dispose();
-      } catch {
-        /* already disposed */
-      }
+      const a = ownApi;
+      const u = engine;
       api.current = null;
+      // Deferred: Univer unmounts its own React root, which must not happen during our commit.
+      setTimeout(() => {
+        try {
+          a?.dispose();
+          u?.dispose(); // releases the engine and its global keyboard listeners
+        } catch {
+          /* already disposed */
+        }
+      }, 0);
     };
   }, [blob, ext, locale, name]);
 
   const save = async () => {
     const wb = api.current?.getActiveWorkbook();
-    if (!wb) throw new Error("The spreadsheet isn't ready yet.");
+    if (!wb) throw new Error(tx("The spreadsheet isn't ready yet."));
     const snap = wb.save() as Parameters<typeof workbookToXlsx>[0];
     if (ext === "xlsx") onDone(await workbookToXlsx(snap));
     else {
