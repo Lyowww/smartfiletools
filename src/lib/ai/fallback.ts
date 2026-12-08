@@ -32,7 +32,7 @@ export interface AttemptError {
   model: string;
   status: number;
   retryAfterSeconds?: number;
-  /** The account's free requests for the day are gone, so no other free model will answer. */
+  /** Today's spending limit is reached, so no further attempt can succeed. */
   dailyLimit?: boolean;
 }
 
@@ -49,7 +49,7 @@ export async function withModelFallback(
   for (const model of models) {
     const res = await attempt(model);
     if ("text" in res) return res;
-    // Every failed attempt also counts against the daily limit, so stop here.
+    // Nothing more can be spent today, so stop here.
     if (res.dailyLimit) throw new AiError("rate_limited", DAILY_LIMIT_MESSAGE, secondsToUtcMidnight());
     failures.push(res);
     if (!shouldTryNextModel(res.status)) {

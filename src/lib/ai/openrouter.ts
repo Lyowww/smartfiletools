@@ -2,8 +2,8 @@
  * OpenRouter adapter. SERVER ONLY — reads the API key from process.env and must never be
  * imported from client components.
  */
-import { answeredInUnaskedChinese, withModelFallback, parseModelList, type AttemptError } from "./fallback";
-import { DEFAULT_MODELS, modelChain, PAID_PROVIDER_RULES } from "./models";
+import { answeredInUnaskedChinese, withModelFallback, type AttemptError } from "./fallback";
+import { AI_ATTEMPTS, PROVIDER_RULES } from "./models";
 import { AiError, type AiProvider, type CompletionRequest, type CompletionResult } from "./types";
 
 const ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
@@ -63,12 +63,13 @@ export class OpenRouterProvider implements AiProvider {
             temperature: req.temperature ?? 0.4,
             // Reasoning models otherwise spend the whole token budget thinking and return empty content.
             reasoning: { enabled: false },
-            ...(model.endsWith(":free") ? {} : { provider: PAID_PROVIDER_RULES }),
+            provider: PROVIDER_RULES,
           }),
         });
         if (!res.ok) {
           const retry = Number(res.headers.get("retry-after"));
-          const dailyLimit = res.status === 429 && (await res.text().catch(() => "")).includes("free-models-per-day");
+          // The key's own daily spending limit is reached: trying again can't help.
+          const dailyLimit = (res.status === 402 || res.status === 403) && /key limit|limit exceeded/i.test(await res.text().catch(() => ""));
           return { model, status: res.status, dailyLimit, retryAfterSeconds: Number.isFinite(retry) && retry > 0 ? retry : undefined };
         }
         const json = (await res.json()) as OpenRouterResponse;
@@ -99,7 +100,7 @@ let cached: OpenRouterProvider | null = null;
 export function getAiProvider(): OpenRouterProvider {
   cached ??= new OpenRouterProvider({
     apiKey: process.env.OPENROUTER_API_KEY,
-    models: modelChain(DEFAULT_MODELS, parseModelList(process.env.OPENROUTER_MODELS)),
+    models: [...AI_ATTEMPTS],
     siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
     appName: "SmartFileTools",
     timeoutMs: Number(process.env.OPENROUTER_TIMEOUT_MS) || 45_000,

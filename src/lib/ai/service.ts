@@ -7,9 +7,7 @@ import { usageBucket, type AiFeature } from "@/lib/plans/entitlements";
 import { track } from "@/lib/stats/store";
 import { MemoryRateLimiter } from "@/lib/security/rate-limit";
 import { anonymousKey, logEvent, requestId } from "@/lib/security/request";
-import { parseModelList } from "./fallback";
-import { getAiProvider, OpenRouterProvider } from "./openrouter";
-import { DEFAULT_MODELS, modelChain } from "./models";
+import { getAiProvider } from "./openrouter";
 import { AiError, type ChatMessage, type CompletionRequest } from "./types";
 
 const memoryStore = new MemoryUsageStore();
@@ -18,20 +16,6 @@ const burst = new MemoryRateLimiter(6, 60_000); // 6 requests / minute / subject
 function usageStore(): UsageStore {
   const admin = getSupabaseAdmin();
   return admin ? new SupabaseUsageStore(admin as unknown as UsageTableClient) : memoryStore;
-}
-
-let proProvider: OpenRouterProvider | null = null;
-function providerFor(plan: Subject["plan"]): OpenRouterProvider {
-  const base = getAiProvider();
-  const proModels = parseModelList(process.env.OPENROUTER_PRO_MODELS);
-  if (plan !== "pro" || proModels.length === 0) return base;
-  proProvider ??= new OpenRouterProvider({
-    apiKey: process.env.OPENROUTER_API_KEY,
-    models: [...new Set([...proModels, ...modelChain(DEFAULT_MODELS, parseModelList(process.env.OPENROUTER_MODELS))])],
-    siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
-    appName: "SmartFileTools",
-  });
-  return proProvider;
 }
 
 export interface AiCallResult {
@@ -49,7 +33,7 @@ export async function runAi(headers: Headers, feature: AiFeature, messages: Chat
     anonKey: session.userId ? null : anonymousKey(headers, process.env.ANON_KEY_SALT),
     plan: session.plan,
   };
-  const provider = providerFor(subject.plan);
+  const provider = getAiProvider();
   if (!provider.configured) {
     return { status: 503, body: { error: "not_configured", message: "AI isn't configured on this server yet." } };
   }

@@ -2,7 +2,7 @@ import { answeredInUnaskedChinese } from "../src/lib/ai/fallback";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { applyTextAnswer, hideDataUrls, isUsableAnswer, parseOps } from "../src/lib/ai/edit";
-import { DEFAULT_MODELS, DEFAULT_TRANSLATE_MODELS, modelChain, PAID_MODELS } from "../src/lib/ai/models";
+import { AI_ATTEMPTS, AI_MODEL } from "../src/lib/ai/models";
 import { OpenRouterProvider } from "../src/lib/ai/openrouter";
 import { applyDeckOps } from "../src/lib/ai/edit-deck";
 import { maxInputChars } from "../src/lib/plans/entitlements";
@@ -53,30 +53,34 @@ test("editing gets a larger input allowance than questions", () => {
   assert.equal(maxInputChars("pro", "edit"), 60_000);
 });
 
-test("only the chosen paid models can cost money, and free ones back them up", () => {
-  assert.deepEqual(modelChain(["a:free"], ["paid/model", "b:free", "a:free"]), ["a:free", "b:free"]);
-  for (const list of [DEFAULT_MODELS, DEFAULT_TRANSLATE_MODELS]) {
-    assert.equal(list[0], "deepseek/deepseek-v4.1-flash");
-    assert.ok(list.every((m) => m.endsWith(":free") || PAID_MODELS.includes(m)));
-    // The translator uses the first three, so a free one must be among them for when the budget is spent.
-    assert.ok(list.slice(0, 3).some((m) => m.endsWith(":free")));
-  }
-});
-
-test("a refused paid model falls back to a free one, and only paid requests carry provider rules", async () => {
+test("every AI request uses one model, with provider rules, and retries it", async () => {
+  assert.equal(AI_MODEL, "deepseek/deepseek-v4.1-flash");
+  assert.ok(AI_ATTEMPTS.length > 1 && AI_ATTEMPTS.every((m) => m === AI_MODEL));
   const sent: { model: string; provider?: { data_collection: string } }[] = [];
   const provider = new OpenRouterProvider({
     apiKey: "sk-test",
-    models: ["paid/model", "b:free"],
+    models: [...AI_ATTEMPTS],
     fetchImpl: (async (_url: string, init: RequestInit) => {
-      const body = JSON.parse(String(init.body));
-      sent.push(body);
-      return body.model === "paid/model" ? new Response("Key limit exceeded", { status: 403 }) : Response.json({ choices: [{ message: { content: "ok" } }] });
+      sent.push(JSON.parse(String(init.body)));
+      return sent.length === 1 ? new Response("busy", { status: 429 }) : Response.json({ choices: [{ message: { content: "ok" } }] });
     }) as typeof fetch,
   });
   assert.equal((await provider.complete({ messages: [], maxTokens: 10 })).text, "ok");
-  assert.equal(sent[0]!.provider?.data_collection, "deny");
-  assert.equal(sent[1]!.provider, undefined);
+  assert.deepEqual(sent.map((b) => [b.model, b.provider?.data_collection]), [[AI_MODEL, "deny"], [AI_MODEL, "deny"]]);
+});
+
+test("a spent daily limit stops at once and says so", async () => {
+  let calls = 0;
+  const provider = new OpenRouterProvider({
+    apiKey: "sk-test",
+    models: [...AI_ATTEMPTS],
+    fetchImpl: (async () => {
+      calls++;
+      return new Response('{"error":{"message":"Key limit exceeded (daily limit)"}}', { status: 403 });
+    }) as typeof fetch,
+  });
+  await assert.rejects(provider.complete({ messages: [], maxTokens: 10 }), /limit is used up/);
+  assert.equal(calls, 1);
 });
 
 test("a busy model or an unusable answer moves on to the next model", async () => {

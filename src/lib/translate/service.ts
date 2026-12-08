@@ -1,7 +1,6 @@
 import "server-only";
 import { getAiProvider, OpenRouterProvider } from "@/lib/ai/openrouter";
-import { parseModelList } from "@/lib/ai/fallback";
-import { DEFAULT_TRANSLATE_MODELS, modelChain } from "@/lib/ai/models";
+import { AI_ATTEMPTS } from "@/lib/ai/models";
 import { DAILY_LIMIT_MESSAGE } from "@/lib/ai/fallback";
 import { AiError } from "@/lib/ai/types";
 import { MemoryRateLimiter } from "@/lib/security/rate-limit";
@@ -17,17 +16,10 @@ const DAILY_CHARS = Number(process.env.TRANSLATE_DAILY_CHARS ?? 150_000) || 150_
 const GLOBAL_DAILY_CHARS = Number(process.env.TRANSLATE_GLOBAL_DAILY_CHARS ?? 4_000_000) || 4_000_000;
 const burst = new MemoryRateLimiter(40, 60_000);
 
-/** Translation models in order of preference. TRANSLATE_MODELS wins over the built-in list. */
-function modelOrder(): string[] {
-  const explicit = parseModelList(process.env.TRANSLATE_MODELS);
-  if (explicit.length) return explicit;
-  // Largest models translate smaller languages best (measured on Armenian).
-  return modelChain(DEFAULT_TRANSLATE_MODELS, parseModelList(process.env.OPENROUTER_MODELS));
-}
-
 let cached: OpenRouterProvider[] | null = null;
 function providers(): OpenRouterProvider[] {
-  cached ??= modelOrder().slice(0, 3).map(
+  // Passages that fail the quality check are sent again.
+  cached ??= AI_ATTEMPTS.map(
     (m) => new OpenRouterProvider({ apiKey: process.env.OPENROUTER_API_KEY, models: [m], siteUrl: process.env.NEXT_PUBLIC_SITE_URL, appName: "SmartFileTools", timeoutMs: 40_000 }),
   );
   return cached;

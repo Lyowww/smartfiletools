@@ -86,14 +86,14 @@ describe("AI fallback", () => {
     );
     await assert.rejects(withModelFallback([], async () => ({ text: "", model: "" })), (e: unknown) => e instanceof AiError && e.code === "not_configured");
   });
-  it("stops at once when the account's free requests for the day are used up", async () => {
+  it("stops at once when the key's daily limit is used up", async () => {
     let calls = 0;
     const provider = new OpenRouterProvider({
       apiKey: "k",
       models: ["a:free", "b:free"],
       fetchImpl: (async () => {
         calls++;
-        return new Response('{"error":{"message":"Rate limit exceeded: free-models-per-day."}}', { status: 429 });
+        return new Response('{"error":{"message":"Key limit exceeded (daily limit)"}}', { status: 403 });
       }) as typeof fetch,
     });
     await assert.rejects(provider.complete({ messages: [], maxTokens: 10 }), (e: unknown) => e instanceof AiError && e.code === "rate_limited" && /free AI limit/.test(e.message) && (e.retryAfterSeconds ?? 0) > 0);

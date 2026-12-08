@@ -33,8 +33,8 @@ npm run dev
 ## 3. OpenRouter
 
 1. Create an API key.
-2. Pick models from https://openrouter.ai/models (filter by price = 0 for free models) and set
-   `OPENROUTER_MODELS` as a comma-separated fallback list. Model IDs change — verify them.
+2. All AI features use DeepSeek V4.1 Flash (`src/lib/ai/models.ts`), a paid model: add credit and set a
+   daily spending limit on the key.
 3. Free-model limits are per OpenRouter **account**, shared by all your users: 20 requests/minute and
    50/day (1,000/day after a one-time purchase of at least $10 in credits). Set `AI_GLOBAL_DAILY_LIMIT`
    below that number so users see a clear "AI at capacity" message instead of provider errors.
@@ -51,8 +51,7 @@ npm run dev
 | `ANON_KEY_SALT` | yes | long random string |
 | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | for accounts | |
 | `SUPABASE_SERVICE_ROLE_KEY` | for durable quotas | server only — never prefix with `NEXT_PUBLIC_` |
-| `OPENROUTER_API_KEY`, `OPENROUTER_MODELS` | for AI | |
-| `OPENROUTER_PRO_MODELS` | optional | tried first for Pro users |
+| `OPENROUTER_API_KEY` | for AI | |
 | `AI_GLOBAL_DAILY_LIMIT` | recommended | default 45 |
 | `NEXT_PUBLIC_TESSDATA_URL` | optional | self-hosted OCR language data |
 | `NEXT_PUBLIC_FEATURE_EXAM_AI` | optional | default on |
