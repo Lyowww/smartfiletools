@@ -10,6 +10,8 @@ import { signHs256, verifyHs256 } from "../src/lib/office/jwt";
 import { isTrustedOfficeUrl, OnlyOfficeProvider } from "../src/lib/office/provider";
 import { effectivePlan } from "../src/lib/plans/entitlements";
 import { checkAiQuota, type Subject } from "../src/lib/plans/quota";
+import { isSimpleSearch, searchPlaces } from "../src/lib/helper/catalog";
+import { readHelperAnswer } from "../src/lib/helper/prompt";
 import { MemoryUsageStore } from "../src/lib/plans/usage-store";
 import { MemoryRateLimiter } from "../src/lib/security/rate-limit";
 
@@ -194,5 +196,28 @@ describe("office integration", () => {
     assert.ok(isTrustedOfficeUrl("https://docs.example.com/cache/x.docx", "https://docs.example.com"));
     assert.ok(!isTrustedOfficeUrl("https://evil.com/x", "https://docs.example.com"));
     assert.ok(!isTrustedOfficeUrl("http://docs.example.com/x", "https://docs.example.com"));
+  });
+});
+
+describe("helper robot", () => {
+  it("has its own allowance and still counts toward the shared AI budget", async () => {
+    const store = new MemoryUsageStore();
+    const visitor: Subject = { userId: null, anonKey: "robot", plan: "anonymous" };
+    for (let i = 0; i < 10; i++) await store.record(visitor, "helper", 1);
+    const helper = await checkAiQuota(store, visitor, "helper", 10, { globalDailyLimit: 0 });
+    assert.equal(helper.allowed, false);
+    assert.equal((await checkAiQuota(store, visitor, "assistant", 10, { globalDailyLimit: 0 })).allowed, true);
+    assert.equal((await checkAiQuota(store, visitor, "assistant", 10, { globalDailyLimit: 10 })).allowed, false);
+  });
+
+  it("finds tools in three languages and links only real pages", () => {
+    assert.equal(searchPlaces("merge pdf")[0]?.id, "merge");
+    assert.equal(searchPlaces("How can I join two PDF files?")[0]?.id, "merge");
+    assert.equal(searchPlaces("перевести документ")[0]?.id, "translate");
+    assert.equal(searchPlaces("ռեզյումե")[0]?.id, "cv");
+    assert.equal(isSimpleSearch("is my file uploaded when I merge?"), false);
+    const read = readHelperAnswer("**Use** Merge PDF. [[merge]] [[nothing]]", "how to join files");
+    assert.equal(read.text, "Use Merge PDF.");
+    assert.deepEqual(read.places.map((p) => p.href), ["/pdf/merge"]);
   });
 });

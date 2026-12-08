@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Noto_Sans_Armenian } from "next/font/google";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { HelperRobot } from "@/components/helper/helper-robot";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Analytics } from "@/components/layout/analytics";
 import { SiteFooter } from "@/components/layout/site-footer";
@@ -76,6 +77,7 @@ export default async function LocaleLayout({ children, params }: Props) {
           <SiteFooter locale={locale} />
           <MobileTabBar />
           <Snow />
+          <HelperRobot />
           <Analytics />
         </I18nProvider>
         <JsonLd data={siteLd(locale, dict.site.description)} />

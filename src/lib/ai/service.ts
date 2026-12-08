@@ -3,7 +3,7 @@ import { getSession } from "@/lib/supabase/server";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { checkAiQuota, type Subject, type UsageStore } from "@/lib/plans/quota";
 import { MemoryUsageStore, SupabaseUsageStore, type UsageTableClient } from "@/lib/plans/usage-store";
-import type { AiFeature } from "@/lib/plans/entitlements";
+import { usageBucket, type AiFeature } from "@/lib/plans/entitlements";
 import { track } from "@/lib/stats/store";
 import { MemoryRateLimiter } from "@/lib/security/rate-limit";
 import { anonymousKey, logEvent, requestId } from "@/lib/security/request";
@@ -77,7 +77,7 @@ export async function runAi(headers: Headers, feature: AiFeature, messages: Chat
   const started = Date.now();
   try {
     const result = await provider.complete({ messages, maxTokens, ...options });
-    await store.record(subject, "ai", 1).catch(() => logEvent("ai.record_failed", { rid }));
+    await store.record(subject, usageBucket(feature), 1).catch(() => logEvent("ai.record_failed", { rid }));
     await track("ai", `${feature}:ok`);
     logEvent("ai.ok", { rid, feature, plan: subject.plan, model: result.model, ms: Date.now() - started, inChars: inputChars });
     return { status: 200, body: { text: result.text, model: result.model, remaining: decision.remaining, limit: decision.limit } };

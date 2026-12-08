@@ -416,3 +416,10 @@ body::before {
 html:has(.sft-editing) .sft-weather {
   display: none;
 }
+
+/* ── Helper robot ──────────────────────────────────────────────────────── */
+.sft-robot-button { background: var(--grad); box-shadow: 0 10px 28px -8px rgb(80 60 220 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.35); }
+.sft-robot-eyes { transform-box: fill-box; transform-origin: center; animation: robot-blink 5s infinite; }
+.sft-robot-light { animation: robot-glow 2.4s ease-in-out infinite; }
+@keyframes robot-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.12); } }
+@keyframes robot-glow { 50% { opacity: 0.45; } }

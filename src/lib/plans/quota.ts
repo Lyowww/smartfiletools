@@ -1,7 +1,7 @@
 /**
  * Quota decisions. Pure logic over a UsageStore so it can be tested without a database.
  */
-import { AI_FEATURE_GATE, can, getEntitlements, maxInputChars, type AiFeature, type PlanId } from "./entitlements";
+import { AI_FEATURE_GATE, can, getEntitlements, HELPER_PER_DAY, HELPER_PER_VISITOR_PER_DAY, maxInputChars, usageBucket, type AiFeature, type PlanId } from "./entitlements";
 
 export interface Subject {
   /** Supabase user id, or null for anonymous visitors. */
@@ -50,7 +50,7 @@ export async function checkAiQuota(
   }
   const since = startOfUtcDay(opts.now);
   if (opts.globalDailyLimit > 0) {
-    const global = await store.countGlobal("ai", since);
+    const global = (await store.countGlobal("ai", since)) + (await store.countGlobal("helper", since));
     if (global >= opts.globalDailyLimit) {
       return {
         allowed: false,
@@ -60,17 +60,24 @@ export async function checkAiQuota(
       };
     }
   }
-  const used = await store.count(subject, "ai", since);
-  if (used >= ent.aiRequestsPerDay) {
+  const bucket = usageBucket(feature);
+  if (bucket === "helper" && (await store.countGlobal(bucket, since)) >= HELPER_PER_DAY) {
+    return { allowed: false, reason: "global_limit", limit: HELPER_PER_DAY, message: "AI is at capacity for today. Your files and other tools still work. Please try AI again tomorrow." };
+  }
+  const limit = bucket === "helper" ? HELPER_PER_VISITOR_PER_DAY : ent.aiRequestsPerDay;
+  const used = await store.count(subject, bucket, since);
+  if (used >= limit) {
     return {
       allowed: false,
       reason: "daily_limit",
-      limit: ent.aiRequestsPerDay,
+      limit,
       message:
-        subject.plan === "pro"
+        bucket === "helper"
+          ? "Today's free AI limit is used up. It resets at 00:00 UTC."
+          : subject.plan === "pro"
           ? "You've reached today's AI limit. It resets at 00:00 UTC."
-          : `You've used all ${ent.aiRequestsPerDay} free AI requests for today. They reset at 00:00 UTC.`,
+          : `You've used all ${limit} free AI requests for today. They reset at 00:00 UTC.`,
     };
   }
-  return { allowed: true, remaining: ent.aiRequestsPerDay - used - 1, limit: ent.aiRequestsPerDay };
+  return { allowed: true, remaining: limit - used - 1, limit };
 }

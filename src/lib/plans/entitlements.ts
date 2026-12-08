@@ -63,7 +63,7 @@ export function effectivePlan(profile: { plan?: string | null; plan_expires_at?:
   return "free";
 }
 
-export type AiFeature = "assistant" | "exam_explain" | "cv_improve" | "edit" | "cv";
+export type AiFeature = "assistant" | "exam_explain" | "cv_improve" | "edit" | "cv" | "helper";
 
 /** Which entitlement gates each AI feature. */
 export const AI_FEATURE_GATE: Record<AiFeature, Feature | null> = {
@@ -72,7 +72,18 @@ export const AI_FEATURE_GATE: Record<AiFeature, Feature | null> = {
   exam_explain: "examAi",
   edit: null,
   cv: null,
+  helper: null,
 };
+
+/**
+ * The helper robot has its own small allowance, so chatting with it doesn't use up the AI requests of the
+ * tools. Free models share one daily quota, so the robot as a whole is capped too.
+ */
+export const HELPER_PER_VISITOR_PER_DAY = 10;
+export const HELPER_PER_DAY = 20;
+
+/** Where a feature's requests are counted. */
+export const usageBucket = (feature: AiFeature) => (feature === "helper" ? "helper" : "ai");
 
 /** Editing sends the whole file, so it gets a larger allowance than a question about a passage. */
 export const maxInputChars = (plan: PlanId, feature: AiFeature) =>
