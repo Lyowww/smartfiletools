@@ -1,7 +1,8 @@
+import { answeredInUnaskedChinese } from "../src/lib/ai/fallback";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { applyTextAnswer, hideDataUrls, isUsableAnswer, parseOps } from "../src/lib/ai/edit";
-import { DEFAULT_MODELS, DEFAULT_TRANSLATE_MODELS, freeChain } from "../src/lib/ai/models";
+import { DEFAULT_MODELS, DEFAULT_TRANSLATE_MODELS, modelChain, PAID_MODELS } from "../src/lib/ai/models";
 import { OpenRouterProvider } from "../src/lib/ai/openrouter";
 import { applyDeckOps } from "../src/lib/ai/edit-deck";
 import { maxInputChars } from "../src/lib/plans/entitlements";
@@ -52,9 +53,30 @@ test("editing gets a larger input allowance than questions", () => {
   assert.equal(maxInputChars("pro", "edit"), 60_000);
 });
 
-test("only free models are used, in the preferred order", () => {
-  assert.deepEqual(freeChain(["a:free"], ["paid/model", "b:free", "a:free"]), ["a:free", "b:free"]);
-  assert.ok([...DEFAULT_MODELS, ...DEFAULT_TRANSLATE_MODELS].every((m) => m.endsWith(":free")));
+test("only the chosen paid models can cost money, and free ones back them up", () => {
+  assert.deepEqual(modelChain(["a:free"], ["paid/model", "b:free", "a:free"]), ["a:free", "b:free"]);
+  for (const list of [DEFAULT_MODELS, DEFAULT_TRANSLATE_MODELS]) {
+    assert.equal(list[0], "deepseek/deepseek-v4.1-flash");
+    assert.ok(list.every((m) => m.endsWith(":free") || PAID_MODELS.includes(m)));
+    // The translator uses the first three, so a free one must be among them for when the budget is spent.
+    assert.ok(list.slice(0, 3).some((m) => m.endsWith(":free")));
+  }
+});
+
+test("a refused paid model falls back to a free one, and only paid requests carry provider rules", async () => {
+  const sent: { model: string; provider?: { data_collection: string } }[] = [];
+  const provider = new OpenRouterProvider({
+    apiKey: "sk-test",
+    models: ["paid/model", "b:free"],
+    fetchImpl: (async (_url: string, init: RequestInit) => {
+      const body = JSON.parse(String(init.body));
+      sent.push(body);
+      return body.model === "paid/model" ? new Response("Key limit exceeded", { status: 403 }) : Response.json({ choices: [{ message: { content: "ok" } }] });
+    }) as typeof fetch,
+  });
+  assert.equal((await provider.complete({ messages: [], maxTokens: 10 })).text, "ok");
+  assert.equal(sent[0]!.provider?.data_collection, "deny");
+  assert.equal(sent[1]!.provider, undefined);
 });
 
 test("a busy model or an unusable answer moves on to the next model", async () => {
@@ -79,4 +101,12 @@ test("garbled Armenian is rejected", () => {
   assert.equal(isUsableAnswer("text", "@@FULL\n\u054F\u01B0\u01A1\u0580 \u0570\u0561\u0581\n@@END", "bread"), false);
   assert.equal(isUsableAnswer("text", "@@FULL\n\u0539\u0561\u0580\u0574 \u0570\u0561\u0581\n@@END", "bread"), true);
   assert.equal(hasMixedScript("\u054F\u01B0\u01A1\u0580", "Armenian"), true);
+});
+
+test("an answer in Chinese that nobody asked for is rejected", () => {
+  const chinese = "SmartFileTools 是一个免费的在线工具网站，其工具在浏览器中运行。";
+  assert.equal(answeredInUnaskedChinese("Summarize this English text.", chinese), true);
+  assert.equal(answeredInUnaskedChinese("Translate into Chinese.", chinese), false);
+  assert.equal(answeredInUnaskedChinese("总结一下", chinese), false);
+  assert.equal(answeredInUnaskedChinese("Summarize this.", "A free website with tools."), false);
 });

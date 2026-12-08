@@ -4,6 +4,17 @@
  */
 import { AiError, type CompletionResult } from "./types";
 
+/**
+ * Some models now and then answer in Chinese although nothing in the request is Chinese. Such an answer is
+ * treated like a failed one, so the next model gets a try.
+ */
+export function answeredInUnaskedChinese(request: string, answer: string): boolean {
+  if (/\p{Script=Han}|chinese|mandarin|cantonese|japanese|китай|япон|չինարեն|ճապոներեն/iu.test(request)) return false;
+  const han = answer.match(/\p{Script=Han}/gu)?.length ?? 0;
+  const letters = answer.match(/\p{L}/gu)?.length ?? 0;
+  return han > 8 && han > letters * 0.15;
+}
+
 export function parseModelList(raw: string | undefined, fallback: readonly string[] = []): string[] {
   const list = (raw ?? "")
     .split(",")

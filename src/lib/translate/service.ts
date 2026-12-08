@@ -1,7 +1,7 @@
 import "server-only";
 import { getAiProvider, OpenRouterProvider } from "@/lib/ai/openrouter";
 import { parseModelList } from "@/lib/ai/fallback";
-import { DEFAULT_TRANSLATE_MODELS, freeChain } from "@/lib/ai/models";
+import { DEFAULT_TRANSLATE_MODELS, modelChain } from "@/lib/ai/models";
 import { DAILY_LIMIT_MESSAGE } from "@/lib/ai/fallback";
 import { AiError } from "@/lib/ai/types";
 import { MemoryRateLimiter } from "@/lib/security/rate-limit";
@@ -22,7 +22,7 @@ function modelOrder(): string[] {
   const explicit = parseModelList(process.env.TRANSLATE_MODELS);
   if (explicit.length) return explicit;
   // Largest models translate smaller languages best (measured on Armenian).
-  return freeChain(DEFAULT_TRANSLATE_MODELS, parseModelList(process.env.OPENROUTER_MODELS));
+  return modelChain(DEFAULT_TRANSLATE_MODELS, parseModelList(process.env.OPENROUTER_MODELS));
 }
 
 let cached: OpenRouterProvider[] | null = null;

@@ -9,7 +9,7 @@ import { MemoryRateLimiter } from "@/lib/security/rate-limit";
 import { anonymousKey, logEvent, requestId } from "@/lib/security/request";
 import { parseModelList } from "./fallback";
 import { getAiProvider, OpenRouterProvider } from "./openrouter";
-import { DEFAULT_MODELS, freeChain } from "./models";
+import { DEFAULT_MODELS, modelChain } from "./models";
 import { AiError, type ChatMessage, type CompletionRequest } from "./types";
 
 const memoryStore = new MemoryUsageStore();
@@ -27,7 +27,7 @@ function providerFor(plan: Subject["plan"]): OpenRouterProvider {
   if (plan !== "pro" || proModels.length === 0) return base;
   proProvider ??= new OpenRouterProvider({
     apiKey: process.env.OPENROUTER_API_KEY,
-    models: [...new Set([...proModels, ...freeChain(DEFAULT_MODELS, parseModelList(process.env.OPENROUTER_MODELS))])],
+    models: [...new Set([...proModels, ...modelChain(DEFAULT_MODELS, parseModelList(process.env.OPENROUTER_MODELS))])],
     siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
     appName: "SmartFileTools",
   });
@@ -63,7 +63,7 @@ export async function runAi(headers: Headers, feature: AiFeature, messages: Chat
   const store = usageStore();
   let decision;
   try {
-    decision = await checkAiQuota(store, subject, feature, inputChars, { globalDailyLimit: Number(process.env.AI_GLOBAL_DAILY_LIMIT ?? 45) || 0 });
+    decision = await checkAiQuota(store, subject, feature, inputChars, { globalDailyLimit: Number(process.env.AI_GLOBAL_DAILY_LIMIT ?? 500) || 0 });
   } catch {
     logEvent("ai.quota_error", { rid, feature });
     return { status: 503, body: { error: "unavailable", message: "Usage tracking is unavailable. Please try again shortly." } };

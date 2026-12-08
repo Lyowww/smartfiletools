@@ -77,10 +77,10 @@ export const AI_FEATURE_GATE: Record<AiFeature, Feature | null> = {
 
 /**
  * The helper robot has its own small allowance, so chatting with it doesn't use up the AI requests of the
- * tools. Free models share one daily quota, so the robot as a whole is capped too.
+ * tools. All AI features share one daily budget, so the robot as a whole is capped too.
  */
 export const HELPER_PER_VISITOR_PER_DAY = 10;
-export const HELPER_PER_DAY = 20;
+export const HELPER_PER_DAY = 150;
 
 /** Where a feature's requests are counted. */
 export const usageBucket = (feature: AiFeature) => (feature === "helper" ? "helper" : "ai");

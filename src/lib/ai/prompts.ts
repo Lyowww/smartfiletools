@@ -49,7 +49,7 @@ const TASK_INSTRUCTIONS: Record<AssistantTask, string> = {
 };
 
 function languageLine(lang: OutputLanguage, task: AssistantTask): string {
-  if (lang === "auto") return task === "translate" ? "Translate into English." : "Reply in the same language as the document.";
+  if (lang === "auto") return task === "translate" ? "Translate into English." : "Write the whole reply in the language the document itself is written in: an English document gets an English reply, an Armenian one an Armenian reply. Do not switch to any other language.";
   return task === "translate" ? `Translate into ${lang}.` : `Reply in ${lang}.`;
 }
 
