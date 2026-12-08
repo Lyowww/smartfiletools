@@ -3,6 +3,7 @@
  * imported from client components.
  */
 import { withModelFallback, parseModelList, type AttemptError } from "./fallback";
+import { DEFAULT_MODELS, freeChain } from "./models";
 import { AiError, type AiProvider, type CompletionRequest, type CompletionResult } from "./types";
 
 const ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
@@ -13,6 +14,8 @@ interface OpenRouterOptions {
   siteUrl?: string;
   appName?: string;
   timeoutMs?: number;
+  /** Time for all models together, so fallbacks fit inside the request limit of the host. */
+  totalMs?: number;
   fetchImpl?: typeof fetch;
 }
 
@@ -33,9 +36,14 @@ export class OpenRouterProvider implements AiProvider {
   async complete(req: CompletionRequest, signal?: AbortSignal): Promise<CompletionResult> {
     if (!this.configured) throw new AiError("not_configured", "AI is not configured on this server.");
     const doFetch = this.opts.fetchImpl ?? fetch;
+    const deadline = Date.now() + (this.opts.totalMs ?? 55_000);
     return withModelFallback(this.opts.models, async (model): Promise<CompletionResult | AttemptError> => {
+      const left = deadline - Date.now();
+      if (left < 2_000) return { model, status: 408 };
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), this.opts.timeoutMs ?? 45_000);
+      // A hanging model must leave time for another one.
+      const share = this.opts.models.length > 1 && model !== this.opts.models.at(-1) ? 32_000 : left;
+      const timer = setTimeout(() => controller.abort(), Math.min(this.opts.timeoutMs ?? 45_000, share, left));
       const onAbort = () => controller.abort();
       signal?.addEventListener("abort", onAbort);
       try {
@@ -64,6 +72,7 @@ export class OpenRouterProvider implements AiProvider {
         const json = (await res.json()) as OpenRouterResponse;
         const text = json.choices?.[0]?.message?.content?.trim();
         if (json.error || !text) return { model, status: json.error?.code ?? 502 };
+        if (req.accept && !req.accept(text)) return { model, status: 502 };
         return {
           text,
           model: json.model ?? model,
@@ -87,7 +96,7 @@ let cached: OpenRouterProvider | null = null;
 export function getAiProvider(): OpenRouterProvider {
   cached ??= new OpenRouterProvider({
     apiKey: process.env.OPENROUTER_API_KEY,
-    models: parseModelList(process.env.OPENROUTER_MODELS),
+    models: freeChain(DEFAULT_MODELS, parseModelList(process.env.OPENROUTER_MODELS)),
     siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
     appName: "SmartFileTools",
     timeoutMs: Number(process.env.OPENROUTER_TIMEOUT_MS) || 45_000,

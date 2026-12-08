@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { runAi } from "@/lib/ai/service";
 import { ASSISTANT_TASKS, buildAssistantMessages, buildCvImproveMessages, buildEditMessages, buildExamExplainMessages, OUTPUT_LANGUAGES } from "@/lib/ai/prompts";
-import { EDIT_KINDS } from "@/lib/ai/edit";
+import { EDIT_KINDS, isUsableAnswer } from "@/lib/ai/edit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -62,13 +62,15 @@ export async function POST(req: Request) {
   const call =
     input.feature === "edit"
       ? // Room for a full rewrite of the file; operations are much shorter.
-        { messages: buildEditMessages(input), chars: input.content.length + input.instruction.length, tokens: Math.min(8_000, Math.ceil(input.content.length / 2) + 1_500) }
+        { messages: buildEditMessages(input), chars: input.content.length + input.instruction.length, tokens: Math.min(16_000, input.content.length + 2_000) }
       : input.feature === "assistant"
-      ? { messages: buildAssistantMessages(input), chars: input.text.length + (input.question?.length ?? 0), tokens: 1200 }
+      ? { messages: buildAssistantMessages(input), chars: input.text.length + (input.question?.length ?? 0), tokens: 2500 }
       : input.feature === "cv_improve"
-        ? { messages: buildCvImproveMessages(input), chars: input.text.length, tokens: 700 }
-        : { messages: buildExamExplainMessages(input), chars: input.question.length + input.choices.join("").length, tokens: 900 };
+        ? { messages: buildCvImproveMessages(input), chars: input.text.length, tokens: 1200 }
+        : { messages: buildExamExplainMessages(input), chars: input.question.length + input.choices.join("").length, tokens: 1800 };
 
-  const res = await runAi(req.headers, input.feature, call.messages, call.chars, call.tokens);
+  // An edit the editor couldn't apply is retried on the next model instead of being shown as an error.
+  const options = input.feature === "edit" ? { temperature: 0.2, accept: (answer: string) => isUsableAnswer(input.kind, answer, input.content) } : {};
+  const res = await runAi(req.headers, input.feature, call.messages, call.chars, call.tokens, options);
   return NextResponse.json(res.body, { status: res.status, headers: { "Cache-Control": "no-store", ...res.headers } });
 }

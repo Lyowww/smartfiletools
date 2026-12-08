@@ -8,7 +8,8 @@ import { MemoryRateLimiter } from "@/lib/security/rate-limit";
 import { anonymousKey, logEvent, requestId } from "@/lib/security/request";
 import { parseModelList } from "./fallback";
 import { getAiProvider, OpenRouterProvider } from "./openrouter";
-import { AiError, type ChatMessage } from "./types";
+import { DEFAULT_MODELS, freeChain } from "./models";
+import { AiError, type ChatMessage, type CompletionRequest } from "./types";
 
 const memoryStore = new MemoryUsageStore();
 const burst = new MemoryRateLimiter(6, 60_000); // 6 requests / minute / subject
@@ -25,7 +26,7 @@ function providerFor(plan: Subject["plan"]): OpenRouterProvider {
   if (plan !== "pro" || proModels.length === 0) return base;
   proProvider ??= new OpenRouterProvider({
     apiKey: process.env.OPENROUTER_API_KEY,
-    models: [...proModels, ...parseModelList(process.env.OPENROUTER_MODELS)],
+    models: [...new Set([...proModels, ...freeChain(DEFAULT_MODELS, parseModelList(process.env.OPENROUTER_MODELS))])],
     siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
     appName: "SmartFileTools",
   });
@@ -39,7 +40,7 @@ export interface AiCallResult {
 }
 
 /** Full AI request pipeline: identify → burst limit → quota → provider → record usage. */
-export async function runAi(headers: Headers, feature: AiFeature, messages: ChatMessage[], inputChars: number, maxTokens: number): Promise<AiCallResult> {
+export async function runAi(headers: Headers, feature: AiFeature, messages: ChatMessage[], inputChars: number, maxTokens: number, options: Pick<CompletionRequest, "accept" | "temperature"> = {}): Promise<AiCallResult> {
   const rid = requestId();
   const session = await getSession();
   const subject: Subject = {
@@ -72,7 +73,7 @@ export async function runAi(headers: Headers, feature: AiFeature, messages: Chat
 
   const started = Date.now();
   try {
-    const result = await provider.complete({ messages, maxTokens });
+    const result = await provider.complete({ messages, maxTokens, ...options });
     await store.record(subject, "ai", 1).catch(() => logEvent("ai.record_failed", { rid }));
     logEvent("ai.ok", { rid, feature, plan: subject.plan, model: result.model, ms: Date.now() - started, inChars: inputChars });
     return { status: 200, body: { text: result.text, model: result.model, remaining: decision.remaining, limit: decision.limit } };

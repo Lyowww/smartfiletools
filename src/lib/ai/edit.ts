@@ -2,6 +2,8 @@
  * The "tell the AI what to change" protocol shared by the server prompt and the editors.
  * Text-like files come back as find/replace blocks (or a full rewrite); sheets, slides and PDFs as JSON operations.
  */
+import { hasMixedScript } from "@/lib/translate/prompt";
+
 export const EDIT_KINDS = ["document", "website", "text", "sheet", "slides", "pdf"] as const;
 export type EditKindAi = (typeof EDIT_KINDS)[number];
 
@@ -53,4 +55,17 @@ export function hideDataUrls(text: string): { text: string; restore: (s: string)
   const kept: string[] = [];
   const short = text.replace(/data:[\w/+.-]+;base64,[A-Za-z0-9+/=]{200,}/g, (url) => `sft-asset-${kept.push(url)}`);
   return { text: short, restore: (s) => s.replace(/sft-asset-(\d+)/g, (m, n) => kept[Number(n) - 1] ?? m) };
+}
+
+/** Whether the editor will be able to apply this answer, and it isn't visibly garbled. */
+export function isUsableAnswer(kind: EditKindAi, answer: string, content: string): boolean {
+  // Weaker models glue foreign letters into Armenian words.
+  if (hasMixedScript(answer.replace(/\\[nrt]/g, " "), "Armenian") && !hasMixedScript(content, "Armenian")) return false;
+  try {
+    if (kind === "sheet" || kind === "slides" || kind === "pdf") parseOps(answer);
+    else applyTextAnswer(answer, content);
+    return true;
+  } catch {
+    return false;
+  }
 }

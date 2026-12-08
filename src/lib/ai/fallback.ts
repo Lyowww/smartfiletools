@@ -13,7 +13,8 @@ export function parseModelList(raw: string | undefined, fallback: readonly strin
 }
 
 export function shouldTryNextModel(status: number): boolean {
-  return status === 404 || status === 408 || status === 429 || status >= 500;
+  // 402/403/404: this model is no longer free, allowed or listed. Another one may be.
+  return [402, 403, 404, 408, 429].includes(status) || status >= 500;
 }
 
 export interface AttemptError {

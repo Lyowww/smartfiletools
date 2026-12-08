@@ -22,12 +22,18 @@ function styleOf(raw: Record<string, unknown>): Partial<TextStyle> {
   });
 }
 
+// A bulleted box draws its own bullets; models often type them as well.
+const unbulleted = <T extends El>(el: T): T => {
+  if (el.type !== "image" && el.type !== "table" && el.style.bullets) el.text = el.text.replace(/^[ \t]*[•‣◦*-][ \t]+/gm, "");
+  return el;
+};
+
 function newElement(raw: Record<string, unknown>, deck: Deck): El {
   const base = { id: id(), x: num(raw.x, -200, deck.w) ?? 80, y: num(raw.y, -200, deck.h) ?? 80, w: num(raw.w, 10, deck.w * 2) ?? 400, h: num(raw.h, 2, deck.h * 2) ?? 80, rot: 0 };
   const style: TextStyle = { size: 24, font: deck.theme.font, color: deck.theme.fg, bold: false, italic: false, underline: false, align: "left", valign: "top", bullets: false, ...styleOf((raw.style ?? {}) as Record<string, unknown>) };
   if (raw.type === "shape")
     return { ...base, type: "shape", shape: SHAPES.includes(raw.shape as ShapeKind) ? (raw.shape as ShapeKind) : "rect", fill: colour(raw.fill) ?? deck.theme.accent, stroke: null, strokeW: 2, text: str(raw.text) ?? "", style: { ...style, align: "center", valign: "middle" } };
-  return { ...base, type: "text", text: str(raw.text) ?? "", style, fill: colour(raw.fill) ?? null, stroke: null };
+  return unbulleted({ ...base, type: "text" as const, text: str(raw.text) ?? "", style, fill: colour(raw.fill) ?? null, stroke: null });
 }
 
 export function applyDeckOps(source: Deck, ops: Op[]): { deck: Deck; changed: number } {
@@ -44,6 +50,7 @@ export function applyDeckOps(source: Deck, ops: Op[]): { deck: Deck; changed: nu
       Object.assign(el, clean({ x: num(set.x, -200, deck.w), y: num(set.y, -200, deck.h), w: num(set.w, 10, deck.w * 2), h: num(set.h, 2, deck.h * 2) }));
       if (el.type === "text" || el.type === "shape") Object.assign(el, clean({ text: str(set.text), fill: colour(set.fill) }));
       if (el.type !== "image" && set.style) el.style = { ...el.style, ...styleOf(set.style as Record<string, unknown>) };
+      unbulleted(el);
       if (el.type === "table" && Array.isArray(set.cells)) el.cells = (set.cells as unknown[][]).map((r) => r.map((c) => String(c ?? "")));
     } else if (o.op === "delete" && slide && el) slide.els = slide.els.filter((e) => e !== el);
     else if (o.op === "add" && slide) slide.els.push(newElement((o.element ?? {}) as Record<string, unknown>, deck));

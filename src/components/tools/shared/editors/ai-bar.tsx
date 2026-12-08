@@ -83,7 +83,7 @@ export function AiBar({ adapter, onChange }: { adapter: AiAdapter; onChange: () 
         )}
       </div>
       <p role="status" className={`text-xs ${status?.error ? "text-amber-600" : "text-subtle"}`}>
-        {status ? status.text : tx("Pressing Apply sends this file's text to our AI service. Nothing is sent before that.")}
+        {status ? status.text : tx("Pressing Apply sends this file's text to a free AI provider, which may store it. Don't use AI on private or sensitive files.")}
         {status?.left !== undefined && ` · ${tx("AI requests left today: {n}", { n: String(status.left) })}`}
       </p>
     </div>

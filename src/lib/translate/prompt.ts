@@ -72,7 +72,7 @@ const SCRIPTS: [RegExp, RegExp][] = [
 export function hasMixedScript(text: string, target: string): boolean {
   const script = SCRIPTS.find(([name]) => name.test(target))?.[1];
   if (!script) return false;
-  return text.split(/[\s,.;:!?()\[\]{}"«»“”‘’\-–—/\\|]+/u).some((w) => /[A-Za-z]/.test(w) && script.test(w));
+  return text.split(/[\s,.;:!?()\[\]{}"«»“”‘’\-–—/\\|]+/u).some((w) => /\p{Script=Latin}/u.test(w) && script.test(w));
 }
 
 const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;

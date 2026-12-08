@@ -1,6 +1,7 @@
 import "server-only";
 import { getAiProvider, OpenRouterProvider } from "@/lib/ai/openrouter";
 import { parseModelList } from "@/lib/ai/fallback";
+import { DEFAULT_TRANSLATE_MODELS, freeChain } from "@/lib/ai/models";
 import { AiError } from "@/lib/ai/types";
 import { MemoryRateLimiter } from "@/lib/security/rate-limit";
 import { anonymousKey, logEvent, requestId } from "@/lib/security/request";
@@ -15,20 +16,18 @@ const DAILY_CHARS = Number(process.env.TRANSLATE_DAILY_CHARS ?? 150_000) || 150_
 const GLOBAL_DAILY_CHARS = Number(process.env.TRANSLATE_GLOBAL_DAILY_CHARS ?? 4_000_000) || 4_000_000;
 const burst = new MemoryRateLimiter(40, 60_000);
 
-/** Translation models in order of preference. TRANSLATE_MODELS wins; otherwise multilingual-strong models go first. */
+/** Translation models in order of preference. TRANSLATE_MODELS wins over the built-in list. */
 function modelOrder(): string[] {
   const explicit = parseModelList(process.env.TRANSLATE_MODELS);
   if (explicit.length) return explicit;
-  const all = parseModelList(process.env.OPENROUTER_MODELS);
-  // Largest models translate smaller languages best (measured on Armenian), then other multilingual families.
-  const rank = (m: string) => (/ultra|550b|405b|opus|gpt-5/i.test(m) ? 0 : /gemma|llama|qwen|mistral|deepseek|gpt|claude/i.test(m) ? 1 : 2);
-  return [...all].sort((a, b) => rank(a) - rank(b));
+  // Largest models translate smaller languages best (measured on Armenian).
+  return freeChain(DEFAULT_TRANSLATE_MODELS, parseModelList(process.env.OPENROUTER_MODELS));
 }
 
 let cached: OpenRouterProvider[] | null = null;
 function providers(): OpenRouterProvider[] {
   cached ??= modelOrder().slice(0, 3).map(
-    (m) => new OpenRouterProvider({ apiKey: process.env.OPENROUTER_API_KEY, models: [m], siteUrl: process.env.NEXT_PUBLIC_SITE_URL, appName: "SmartFileTools", timeoutMs: 55_000 }),
+    (m) => new OpenRouterProvider({ apiKey: process.env.OPENROUTER_API_KEY, models: [m], siteUrl: process.env.NEXT_PUBLIC_SITE_URL, appName: "SmartFileTools", timeoutMs: 40_000 }),
   );
   return cached;
 }

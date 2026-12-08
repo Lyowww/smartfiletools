@@ -7,6 +7,8 @@ export interface CompletionRequest {
   messages: ChatMessage[];
   maxTokens: number;
   temperature?: number;
+  /** Rejects an unusable answer (cut off, wrong format) so the next model gets a try. */
+  accept?: (text: string) => boolean;
 }
 
 export interface CompletionResult {
