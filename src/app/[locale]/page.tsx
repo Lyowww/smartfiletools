@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: LocaleParams) {
   return pageMetadata({
     locale,
     path: "/",
-    title: `${t.site.name} — ${t.site.tagline}`,
+    title: `${t.site.name} · ${t.site.tagline}`,
     description: t.site.description,
     absoluteTitle: true,
     keywords: ["free file converter", "PDF tools", "PDF to Word", "Word to PDF", "OCR", "CV builder", "free CV templates", "Armenian OCR", "конвертер файлов", "PDF инструменты", "ֆայլերի փոխակերպիչ"],
@@ -85,7 +85,7 @@ export default async function HomePage({ params }: LocaleParams) {
             {POPULAR_PAIRS.slice(0, 6).map(([a, b]) => (
               <li key={`${a}${b}`}>
                 <LocalLink href={`/convert/${pairSlug(a, b)}`} className="glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition hover:-translate-y-0.5 hover:text-accent">
-                  {t.formats[a].name} <Icon name="chevron-right" className="size-3.5 text-subtle" /> {t.formats[b].name}
+                  {t.formats[a].name} <Icon name="arrow-right" className="size-3.5 text-subtle" /> {t.formats[b].name}
                 </LocalLink>
               </li>
             ))}

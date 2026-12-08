@@ -2,7 +2,8 @@
 
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { ADMIN_COOKIE, adminPassword, createSession, passwordMatches, SESSION_SECONDS } from "@/lib/admin/auth";
+import { ADMIN_COOKIE, adminPassword, createSession, passwordMatches, SESSION_SECONDS, validSession } from "@/lib/admin/auth";
+import { getKeyStore } from "@/lib/api/keys";
 import { MemoryRateLimiter } from "@/lib/security/rate-limit";
 import { anonymousKey } from "@/lib/security/request";
 
@@ -20,5 +21,13 @@ export async function signIn(form: FormData) {
 
 export async function signOut() {
   (await cookies()).delete({ name: ADMIN_COOKIE, path: "/admin" });
+  redirect("/admin");
+}
+
+export async function revokeApiKey(form: FormData) {
+  // A server action is a public endpoint, so the session is checked here too.
+  if (!validSession((await cookies()).get(ADMIN_COOKIE)?.value, adminPassword())) redirect("/admin");
+  const hash = String(form.get("hash") ?? "");
+  if (/^[a-f0-9]{64}$/.test(hash)) await getKeyStore()?.revoke(hash);
   redirect("/admin");
 }

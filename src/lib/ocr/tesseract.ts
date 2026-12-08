@@ -60,5 +60,5 @@ export class TesseractOcrEngine implements OcrEngine {
 export function confidenceLabel(confidence: number): { level: "high" | "medium" | "low"; label: string; tone: "good" | "warn" | "bad" } {
   if (confidence >= 85) return { level: "high", label: "High confidence", tone: "good" };
   if (confidence >= 65) return { level: "medium", label: "Review recommended", tone: "warn" };
-  return { level: "low", label: "Low confidence — check carefully", tone: "bad" };
+  return { level: "low", label: "Low confidence, check carefully", tone: "bad" };
 }

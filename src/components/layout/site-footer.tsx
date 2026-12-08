@@ -1,11 +1,11 @@
 import { Logo } from "@/components/ui/logo";
 import { LocalLink } from "@/i18n/provider";
 import { LOCALE_META, LOCALES, localePath, type Locale } from "@/i18n/config";
-import { getDict, fmt } from "@/i18n/dictionaries";
+import { getDict } from "@/i18n/dictionaries";
 import { localizeTool } from "@/i18n/tool-copy";
 import { PDF_TOOLS } from "@/lib/seo/tools";
 import { pairSlug, POPULAR_PAIRS } from "@/lib/convert/pairs";
-import { Icon } from "@/components/ui/icon";
+import { Icon, ArrowTo } from "@/components/ui/icon";
 
 export function SiteFooter({ locale }: { locale: Locale }) {
   const t = getDict(locale);
@@ -48,6 +48,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
               ["/translate", t.nav.translate],
               ["/ai", t.nav.ai],
               ["/exam-ai", t.nav.exam],
+              ["/developers", "API & MCP"],
               ["/pricing", t.footer.pricing],
               ["/privacy", t.footer.privacy],
             ].map(([href, label]) => (
@@ -62,7 +63,9 @@ export function SiteFooter({ locale }: { locale: Locale }) {
             {POPULAR_PAIRS.slice(0, 10).map(([a, b]) => (
               <li key={pairSlug(a, b)}>
                 <LocalLink href={`/convert/${pairSlug(a, b)}`} className={link}>
-                  {fmt("{a} → {b}", { a: t.formats[a].name, b: t.formats[b].name })}
+                  {t.formats[a].name}
+                  <ArrowTo />
+                  {t.formats[b].name}
                 </LocalLink>
               </li>
             ))}

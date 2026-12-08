@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "SmartFileTools — free file converter, PDF tools, OCR and CV builder";
+export const alt = "SmartFileTools: free file converter, PDF tools, OCR and CV builder";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

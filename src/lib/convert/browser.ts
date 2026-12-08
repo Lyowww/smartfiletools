@@ -285,7 +285,7 @@ async function pdfTextLines(bytes: Uint8Array): Promise<string[][]> {
 
 export async function convertFile(file: File, from: Format, to: Format, onProgress?: Progress): Promise<ConvertedFile[]> {
   const conv = findConversion(from, to);
-  if (!conv || conv.status !== "available") throw new Error(`${from.toUpperCase()} → ${to.toUpperCase()} isn't available.`);
+  if (!conv || conv.status !== "available") throw new Error(`Converting ${from.toUpperCase()} to ${to.toUpperCase()} isn't available.`);
   const stem = file.name.replace(/\.[^.]+$/, "");
   const one = (ext: Format, blob: Blob | string): ConvertedFile[] => [
     { name: withExtension(`${stem}.x`, ext), blob: typeof blob === "string" ? new Blob([blob], { type: MIME[ext] }) : blob },

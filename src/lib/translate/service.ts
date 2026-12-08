@@ -83,7 +83,7 @@ export async function runTranslate(headers: Headers, input: TranslateInput): Pro
   const chars = input.items.reduce((n, t) => n + t.length, 0);
   const b = budgetFor(s.key, s.signedIn);
   if (chars > b.remaining) return { status: 429, body: { error: "daily_limit", message: "You've used today's free translation allowance. It resets every day.", remainingChars: b.remaining } };
-  if (global.chars + chars > GLOBAL_DAILY_CHARS) return { status: 429, body: { error: "global_limit", message: "Translation is at capacity for today. Your files and other tools still work — please try again tomorrow." } };
+  if (global.chars + chars > GLOBAL_DAILY_CHARS) return { status: 429, body: { error: "global_limit", message: "Translation is at capacity for today. Your files and other tools still work. Please try again tomorrow." } };
 
   const started = Date.now();
   try {

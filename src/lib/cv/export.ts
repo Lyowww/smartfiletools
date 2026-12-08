@@ -153,10 +153,10 @@ export function cvToHtml(cv: CvData): string {
   if (cv.summary.trim()) out.push(head(L.summary), `<p>${esc(cv.summary.trim())}</p>`);
   const exp = cv.experience.filter((e) => e.role.trim() || e.company.trim());
   if (exp.length) out.push(head(L.experience));
-  for (const e of exp) out.push(`<p><strong>${esc([e.role, e.company, e.location].filter(Boolean).join(" — "))}</strong><br><em>${esc(dateRange(e.start, e.end, cv.locale))}</em></p>`, list(bulletLines(e.bullets)));
+  for (const e of exp) out.push(`<p><strong>${esc([e.role, e.company, e.location].filter(Boolean).join(" | "))}</strong><br><em>${esc(dateRange(e.start, e.end, cv.locale))}</em></p>`, list(bulletLines(e.bullets)));
   const edu = cv.education.filter((e) => e.degree.trim() || e.school.trim());
   if (edu.length) out.push(head(L.education));
-  for (const e of edu) out.push(`<p><strong>${esc([e.degree, e.school].filter(Boolean).join(" — "))}</strong><br><em>${esc(dateRange(e.start, e.end, cv.locale))}</em></p>`, list(bulletLines(e.details)));
+  for (const e of edu) out.push(`<p><strong>${esc([e.degree, e.school].filter(Boolean).join(" | "))}</strong><br><em>${esc(dateRange(e.start, e.end, cv.locale))}</em></p>`, list(bulletLines(e.details)));
   if (listItems(cv.skills).length) out.push(head(L.skills), `<p>${esc(listItems(cv.skills).join(", "))}</p>`);
   if (listItems(cv.languages).length) out.push(head(L.languages), list(listItems(cv.languages)));
   for (const s of filledSections(cv)) out.push(head(s.title), list(bulletLines(s.items)));

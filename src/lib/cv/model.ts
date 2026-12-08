@@ -164,7 +164,7 @@ export function cvToPlainText(cv: CvData): string {
   if (exp.length) {
     lines.push("", L.experience.toUpperCase());
     for (const e of exp) {
-      lines.push(`${[e.role, e.company].filter(Boolean).join(" — ")}${e.location ? `, ${e.location}` : ""}`, dateRange(e.start, e.end, cv.locale));
+      lines.push(`${[e.role, e.company].filter(Boolean).join(" | ")}${e.location ? `, ${e.location}` : ""}`, dateRange(e.start, e.end, cv.locale));
       bulletLines(e.bullets).forEach((b) => lines.push(`• ${b}`));
     }
   }
@@ -172,7 +172,7 @@ export function cvToPlainText(cv: CvData): string {
   if (edu.length) {
     lines.push("", L.education.toUpperCase());
     for (const e of edu) {
-      lines.push([e.degree, e.school].filter(Boolean).join(" — "), dateRange(e.start, e.end, cv.locale));
+      lines.push([e.degree, e.school].filter(Boolean).join(" | "), dateRange(e.start, e.end, cv.locale));
       if (e.details.trim()) lines.push(e.details.trim());
     }
   }

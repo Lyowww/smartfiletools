@@ -502,7 +502,7 @@ export default function DocEditor({ name, blob, onDone, onClose }: EditorProps) 
                   >
                     {["1", "1.15", "1.5", "2", "2.5", "3"].map((v) => (
                       <option key={v} value={v}>
-                        ↕ {v}
+                        {v}×
                       </option>
                     ))}
                   </Select>
@@ -551,10 +551,10 @@ export default function DocEditor({ name, blob, onDone, onClose }: EditorProps) 
             <>
               <Group title="Insert">
                 <RB label="Insert table" icon="table" text="Table" wide onClick={() => c().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()} />
-                <RB label="Row above" icon="plus" text="Row ↑" wide disabled={!inTable} onClick={() => c().addRowBefore().run()} />
-                <RB label="Row below" icon="plus" text="Row ↓" wide disabled={!inTable} onClick={() => c().addRowAfter().run()} />
-                <RB label="Column left" icon="plus" text="Col ←" wide disabled={!inTable} onClick={() => c().addColumnBefore().run()} />
-                <RB label="Column right" icon="plus" text="Col →" wide disabled={!inTable} onClick={() => c().addColumnAfter().run()} />
+                <RB label="Row above" icon="plus" text="Row above" wide disabled={!inTable} onClick={() => c().addRowBefore().run()} />
+                <RB label="Row below" icon="plus" text="Row below" wide disabled={!inTable} onClick={() => c().addRowAfter().run()} />
+                <RB label="Column left" icon="plus" text="Column left" wide disabled={!inTable} onClick={() => c().addColumnBefore().run()} />
+                <RB label="Column right" icon="plus" text="Column right" wide disabled={!inTable} onClick={() => c().addColumnAfter().run()} />
               </Group>
               <Sep />
               <Group title="Delete">

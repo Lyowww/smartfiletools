@@ -2,6 +2,7 @@
 
 import { useTx } from "@/i18n/editor-strings";
 import type { Chart } from "@/lib/workspace/xlsx-charts";
+import { Icon } from "@/components/ui/icon";
 
 // Colour-blind-checked order; series take them in sequence.
 const COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
@@ -137,7 +138,7 @@ export function ChartPanel({ charts, read, sheetName, onTitle, onRemove }: {
               <input value={c.title} onChange={(e) => onTitle(c.id, e.target.value)} readOnly={Boolean(c.xml)} placeholder={tx("Chart title")} aria-label={tx("Chart title")} className="min-w-0 flex-1 bg-transparent text-sm font-medium text-neutral-900 outline-none placeholder:text-neutral-400" />
               <span className="text-[11px] text-neutral-500">{sheetName(c.sheetId)}</span>
               <button type="button" onClick={() => onRemove(c.id)} aria-label={tx("Remove chart")} title={tx("Remove chart")} className="rounded-lg p-1 text-neutral-500 hover:bg-neutral-100">
-                <span aria-hidden className="block size-5 text-center text-base leading-5">×</span>
+                <Icon name="x" className="size-5" />
               </button>
             </div>
             {c.kind === "other" || !data.series.some((s) => s.values.length) ? (

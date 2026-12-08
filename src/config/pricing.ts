@@ -21,7 +21,7 @@ export const PLAN_CARDS: PlanCard[] = [
     period: "forever",
     highlight: false,
     bullets: [
-      "All PDF tools, OCR and conversions — in your browser",
+      "All PDF tools, OCR and conversions in your browser",
       `Files up to ${free.maxFileMb} MB`,
       `${free.aiRequestsPerDay} AI requests per day`,
       "CV builder with print-ready export",

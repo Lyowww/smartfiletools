@@ -39,7 +39,7 @@ export function PointList({ label, hint, value, onChange, examples, add, group }
       <ol className="space-y-2">
         {items.map((text, i) => (
           <li key={i} {...item(i, group)} className={cn("flex items-start gap-2 rounded-2xl", drag?.from === i && "opacity-40", drag && drag.over === i && drag.from !== i && "bg-accent-soft")}>
-            <span aria-hidden title={tx("Drag to reorder")} className="mt-2.5 w-4 shrink-0 cursor-grab select-none text-center text-accent">•</span>
+            <span aria-hidden title={tx("Drag to reorder")} className="mt-3 w-4 shrink-0 cursor-grab select-none text-subtle"><Icon name="grip" className="size-4" strokeWidth={2.6} /></span>
             <textarea
               rows={1}
               value={text}

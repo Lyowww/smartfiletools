@@ -60,8 +60,8 @@ export function AiBar({ adapter, onChange }: { adapter: AiAdapter; onChange: () 
             }
           }}
           maxLength={1000}
-          placeholder={tx("✨ Tell AI what to change…")}
-          aria-label={tx("✨ Tell AI what to change…")}
+          placeholder={tx("Tell AI what to change…")}
+          aria-label={tx("Tell AI what to change…")}
           className="h-10 min-w-56 flex-1"
         />
         <Button size="sm" icon={busy ? "spinner" : "sparkles"} disabled={busy || instruction.trim().length < 2} onClick={() => void run()}>

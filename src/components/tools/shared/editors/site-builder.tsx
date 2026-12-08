@@ -633,7 +633,7 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
                 })
               }
             >
-              {open ? "▾" : "▸"}
+              <Ic n={open ? "chevD" : "chevR"} size={14} />
             </button>
           ) : (
             <span className="w-4" />
@@ -660,7 +660,7 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
       replaceAll(next);
       const scripts = (h: string) => (h.match(/<script\b|\son\w+\s*=|javascript:/gi) ?? []).length;
       return {
-        note: scripts(next) > scripts(before) ? `${note} ⚠️ ${tx("The AI added a script. Check it before publishing.")}` : note,
+        note: scripts(next) > scripts(before) ? `${note} ${tx("The AI added a script. Check it before publishing.")}` : note,
         undo: () => replaceAll(before),
       };
     },
@@ -758,7 +758,7 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
                 <button type="button" className="w-full rounded-lg bg-grad px-2 py-1.5 text-xs font-semibold" onClick={applyCustom}>
                   {tx("Apply CSS & JS")}
                 </button>
-                <p className="text-[11px] text-subtle">{tx("Scripts are saved in the page and run in Preview and in your exported site — never inside this editor.")}</p>
+                <p className="text-[11px] text-subtle">{tx("Scripts are saved in the page and run in Preview and in your exported site, never inside this editor.")}</p>
               </div>
             )}
           </div>
@@ -788,26 +788,26 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
                     >
                       {(editing
                         ? [
-                            ["B", "Bold", () => format("bold")],
-                            ["I", "Italic", () => format("italic")],
-                            ["U", "Underline", () => format("underline")],
-                            ["🔗", "Link", () => format("createLink")],
-                            ["✓", "Done", () => typing.current?.finish()],
+                            ["bold", "Bold", () => format("bold")],
+                            ["italic", "Italic", () => format("italic")],
+                            ["underline", "Underline", () => format("underline")],
+                            ["link", "Link", () => format("createLink")],
+                            ["check", "Done", () => typing.current?.finish()],
                           ]
                         : [
-                            ...(holdsText(el) ? [["✎", "Edit text", () => startEdit(el)]] : []),
-                            ...(tag === "IMG" ? [["🖼", "Replace image…", () => fileRef.current?.click()]] : []),
-                            ["↥", "Select parent", () => el.parentElement && select(el.parentElement)],
-                            ["↑", "Move up", () => move(-1)],
-                            ["↓", "Move down", () => move(1)],
-                            ["⧉", "Duplicate", duplicate],
-                            ["🗑", "Delete (Del)", remove],
+                            ...(holdsText(el) ? [["pencil", "Edit text", () => startEdit(el)]] : []),
+                            ...(tag === "IMG" ? [["image", "Replace image…", () => fileRef.current?.click()]] : []),
+                            ["parent", "Select parent", () => el.parentElement && select(el.parentElement)],
+                            ["chevU", "Move up", () => move(-1)],
+                            ["chevD", "Move down", () => move(1)],
+                            ["duplicate", "Duplicate", duplicate],
+                            ["trash", "Delete (Del)", remove],
                           ]
                       ).map((item) => {
                         const [icon, label, run] = item as [string, string, () => void];
                         return (
                           <button key={label} type="button" aria-label={tx(label)} title={tx(label)} onClick={run} className="grid size-6 place-items-center rounded-md hover:bg-white/20">
-                            {icon}
+                            <Ic n={icon} size={14} />
                           </button>
                         );
                       })}
@@ -1065,7 +1065,7 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
       {preview !== null && (
         <div className="fixed inset-0 z-[200] flex flex-col bg-black/70 p-3" role="dialog" aria-label={tx("Preview")}>
           <div className="mb-2 flex items-center justify-between text-xs text-white">
-            <span>{tx("Preview — scripts run in an isolated sandbox")}</span>
+            <span>{tx("Preview: scripts run in an isolated sandbox")}</span>
             <button type="button" onClick={() => setPreview(null)} className="rounded-lg bg-white/20 px-3 py-1.5 hover:bg-white/30">
               {tx("Close")}
             </button>

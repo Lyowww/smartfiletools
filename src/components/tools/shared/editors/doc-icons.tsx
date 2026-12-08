@@ -73,6 +73,13 @@ const P: Record<string, string> = {
   group: "M3 3h6v6H3zM15 15h6v6h-6zM9 6h6a3 3 0 0 1 3 3v6",
   align_v: "M12 3v18M7 7h10v4H7zM9 14h6v4H9z",
   code2: "m8 8-4 4 4 4M16 8l4 4-4 4M14 4l-4 16",
+  check: "M5 12.5l4.5 4.5L19 7.5",
+  pencil: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
+  parent: "M9 9H5V5M5 9l4-4M5 9h9a5 5 0 0 1 5 5v5",
+  rotateLeft: "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5",
+  rotateRight: "M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5",
+  flipH: "M12 3v18M8 7l-5 10h5zM16 7l5 10h-5z",
+  flipV: "M3 12h18M7 8l10-5v5zM7 16l10 5v-5z",
 };
 
 export function Ic({ n, size = 16 }: { n: string; size?: number }) {

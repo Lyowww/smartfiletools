@@ -6,6 +6,7 @@ import { fmt } from "@/i18n/dictionaries";
 import { downloadBlob } from "@/lib/core/download";
 import { safeName } from "@/lib/workspace/registry";
 import { useWs } from "./strings";
+import { Icon } from "@/components/ui/icon";
 
 const MAX_LIST = 300;
 
@@ -90,8 +91,9 @@ export function Viewer({
         <ul className="glass max-h-[60vh] divide-y divide-[var(--line)] overflow-auto rounded-2xl text-sm">
           {entries.map((e, i) => (
             <li key={i}>
-              <button type="button" onClick={() => void extract(e.name)} className="block w-full truncate px-3 py-2 text-left hover:bg-accent-soft">
-                ↓ {e.name}
+              <button type="button" onClick={() => void extract(e.name)} className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-accent-soft">
+                <Icon name="download" className="size-4 shrink-0 text-accent" />
+                <span className="truncate">{e.name}</span>
               </button>
             </li>
           ))}

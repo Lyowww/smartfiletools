@@ -113,6 +113,6 @@ describe("translator messages are localised", () => {
   it("maps server limit messages", () => {
     const hy = getDict("hy");
     assert.equal(localizeMessage("You've used today's free translation allowance. It resets every day.", hy), hy.app.err.transDaily);
-    assert.equal(localizeMessage("Translation is at capacity for today. Your files and other tools still work — please try again tomorrow.", hy), hy.app.err.transCap);
+    assert.equal(localizeMessage("Translation is at capacity for today. Your files and other tools still work. Please try again tomorrow.", hy), hy.app.err.transCap);
   });
 });

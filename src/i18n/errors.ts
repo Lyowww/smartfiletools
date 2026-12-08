@@ -58,7 +58,7 @@ const RULES: Rule[] = [
   [/^Canvas is not available/, "canvas"],
   [/^Could not read the image/, "readImage"],
   [/^This PDF has no selectable text/, "pdfScanned"],
-  [/^(.+) → (.+) isn't available\.$/, "notAvailable", (m) => ({ a: m[1]!, b: m[2]! })],
+  [/^Converting (.+) to (.+) isn't available\.$/, "notAvailable", (m) => ({ a: m[1]!, b: m[2]! })],
   [/^This JSON isn't a table .* can't become (.+)\.$/, "jsonTable", (m) => ({ f: m[1]! })],
   [/^Conversion not implemented/, "notImpl"],
   [/^This file is damaged or isn't a valid Office/, "officeDamaged"],

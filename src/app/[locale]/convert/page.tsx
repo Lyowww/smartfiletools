@@ -7,6 +7,7 @@ import { ALL_FORMATS, CONVERSIONS, availableTargets, FORMAT_INFO } from "@/lib/c
 import { pairSlug } from "@/lib/convert/pairs";
 import { type LocaleParams, resolveLocale } from "@/lib/seo/tool-route";
 import { getTool } from "@/lib/seo/tools";
+import { ArrowTo } from "@/components/ui/icon";
 
 const tool = getTool("convert")!;
 
@@ -35,7 +36,7 @@ export default async function ConvertPage({ params }: LocaleParams) {
                 {availableTargets(from).map((to) => (
                   <li key={to}>
                     <LocalLink href={`/convert/${pairSlug(from, to)}`} className="inline-block rounded-full bg-[var(--line)] px-2 py-1 text-xs text-muted transition hover:bg-accent-soft hover:text-fg">
-                      {FORMAT_INFO[from].label} → {FORMAT_INFO[to].label}
+                      {FORMAT_INFO[from].label}<ArrowTo />{FORMAT_INFO[to].label}
                     </LocalLink>
                   </li>
                 ))}

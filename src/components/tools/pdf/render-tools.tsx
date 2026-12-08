@@ -231,7 +231,7 @@ function PdfToTextOptions({ pdf }: { pdf: LoadedPdf }) {
     import("@/lib/pdf/render")
       .then(({ extractPdfText }) => extractPdfText(pdf.bytes))
       .then((r) => {
-        setText(r.pages.map((pg, i) => `— ${fmt(p.pageWord, { n: i + 1 })} —\n${pg}`).join("\n\n"));
+        setText(r.pages.map((pg, i) => `[${fmt(p.pageWord, { n: i + 1 })}]\n${pg}`).join("\n\n"));
         setScanned(r.likelyScanned);
       })
       .catch(() => setError(p.textFail));

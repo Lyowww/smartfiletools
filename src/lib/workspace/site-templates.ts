@@ -68,12 +68,12 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
     name: "SaaS landing",
     desc: "Hero, features, pricing and call to action",
     html: page(
-      "Launchpad — ship faster",
+      "Launchpad | ship faster",
       `:root{--accent:#4f46e5}.hero{background:radial-gradient(900px 500px at 10% -10%,rgba(99,102,241,.18),transparent),radial-gradient(800px 500px at 100% 0,rgba(236,72,153,.16),transparent)}
 .price{text-align:center}.amt{font-size:46px;font-weight:800;margin:8px 0}.hot{outline:3px solid var(--accent,#4f46e5)}`,
       `${nav("Launchpad", ["Features", "Pricing", "Questions"])}
 <section class="section hero center"><div class="container"><span class="eyebrow">New · version 2.0</span><h1>Build and ship products<br>your customers love</h1><p class="lead muted">One simple place to plan, design and launch. Start free and upgrade when you grow.</p><div class="actions"><a class="btn" href="#pricing">Get started free</a><a class="btn ghost" href="#features">See how it works</a></div></div></section>
-<section class="section" id="features"><div class="container"><div class="center"><h2>Everything you need</h2><p class="lead muted">Less setup, more shipping.</p></div><div class="grid cols-3" style="margin-top:40px">${cards([["⚡ Fast", "Quick workflows that keep your team moving."], ["🔒 Secure", "Privacy and security built in from day one."], ["📈 Insightful", "Clear numbers to guide every decision."]])}</div></div></section>
+<section class="section" id="features"><div class="container"><div class="center"><h2>Everything you need</h2><p class="lead muted">Less setup, more shipping.</p></div><div class="grid cols-3" style="margin-top:40px">${cards([["Fast", "Quick workflows that keep your team moving."], ["Secure", "Privacy and security built in from day one."], ["Insightful", "Clear numbers to guide every decision."]])}</div></div></section>
 <section class="section soft" id="pricing"><div class="container"><h2 class="center">Simple pricing</h2><div class="grid cols-3" style="margin-top:40px"><div class="card price"><h3>Starter</h3><div class="amt">$0</div><p class="muted">For individuals</p><a class="btn ghost" href="#">Choose</a></div><div class="card price hot"><h3>Pro</h3><div class="amt">$19</div><p class="muted">For growing teams</p><a class="btn" href="#">Choose</a></div><div class="card price"><h3>Business</h3><div class="amt">$49</div><p class="muted">For companies</p><a class="btn ghost" href="#">Choose</a></div></div></div></section>
 <section class="section" id="questions"><div class="container" style="max-width:720px"><h2 class="center">Questions</h2><details class="card" open><summary><b>Is there a free plan?</b></summary><p class="muted">Yes. The Starter plan is free for as long as you like.</p></details><br><details class="card"><summary><b>Can I cancel any time?</b></summary><p class="muted">Yes, with one click. No contracts.</p></details></div></section>
 <section class="section dark center"><div class="container"><h2>Ready to get started?</h2><div class="actions"><a class="btn" href="mailto:hello@example.com">Contact us</a></div></div></section>
@@ -85,7 +85,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
     name: "Portfolio",
     desc: "Personal intro, project cards and contact",
     html: page(
-      "Alex Morgan — Designer",
+      "Alex Morgan | Designer",
       `:root{--accent:#0ea5e9}`,
       `${nav("Alex Morgan", ["Work", "About", "Contact"])}
 <section class="section"><div class="container grid cols-2"><div><span class="eyebrow">Product designer</span><h1>I design clear, friendly digital products.</h1><p class="lead muted">Based in Yerevan. I help startups turn ideas into interfaces people enjoy using.</p><div class="actions"><a class="btn" href="#contact">Say hello</a></div></div><div>${img("Portrait", "#38bdf8", "#818cf8", 560, 600).replace("<img", '<img class="rounded"')}</div></div></section>
@@ -100,7 +100,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
     name: "Restaurant",
     desc: "Menu, opening hours and reservation call to action",
     html: page(
-      "Olive & Fire — Restaurant",
+      "Olive & Fire | Restaurant",
       `:root{--accent:#b45309}body{font-family:Georgia,"Times New Roman",serif;background:#fffbeb}.nav{background:rgba(255,251,235,.94)}
 .hero{min-height:520px;display:grid;place-items:center;text-align:center;color:#fff;background:radial-gradient(circle at 30% 20%,#d97706,#7c2d12 70%)}
 .item{display:flex;justify-content:space-between;gap:16px;border-bottom:1px dashed #d6c7a1;padding:16px 0}.item b{font-size:19px}.item>span{color:var(--accent);font-weight:700;white-space:nowrap}
@@ -133,7 +133,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
     name: "Online shop",
     desc: "Product grid with prices and a promo banner",
     html: page(
-      "Clay & Co. — Handmade ceramics",
+      "Clay & Co. | Handmade ceramics",
       `:root{--accent:#be123c}.price{font-weight:800;font-size:20px}.banner{background:linear-gradient(120deg,rgba(244,63,94,.1),rgba(245,158,11,.18))}`,
       `${nav("Clay &amp; Co.", ["Shop", "Story", "Contact"])}
 <section class="section banner"><div class="container grid cols-2"><div><span class="eyebrow">Autumn collection</span><h1>Handmade pieces for everyday tables</h1><div class="actions"><a class="btn" href="#shop">Shop now</a></div></div><div>${img("New collection", "#fda4af", "#fbbf24").replace("<img", '<img class="rounded"')}</div></div></section>
@@ -181,10 +181,10 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
     name: "Résumé / CV",
     desc: "One page with experience, skills and contacts",
     html: page(
-      "Narek Hakobyan — CV",
+      "Narek Hakobyan | CV",
       `:root{--accent:#0f766e}body{background:#f1f5f9}.sheet{max-width:820px;margin:32px auto;background:#fff;padding:clamp(24px,5vw,56px);border-radius:14px;box-shadow:0 10px 40px rgba(15,23,42,.1)}
 .sheet h1{font-size:40px;margin-bottom:4px}.sheet h2{font-size:15px;text-transform:uppercase;letter-spacing:.1em;color:var(--accent);border-bottom:2px solid var(--accent);padding-bottom:6px;margin-top:32px}.job{margin-bottom:18px}.job b{font-size:17px}.chips{display:flex;flex-wrap:wrap;gap:8px}.chips span{padding:4px 12px;border-radius:999px;background:#f0fdfa;border:1px solid #99f6e4;font-size:14px}`,
-      `<main class="sheet"><h1>Narek Hakobyan</h1><p class="muted">Software engineer · Yerevan · narek@example.com</p><h2>Profile</h2><p>I build fast, friendly web applications and enjoy turning unclear problems into simple ones.</p><h2>Experience</h2><div class="job"><b>Senior developer — Company</b><br><span class="muted">2023 – today</span><p>Led the rebuild of the customer portal.</p></div><div class="job"><b>Developer — Studio</b><br><span class="muted">2020 – 2023</span><p>Shipped websites and mobile apps for twenty clients.</p></div><h2>Skills</h2><div class="chips"><span>TypeScript</span><span>React</span><span>Node.js</span><span>SQL</span><span>Design systems</span></div><h2>Education</h2><p><b>Yerevan State University</b><br><span class="muted">Computer science, 2020</span></p></main>`,
+      `<main class="sheet"><h1>Narek Hakobyan</h1><p class="muted">Software engineer · Yerevan · narek@example.com</p><h2>Profile</h2><p>I build fast, friendly web applications and enjoy turning unclear problems into simple ones.</p><h2>Experience</h2><div class="job"><b>Senior developer, Company</b><br><span class="muted">2023 – today</span><p>Led the rebuild of the customer portal.</p></div><div class="job"><b>Developer, Studio</b><br><span class="muted">2020 – 2023</span><p>Shipped websites and mobile apps for twenty clients.</p></div><h2>Skills</h2><div class="chips"><span>TypeScript</span><span>React</span><span>Node.js</span><span>SQL</span><span>Design systems</span></div><h2>Education</h2><p><b>Yerevan State University</b><br><span class="muted">Computer science, 2020</span></p></main>`,
     ),
   },
   {
@@ -214,7 +214,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
     name: "Blog / article",
     desc: "Clean reading layout with header and posts",
     html: page(
-      "The Notebook — Blog",
+      "The Notebook | Blog",
       `:root{--accent:#4f46e5}.wrap{max-width:740px;margin:0 auto;padding:56px 24px}.wrap p{font-size:19px}.wrap img{border-radius:16px;margin:24px 0;width:100%}
 blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;font-style:italic;opacity:.85}.post{padding:22px 0;border-top:1px solid #e5e7eb}`,
       `${nav("The Notebook", ["Home", "Posts", "About"])}
@@ -271,15 +271,15 @@ export const BLOCKS: Block[] = [
   { id: "navbar", name: "Navigation bar", group: "Sections", html: `<header style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 32px;border-bottom:1px solid #eee"><strong style="font-size:20px">Brand</strong><nav style="display:flex;gap:24px"><a href="#">Home</a><a href="#">About</a><a href="#">Contact</a></nav></header>` },
   { id: "hero", name: "Hero", group: "Sections", html: `<section style="padding:96px 24px;text-align:center;background:linear-gradient(135deg,rgba(99,102,241,.1),rgba(236,72,153,.1))"><h1 style="font-size:clamp(34px,6vw,56px);margin:0 0 16px;line-height:1.1">A headline that grabs attention</h1><p style="font-size:20px;max-width:620px;margin:0 auto 28px">A short supporting sentence that explains the value.</p><a href="#" style="${BUTTON}">Get started</a></section>` },
   { id: "split", name: "Image and text", group: "Sections", html: `<section style="padding:64px 24px"><div style="${AUTO(300)};align-items:center"><img alt="Illustration" style="width:100%;border-radius:18px" src="${art("#a7f3d0", "#0ea5e9")}"><div><h2 style="margin-top:0">Show, then tell</h2><p>Put a picture beside the point it explains.</p><a href="#" style="${BUTTON}">Learn more</a></div></div></section>` },
-  { id: "features", name: "Features", group: "Sections", html: `<section style="padding:64px 24px"><h2 ${H2}>Features</h2><div style="${AUTO(240)}"><div style="${BOX}"><h3>⚡ Fast</h3><p>Describe the benefit.</p></div><div style="${BOX}"><h3>🔒 Secure</h3><p>Describe the benefit.</p></div><div style="${BOX}"><h3>📈 Scalable</h3><p>Describe the benefit.</p></div></div></section>` },
+  { id: "features", name: "Features", group: "Sections", html: `<section style="padding:64px 24px"><h2 ${H2}>Features</h2><div style="${AUTO(240)}"><div style="${BOX}"><h3>Fast</h3><p>Describe the benefit.</p></div><div style="${BOX}"><h3>Secure</h3><p>Describe the benefit.</p></div><div style="${BOX}"><h3>Scalable</h3><p>Describe the benefit.</p></div></div></section>` },
   { id: "stats", name: "Numbers", group: "Sections", html: `<section style="padding:56px 24px;text-align:center"><div style="${AUTO(180)}">${["10k|happy users", "99.9%|uptime", "24/7|support"].map((x) => `<div><div style="font-size:46px;font-weight:800;color:${ACCENT}">${x.split("|")[0]}</div><p>${x.split("|")[1]}</p></div>`).join("")}</div></section>` },
   { id: "steps", name: "Steps", group: "Sections", html: `<section style="padding:64px 24px"><h2 ${H2}>How it works</h2><div style="${AUTO(240)}">${["Sign up|Create your account in a minute.", "Set up|Add your details and preferences.", "Launch|Share it with the world."].map((x, i) => `<div style="text-align:center"><div style="width:48px;height:48px;border-radius:50%;background:${ACCENT};color:#fff;display:grid;place-items:center;font-weight:800;margin:0 auto 12px">${i + 1}</div><h3>${x.split("|")[0]}</h3><p>${x.split("|")[1]}</p></div>`).join("")}</div></section>` },
   { id: "gallery", name: "Gallery", group: "Sections", html: `<section style="padding:56px 24px"><div style="${AUTO(220)}">${[["#fda4af", "#be123c"], ["#93c5fd", "#1d4ed8"], ["#86efac", "#15803d"], ["#fcd34d", "#b45309"], ["#c4b5fd", "#6d28d9"], ["#67e8f9", "#0e7490"]].map(([a, b], i) => `<img alt="Photo ${i + 1}" style="width:100%;border-radius:14px" src="${art(a!, b!, 480, 360)}">`).join("")}</div></section>` },
   { id: "team", name: "Team", group: "Sections", html: `<section style="padding:64px 24px;text-align:center"><h2 ${H2}>Our team</h2><div style="${AUTO(200)}">${["Anna|Design|#f9a8d4|#9d174d", "David|Engineering|#a5b4fc|#3730a3", "Mira|Marketing|#fdba74|#9a3412"].map((x) => { const [n, r, a, b] = x.split("|"); return `<div><img alt="${n}" style="width:120px;border-radius:50%;margin:0 auto 12px;display:block" src="${art(a!, b!, 240, 240)}"><h3>${n}</h3><p>${r}</p></div>`; }).join("")}</div></section>` },
   { id: "pricing", name: "Pricing", group: "Sections", html: `<section style="padding:64px 24px;background:#f9fafb;color:#1f2937;text-align:center"><h2 ${H2}>Pricing</h2><div style="${AUTO(220)};max-width:900px"><div style="${BOX}"><h3>Basic</h3><p style="font-size:36px;font-weight:800;margin:8px 0">$9</p><p>Per month</p></div><div style="${BOX};outline:3px solid ${ACCENT}"><h3>Pro</h3><p style="font-size:36px;font-weight:800;margin:8px 0">$29</p><p>Per month</p></div></div></section>` },
-  { id: "testimonial", name: "Testimonial", group: "Sections", html: `<section style="padding:64px 24px;text-align:center;max-width:720px;margin:0 auto"><p style="font-size:24px;font-style:italic">“This changed how our team works. Highly recommended.”</p><p style="font-weight:700">— Happy Customer, Company</p></section>` },
+  { id: "testimonial", name: "Testimonial", group: "Sections", html: `<section style="padding:64px 24px;text-align:center;max-width:720px;margin:0 auto"><p style="font-size:24px;font-style:italic">“This changed how our team works. Highly recommended.”</p><p style="font-weight:700">Happy Customer, Company</p></section>` },
   { id: "faq", name: "Questions and answers", group: "Sections", html: `<section style="padding:64px 24px;max-width:720px;margin:0 auto"><h2 ${H2}>Questions</h2>${["How long does it take?|Most people finish in an afternoon.", "Can I change it later?|Yes, any time."].map((x) => `<details style="${BOX};margin-bottom:12px"><summary style="font-weight:700;cursor:pointer">${x.split("|")[0]}</summary><p>${x.split("|")[1]}</p></details>`).join("")}</section>` },
   { id: "cta", name: "Call to action", group: "Sections", html: `<section style="padding:72px 24px;text-align:center;background:#111827;color:#fff"><h2 style="font-size:34px;margin:0 0 20px">Ready to begin?</h2><a href="#" style="${BUTTON}">Contact us</a></section>` },
-  { id: "form", name: "Contact form", group: "Sections", html: `<section style="padding:56px 24px;max-width:520px;margin:0 auto"><h2 style="margin-top:0">Contact us</h2><form onsubmit="return false" style="display:grid;gap:12px"><input placeholder="Your name" style="padding:12px;border:1px solid #d1d5db;border-radius:8px"><input type="email" placeholder="Email" style="padding:12px;border:1px solid #d1d5db;border-radius:8px"><textarea rows="4" placeholder="Message" style="padding:12px;border:1px solid #d1d5db;border-radius:8px"></textarea><button type="submit" style="padding:12px;border:0;border-radius:8px;background:${ACCENT};color:#fff;font-weight:600">Send</button></form><p style="font-size:12px;opacity:.7">This form is a visual placeholder — connect it to your own backend or form service.</p></section>` },
+  { id: "form", name: "Contact form", group: "Sections", html: `<section style="padding:56px 24px;max-width:520px;margin:0 auto"><h2 style="margin-top:0">Contact us</h2><form onsubmit="return false" style="display:grid;gap:12px"><input placeholder="Your name" style="padding:12px;border:1px solid #d1d5db;border-radius:8px"><input type="email" placeholder="Email" style="padding:12px;border:1px solid #d1d5db;border-radius:8px"><textarea rows="4" placeholder="Message" style="padding:12px;border:1px solid #d1d5db;border-radius:8px"></textarea><button type="submit" style="padding:12px;border:0;border-radius:8px;background:${ACCENT};color:#fff;font-weight:600">Send</button></form><p style="font-size:12px;opacity:.7">This form is a visual placeholder. Connect it to your own backend or form service.</p></section>` },
   { id: "footer", name: "Footer", group: "Sections", html: `<footer style="padding:32px 24px;text-align:center;border-top:1px solid #eee">© 2026 Your company. All rights reserved.</footer>` },
 ];

@@ -81,7 +81,7 @@ export function OcrTool({ defaultLangs = ["eng"], onText }: { defaultLangs?: Ocr
         );
         out.push({ ...r, label: img.label });
       }
-      const joined = out.map((r) => (out.length > 1 ? `— ${r.label} —\n${r.text}` : r.text)).join("\n\n");
+      const joined = out.map((r) => (out.length > 1 ? `[${r.label}]\n${r.text}` : r.text)).join("\n\n");
       setResults(out);
       setText(joined);
       if (!joined.trim()) setError(o.noText);

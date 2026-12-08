@@ -5,6 +5,7 @@ const PRIVATE = [
   "/api/",
   "/auth/",
   "/admin",
+  "/embed/",
   "/*/dashboard",
   "/*/login",
   "/*/office",

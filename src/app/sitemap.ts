@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { absoluteUrl } from "@/config/site";
 import { FLAGS } from "@/config/flags";
 import { LOCALE_META, LOCALES, localePath } from "@/i18n/config";
+import { DEV_SECTIONS } from "@/i18n/developers";
 import { ALL_PAIRS } from "@/lib/convert/pairs";
 import { pairSlug } from "@/lib/convert/pairs";
 import { TEMPLATES } from "@/lib/cv/templates";
@@ -14,6 +15,8 @@ function entries(): Entry[] {
     { path: "/", priority: 1, freq: "weekly" },
     { path: "/pdf", priority: 0.9, freq: "weekly" },
     { path: "/convert", priority: 0.9, freq: "weekly" },
+    { path: "/developers", priority: 0.7, freq: "monthly" },
+    ...DEV_SECTIONS.map((s) => ({ path: `/developers/${s}`, priority: 0.6, freq: "monthly" as const })),
     { path: "/pricing", priority: 0.5, freq: "monthly" },
     { path: "/privacy", priority: 0.3, freq: "monthly" },
   ];

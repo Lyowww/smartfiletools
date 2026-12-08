@@ -266,10 +266,10 @@ function MetadataOptions({ pdf }: { pdf: LoadedPdf }) {
           ))}
         </div>
         <dl className="grid grid-cols-2 gap-2 text-sm text-muted sm:grid-cols-4">
-          <div><dt className="text-subtle">{p.creator}</dt><dd className="truncate">{meta.creator || "—"}</dd></div>
-          <div><dt className="text-subtle">{p.producer}</dt><dd className="truncate">{meta.producer || "—"}</dd></div>
-          <div><dt className="text-subtle">{p.created}</dt><dd>{meta.creationDate ? new Date(meta.creationDate).toLocaleDateString() : "—"}</dd></div>
-          <div><dt className="text-subtle">{p.modified}</dt><dd>{meta.modificationDate ? new Date(meta.modificationDate).toLocaleDateString() : "—"}</dd></div>
+          <div><dt className="text-subtle">{p.creator}</dt><dd className="truncate">{meta.creator || "-"}</dd></div>
+          <div><dt className="text-subtle">{p.producer}</dt><dd className="truncate">{meta.producer || "-"}</dd></div>
+          <div><dt className="text-subtle">{p.created}</dt><dd>{meta.creationDate ? new Date(meta.creationDate).toLocaleDateString() : "-"}</dd></div>
+          <div><dt className="text-subtle">{p.modified}</dt><dd>{meta.modificationDate ? new Date(meta.modificationDate).toLocaleDateString() : "-"}</dd></div>
         </dl>
         <Button
           loading={job.busy}

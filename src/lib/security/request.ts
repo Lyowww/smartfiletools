@@ -16,6 +16,11 @@ export function anonymousKey(headers: Headers, salt: string | undefined): string
   return createHash("sha256").update(`${salt ?? "dev-salt"}|${clientIp(headers)}|${ua.slice(0, 200)}`).digest("hex").slice(0, 32);
 }
 
+/** Like anonymousKey but from the address alone, for limits a changed browser name must not reset. */
+export function addressKey(headers: Headers, salt: string | undefined): string {
+  return createHash("sha256").update(`${salt ?? "dev-salt"}|${clientIp(headers)}`).digest("hex").slice(0, 32);
+}
+
 export const requestId = () => randomUUID();
 
 /** Log metadata only — never document text or AI prompts. */

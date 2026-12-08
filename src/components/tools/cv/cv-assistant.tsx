@@ -13,6 +13,7 @@ import { emptyCv, type CvData, type CvLocale } from "@/lib/cv/model";
 import { parseCvText } from "@/lib/cv/parse-text";
 import { CV_FILE_TYPES, MAX_CV_BYTES, readCvFile } from "@/lib/cv/read-file";
 import { useAi } from "../ai/use-ai";
+import { Ic } from "@/components/tools/shared/editors/doc-icons";
 
 type Ai = ReturnType<typeof useAi>;
 
@@ -72,7 +73,7 @@ export function CvImport({ cv, ai, onImport }: { cv: CvData; ai: Ai; onImport: (
       setMessage({
         tone: "info",
         text: usedAi
-          ? tx("Done. Your details are filled in below — please check them.")
+          ? tx("Done. Your details are filled in below. Please check them.")
           : `${why ? `${why} ` : ""}${tx("Filled in on your device. Please check the fields, as some may need moving.")}`,
       });
     } catch (err) {
@@ -174,7 +175,7 @@ export function CvAssistant({ cv, ai, onApply }: { cv: CvData; ai: Ai; onApply: 
         </ul>
       )}
       {last?.before && (
-        <Button size="sm" variant="ghost" onClick={() => { onApply(last.before!); setTurns((all) => [...all.slice(0, -1), { ask: last.ask, reply: tx("Undone.") }]); }}>↶ {tx("Undo last change")}</Button>
+        <Button size="sm" variant="ghost" onClick={() => { onApply(last.before!); setTurns((all) => [...all.slice(0, -1), { ask: last.ask, reply: tx("Undone.") }]); }}><Ic n="undo" size={15} /> {tx("Undo last change")}</Button>
       )}
       <Textarea
         value={text}

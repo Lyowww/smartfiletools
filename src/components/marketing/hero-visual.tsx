@@ -1,6 +1,6 @@
 "use client";
 
-import { Icon } from "@/components/ui/icon";
+import { Icon, ArrowTo } from "@/components/ui/icon";
 import { FormatChip } from "@/components/ui/format-chip";
 import { useT } from "@/i18n/provider";
 import type { Format } from "@/lib/convert/registry";
@@ -37,7 +37,7 @@ export function HeroVisual() {
         </div>
         <div>
           <div className="mb-1.5 flex justify-between text-xs text-muted">
-            <span>annual-report.pdf → .docx</span>
+            <span>annual-report.pdf<ArrowTo />.docx</span>
             <span className="inline-flex items-center gap-1 font-medium text-success">
               <Icon name="check" className="size-3.5" /> {t.ui.done}
             </span>

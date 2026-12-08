@@ -33,6 +33,8 @@ const csp = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // The public API reads PDF text with pdf.js, which has to load its own files at run time.
+  serverExternalPackages: ["pdfjs-dist"],
   async headers() {
     return [
       {
@@ -46,6 +48,8 @@ const nextConfig: NextConfig = {
           { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
         ],
       },
+      // The embeddable widgets, and only they, may be framed by other sites. A later rule wins.
+      { source: "/embed/:path*", headers: [{ key: "Content-Security-Policy", value: csp.replace("frame-ancestors 'none'", "frame-ancestors *") }] },
     ];
   },
 };

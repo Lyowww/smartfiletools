@@ -108,7 +108,7 @@ export function TranslateTool() {
           },
         });
         set(f, { state: "done", result });
-        recordActivity({ tool: "translate", label: `Translate → ${target}`, fileName: f.name });
+        recordActivity({ tool: "translate", label: `Translate: ${target}`, fileName: f.name });
       } catch (err) {
         if ((err as Error).name === "AbortError") break;
         const raw = err instanceof Error ? err.message : "Something went wrong.";
@@ -205,7 +205,7 @@ export function TranslateTool() {
               <Select id="tr-lang" value={lang} disabled={busy} onChange={(e) => setLang(e.target.value)}>
                 {TRANSLATE_LANGUAGES.map((l) => (
                   <option key={l.code} value={l.code}>
-                    {l.native} — {l.en.replace(/ \(.*\)/, "")}
+                    {l.native} ({l.en.replace(/ \(.*\)/, "")})
                   </option>
                 ))}
                 <option value={CUSTOM}>{tt.custom}</option>

@@ -180,7 +180,7 @@ export function CvForm({ cv, set, setCv }: { cv: CvData; set: <K extends keyof C
 
       <Section title={t.cv.experience} summary={names(cv.experience.map((e) => e.role || e.company))} {...category("experience")}>
         <div className="space-y-4">
-        <Cards group="cv-exp" items={cv.experience} onChange={(v) => set("experience", v)} title={(e, i) => [e.role, e.company].filter(Boolean).join(" — ") || fmt(t.cv.role, { n: i + 1 })} removeLabel={t.cv.removeRole}>
+        <Cards group="cv-exp" items={cv.experience} onChange={(v) => set("experience", v)} title={(e, i) => [e.role, e.company].filter(Boolean).join(" · ") || fmt(t.cv.role, { n: i + 1 })} removeLabel={t.cv.removeRole}>
           {(e, patch) => (
             <>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -210,7 +210,7 @@ export function CvForm({ cv, set, setCv }: { cv: CvData; set: <K extends keyof C
 
       <Section title={t.cv.education} summary={names(cv.education.map((e) => e.school || e.degree))} {...category("education")}>
         <div className="space-y-4">
-        <Cards group="cv-edu" items={cv.education} onChange={(v) => set("education", v)} title={(e, i) => [e.degree, e.school].filter(Boolean).join(" — ") || fmt(t.cv.entry, { n: i + 1 })} removeLabel={t.cv.removeEdu}>
+        <Cards group="cv-edu" items={cv.education} onChange={(v) => set("education", v)} title={(e, i) => [e.degree, e.school].filter(Boolean).join(" · ") || fmt(t.cv.entry, { n: i + 1 })} removeLabel={t.cv.removeEdu}>
           {(e, patch) => (
             <>
               <div className="grid gap-3 sm:grid-cols-2">

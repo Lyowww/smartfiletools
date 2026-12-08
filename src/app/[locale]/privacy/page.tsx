@@ -5,7 +5,7 @@ import { GlassCard } from "@/components/ui/primitives";
 
 export async function generateMetadata({ params }: LocaleParams) {
   const locale = await resolveLocale(params);
-  return pageMetadata({ locale, path: "/privacy", title: `${getDict(locale).app.privacy.title} — SmartFileTools`, description: getDict(locale).app.privacy.desc, absoluteTitle: true });
+  return pageMetadata({ locale, path: "/privacy", title: `${getDict(locale).app.privacy.title} · SmartFileTools`, description: getDict(locale).app.privacy.desc, absoluteTitle: true });
 }
 
 export default async function PrivacyPage({ params }: LocaleParams) {

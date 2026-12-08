@@ -9,7 +9,7 @@ import { type LocaleParams, resolveLocale } from "@/lib/seo/tool-route";
 export async function generateMetadata({ params }: LocaleParams) {
   const locale = await resolveLocale(params);
   const t = getDict(locale);
-  return pageMetadata({ locale, path: "/pricing", title: `${t.pricing.title} — ${t.site.name}`, description: t.pricing.lead, absoluteTitle: true });
+  return pageMetadata({ locale, path: "/pricing", title: `${t.pricing.title} · ${t.site.name}`, description: t.pricing.lead, absoluteTitle: true });
 }
 
 export default async function PricingPage({ params }: LocaleParams) {

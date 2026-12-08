@@ -23,6 +23,7 @@ export function primaryNav(t: Dict): NavItem[] {
     ...(FLAGS.office
       ? [{ href: "/office", label: "Office", icon: "office" as const }]
       : []),
+    { href: "/developers", label: "API", icon: "grid" },
   ];
 }
 

@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
   const t = getDict(locale);
   return {
     metadataBase: new URL(SITE.url),
-    title: { default: `${t.site.name} — ${t.site.tagline}`, template: `%s · ${t.site.name}` },
+    title: { default: `${t.site.name} · ${t.site.tagline}`, template: `%s · ${t.site.name}` },
     description: t.site.description,
     applicationName: t.site.name,
     authors: [{ name: t.site.name }],

@@ -3,7 +3,7 @@ const en = {
   site: {
     name: "SmartFileTools",
     tagline:
-      "Free file tools for everyone — convert, edit and read any document, in your browser.",
+      "Free file tools for everyone: convert, edit and read any document, in your browser.",
     description:
       "100% free online file converter and PDF tools: convert PDF, Word, Excel, PowerPoint, images, HTML and more. OCR with Armenian support, free CV builder with 12+ templates and AI help. No sign-up, no upload, no watermark.",
   },
@@ -134,8 +134,8 @@ const en = {
   home: {
     h1a: "Turn any file into",
     h1b: "any other.",
-    sub: "PDF, Word, Excel, PowerPoint, images, HTML, Markdown, CSV and more — convert, edit and read them with OCR and AI. Completely free, right in your browser.",
-    ctaConvert: "Convert a file — free",
+    sub: "PDF, Word, Excel, PowerPoint, images, HTML, Markdown, CSV and more. Convert, edit and read them with OCR and AI. Completely free, right in your browser.",
+    ctaConvert: "Convert a file for free",
     ctaPdf: "Explore PDF tools",
     stats: [
       { n: "{n}", label: "ways to convert" },
@@ -150,13 +150,13 @@ const en = {
     converterEyebrow: "Converter",
     converterTitle: "{n} ways to convert, all free",
     converterDesc:
-      "Pick a file, pick a format. No upload, no sign-up, no watermark — ever.",
+      "Pick a file, pick a format. No upload, no sign-up, no watermark, ever.",
     openConverter: "Open the converter",
     popular: "Popular conversions",
     pdfEyebrow: "PDF",
     pdfTitle: "Every everyday PDF task",
     pdfDesc:
-      "Merge, split, rotate, reorder, watermark and more — fast, private and free.",
+      "Merge, split, rotate, reorder, watermark and more. Fast, private and free.",
     allPdf: "All PDF tools",
     moreEyebrow: "Beyond PDF",
     moreTitle: "OCR, CV templates and AI",
@@ -171,7 +171,7 @@ const en = {
       },
       {
         title: "Honest results",
-        body: "We show real before/after sizes, OCR confidence and what isn't supported — no fake buttons.",
+        body: "We show real before/after sizes, OCR confidence and what isn't supported, no fake buttons.",
       },
     ],
     howEyebrow: "How it works",
@@ -187,7 +187,7 @@ const en = {
       },
       {
         title: "Download",
-        body: "Your result is ready in seconds — processed on your own device.",
+        body: "Your result is ready in seconds, processed on your own device.",
       },
     ],
     faqTitle: "Questions, answered",
@@ -202,7 +202,7 @@ const en = {
       },
       {
         q: "Which formats can I convert?",
-        a: "PDF, Word (DOCX), Excel (XLSX), PowerPoint (PPTX), TXT, RTF, Markdown, HTML, CSV, TSV, JSON and images (JPG, PNG, WEBP, GIF, BMP, AVIF, SVG) — over {n} conversion pairs.",
+        a: "PDF, Word (DOCX), Excel (XLSX), PowerPoint (PPTX), TXT, RTF, Markdown, HTML, CSV, TSV, JSON and images (JPG, PNG, WEBP, GIF, BMP, AVIF, SVG), over {n} conversion pairs.",
       },
       {
         q: "Does it work in Armenian and Russian?",
@@ -227,17 +227,17 @@ const en = {
   },
   toolPage: {
     breadcrumbHome: "Home",
-    localPrivacy: "Runs in your browser — your files are not uploaded.",
+    localPrivacy: "Runs in your browser. Your files are not uploaded.",
     aiPrivacy: "Text is sent to the AI only when you press Run.",
     about: "About this tool",
     how: "How it works",
     questions: "Questions",
-    freeNote: "Free to use — no sign-up, no watermark.",
+    freeNote: "Free to use, no sign-up, no watermark.",
   },
   hubs: {
     pdfTitle: "Free PDF tools",
     pdfBody:
-      "Fast, free and private. Every PDF tool runs on your device — nothing is uploaded.",
+      "Fast, free and private. Every PDF tool runs on your device. Nothing is uploaded.",
     convertAll: "All file conversions",
     convertAllBody:
       "Pick the conversion you need. Every one is free and runs in your browser.",
@@ -250,7 +250,7 @@ const en = {
     pickFormat: "Pick a format",
     convertBtn: "Convert to {fmt}",
     noTargets: "No conversions available for this file yet",
-    all: "All {n} conversions — what turns into what",
+    all: "All {n} conversions: what turns into what",
     canBecome: "can become",
     unknown: "Unknown type",
     converting: "Converting to {fmt}",
@@ -269,7 +269,7 @@ const en = {
         "Every page keeps its exact look (layout, images, fonts). The text is real and selectable on top of it.",
       pdfText: "Extracts selectable text. Scanned PDFs need OCR.",
       pdfDocx:
-        "Text only — page layout and images aren't kept. Scanned PDFs need OCR.",
+        "Text only: page layout and images aren't kept. Scanned PDFs need OCR.",
       pdfPptx: "Each PDF page becomes a slide (as a picture).",
       rtfTxt: "Plain text only; formatting is removed.",
       jsonTable: "Needs an array of flat objects.",
@@ -392,11 +392,11 @@ const en = {
     },
   },
   pair: {
-    title: "{a} to {b} Converter — Free Online, No Upload",
+    title: "{a} to {b} Converter: Free Online, No Upload",
     description:
       "Convert {a} to {b} online for free. No sign-up, no watermark, and your file never leaves your device. Fast {a} to {b} conversion in your browser.",
     h1: "Convert {a} to {b} online",
-    lead: "Turn your {a} file into {b} in seconds. 100% free, private and unlimited — everything happens in your browser.",
+    lead: "Turn your {a} file into {b} in seconds. 100% free, private and unlimited. Everything happens in your browser.",
     howTitle: "How to convert {a} to {b}",
     steps: [
       "Drop your {a} file into the box above.",
@@ -404,7 +404,7 @@ const en = {
       "Press Convert and download your {b} file.",
     ],
     whatIs: "What are {a} and {b}?",
-    faqTitle: "{a} to {b} — frequently asked questions",
+    faqTitle: "{a} to {b}: frequently asked questions",
     faq: [
       {
         q: "Is the {a} to {b} converter free?",
@@ -449,7 +449,7 @@ const en = {
     limit: "You've used today's free AI answers. They reset every day.",
     title: "Exam & Study AI",
     short:
-      "Type or photograph a question and get a clear, simple answer — free.",
+      "Type or photograph a question and get a clear, simple answer for free.",
   },
   cv: {
     language: "CV language",
@@ -471,7 +471,7 @@ const en = {
     edit: "Edit",
     preview: "Preview",
     livePreview:
-      "Live preview · A4 · Export uses your browser's “Save as PDF” — free, no watermark.",
+      "Live preview · A4 · Export uses your browser's “Save as PDF”. Free, no watermark.",
     badBackup: "That file isn't a SmartFileTools CV backup.",
     suggestions: "Suggestions",
     fullName: "Full name",
@@ -509,9 +509,9 @@ const en = {
     languagesHint: "e.g. Armenian (native), English (C1)",
     templatesTitle: "CV templates",
     templatesLead:
-      "12 beautiful, professional templates — pick one, fill in your details and export a PDF. Free, no sign-up, no watermark.",
+      "12 beautiful, professional templates: pick one, fill in your details and export a PDF. Free, no sign-up, no watermark.",
     tplH1: "{name} CV template",
-    tplTitle: "{name} CV Template — Free, Editable, Export to PDF",
+    tplTitle: "{name} CV Template: Free, Editable, Export to PDF",
     tplDesc:
       "Free {name} CV template: customise colours, fonts and photo, then export to PDF with no watermark. No sign-up needed.",
     useTemplate: "Use this template",
@@ -519,9 +519,9 @@ const en = {
   pricing: {
     title: "Everything is free",
     lead: "SmartFileTools is free for everyone. No trial, no credit card, no watermark.",
-    freeTitle: "Free — forever",
+    freeTitle: "Free, forever",
     bullets: [
-      "All PDF tools, OCR and file conversions — in your browser",
+      "All PDF tools, OCR and file conversions in your browser",
       "CV Studio with 12 templates and PDF export",
       "Exam & Study AI answers and AI writing help",
       "No sign-up, no watermark, no file upload for core tools",

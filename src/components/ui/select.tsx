@@ -114,7 +114,7 @@ export function Select({ id, label, value, onChange, disabled, className, childr
           className,
         )}
       >
-        <span className="truncate">{current?.label ?? "—"}</span>
+        <span className="truncate">{current?.label ?? "-"}</span>
         <Icon name="chevron-down" className={cn("size-4 shrink-0 text-subtle transition", open && "rotate-180")} />
       </button>
       {open && (
@@ -133,7 +133,7 @@ export function Select({ id, label, value, onChange, disabled, className, childr
             />
           )}
           <ul ref={list} id={listId} role="listbox" className="max-h-64 overflow-auto overscroll-contain">
-            {shown.length === 0 && <li className="px-3 py-2 text-sm text-subtle">—</li>}
+            {shown.length === 0 && <li className="px-3 py-2 text-sm text-subtle">-</li>}
             {shown.map((o, i) => (
               <li
                 key={o.value}

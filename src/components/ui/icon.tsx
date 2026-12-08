@@ -3,74 +3,133 @@ import type { IconName } from "@/lib/seo/tools";
 
 type UiIcon =
   | IconName
-  | "upload" | "download" | "x" | "check" | "chevron-right" | "chevron-down" | "arrow-up" | "arrow-down" | "menu" | "sun" | "moon"
+  | "upload" | "download" | "x" | "check" | "chevron-left" | "chevron-right" | "chevron-down" | "arrow-left" | "arrow-right" | "arrow-up" | "arrow-down" | "grip" | "menu" | "sun" | "moon"
   | "copy" | "alert" | "lock" | "shield" | "home" | "grid" | "user" | "plus" | "trash" | "camera" | "spinner" | "external" | "eye" | "edit" | "calendar";
 
-/** Stroke icons (24px grid, 1.6 stroke) kept in one file to avoid an icon dependency. */
+const PAGE = "M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z";
+const FOLD = "M14 3v4a1 1 0 0 0 1 1h4";
+
+/**
+ * Icons drawn on a 24px grid, kept in one file to avoid an icon dependency. Each is an outline and, for
+ * pictures of things, a soft fill behind it so it reads as an object rather than a few strokes.
+ */
 const PATHS: Record<UiIcon, string> = {
-  pdf: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4",
-  merge: "M8 3v6a4 4 0 0 0 4 4 4 4 0 0 1 4 4v4M16 3v6a4 4 0 0 1-4 4M5 18l3 3 3-3",
-  split: "M12 21v-7a4 4 0 0 0-4-4H4M12 14a4 4 0 0 1 4-4h4M7 7l-3 3 3 3M17 7l3 3-3 3",
-  compress: "M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7",
-  rotate: "M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5",
-  reorder: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
-  watermark: "M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z",
-  extract: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM12 11v6M9 14l3 3 3-3",
-  image: "M4 5h16v14H4zM4 15l4-4 5 5M14 14l2-2 4 4M15.5 8.5h.01",
-  images: "M7 3h14v14H7zM3 7v14h14M7 13l3-3 4 4 2-2 5 5",
-  text: "M4 6h16M4 12h16M4 18h10",
-  info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16v-5M12 8h.01",
-  scan: "M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10M7 8h6M7 16h8",
-  convert: "M4 7h13l-3-3M20 17H7l3 3",
-  cv: "M5 3h14v18H5zM9 8a3 3 0 1 0 6 0 3 3 0 0 0-6 0M8 17c.7-2 2.2-3 4-3s3.3 1 4 3",
-  sparkles: "M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z",
-  summary: "M5 4h14M5 9h14M5 14h9M5 19h6",
-  translate: "M4 5h8M8 3v2M5.5 5c.5 3 2.5 6 6 8M11.5 5c-.6 3.5-3 7-7 9M13 21l4-10 4 10M14.5 17.5h5",
-  exam: "M9 4h6v3H9zM7 5H5v16h14V5h-2M8 12l2 2 4-4M8 17h8",
+  pdf: PAGE + FOLD + "M8.5 12.5h7v5h-7z",
+  merge: "M9 3h8a2 2 0 0 1 2 2v11M6 7h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM9.5 11.5v5M7 14h5",
+  split: "M3.2 6.5a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0 -5.6 0zM3.2 17.5a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0 -5.6 0zM8.3 8.2 20 17M8.3 15.8 20 7",
+  compress: "M4 4h16a1 1 0 0 1 1 1v3H3V5a1 1 0 0 1 1-1zM5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M9.5 12.5h5",
+  rotate: "M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5M9 9h6v6H9z",
+  reorder: "M12 3 3 7.5l9 4.5 9-4.5zM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5",
+  watermark: "M9.8 13V10a3.5 3.5 0 1 1 4.4 0v3M7 13h10a2 2 0 0 1 2 2v2H5v-2a2 2 0 0 1 2-2zM5 21h14",
+  extract: "M15 16v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l4 4v3M11 3v4h4M10 13h11M18 10l3 3-3 3",
+  image: "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 16l5-5 5 5 2.5-2.5L21 19M13.9 9a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0z",
+  images: "M9 3h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM3 7v12a2 2 0 0 0 2 2h12M7 14l3.5-3.5L15 15l2-2 4 4",
+  text: PAGE + FOLD + "M9 12h6M12 12v6",
+  info: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0zM12 16.5v-5M12 8h.01",
+  scan: "M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M8.5 8.5h7M12 8.5v7",
+  convert: "M4 3h6a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 11h6a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1zM14.5 4H16a2 2 0 0 1 2 2v2M15.8 6.3 18 8.5l2.2-2.2M9.5 20H8a2 2 0 0 1-2-2v-2M3.8 17.7 6 15.5l2.2 2.2",
+  cv: "M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9.2 9a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0 -5.6 0zM7.5 17.5c.8-2.3 2.5-3.5 4.5-3.5s3.700 1.2 4.500 3.500",
+  sparkles: "M11 3l1.9 5.1L18 10l-5.100 1.9L11 17l-1.9-5.100L4 10l5.100-1.900zM18.500 15l.8 2.200 2.200.8-2.200.8-.8 2.200-.8-2.200-2.200-.8 2.200-.8z",
+  summary: PAGE + FOLD + "M8.500 12.500l1 1 2-2M8.500 17l1 1 2-2M14 12.500h2M14 17h2",
+  translate: "M5 3h9a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM7 10.500 9.500 5.500l2.500 5M7.900 9h3.200M13 17h2l4 3.500V17a2 2 0 0 0 2-2v-5a2 2 0 0 0-2-2",
+  exam: "M9 3h6a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M8.500 14l2.500 2.500 4.500-5",
   office: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   upload: "M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3",
   download: "M12 4v12M7 11l5 5 5-5M4 20h16",
   x: "M6 6l12 12M18 6L6 18",
-  eye: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
-  edit: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
-  check: "M5 12.5l4.5 4.5L19 7.5",
+  eye: "M2 12s3.600-7 10-7 10 7 10 7-3.600 7-10 7S2 12 2 12zM9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z",
+  edit: "M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4",
+  check: "M5 12.500l4.500 4.500L19 7.500",
+  "chevron-left": "M15 6l-6 6 6 6",
   "chevron-right": "M9 6l6 6-6 6",
   "chevron-down": "M6 9l6 6 6-6",
+  "arrow-left": "M19 12H5M11 6l-6 6 6 6",
+  "arrow-right": "M5 12h14M13 6l6 6-6 6",
   "arrow-up": "M12 19V5M6 11l6-6 6 6",
   "arrow-down": "M12 5v14M6 13l6 6 6-6",
+  grip: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01",
   menu: "M4 7h16M4 12h16M4 17h16",
-  sun: "M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1.5v2M12 20.5v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1.5 12h2M20.5 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4",
-  moon: "M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z",
-  copy: "M9 9h11v11H9zM5 15H4V4h11v1",
-  alert: "M12 3l9.5 17h-19zM12 10v4M12 17h.01",
-  lock: "M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4",
-  shield: "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM9 12l2 2 4-4",
-  home: "M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10",
+  sun: "M7.5 12a4.5 4.5 0 1 0 9.0 0a4.5 4.5 0 1 0 -9.0 0zM12 2v2.500M12 19.500V22M4.600 4.600l1.700 1.700M17.700 17.700l1.700 1.700M2 12h2.500M19.500 12H22M4.600 19.400l1.700-1.700M17.700 6.300l1.700-1.700",
+  moon: "M20.500 14.500A8.500 8.500 0 0 1 9.500 3.500a8.500 8.500 0 1 0 11 11z",
+  copy: "M10 9h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1zM5 15H4V4a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1",
+  alert: "M12 3.500 21.500 20h-19zM12 10v4M12 17h.01",
+  lock: "M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4M12 15v2",
+  shield: "M12 3l8 3v6c0 4.500-3.400 8.300-8 9-4.600-.7-8-4.500-8-9V6zM9 12l2 2 4-4",
+  home: "M3 11l9-7.500 9 7.500M5 9.500V19a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.500",
   grid: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
-  user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4.2-6 8-6s7 2 8 6",
+  user: "M8 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0zM4 21c1-4 4.200-6 8-6s7 2 8 6",
   plus: "M12 5v14M5 12h14",
-  trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
-  calendar: "M5 6h14v14H5zM5 10h14M9 3v5M15 3v5",
-  camera: "M4 8h3l2-3h6l2 3h3v12H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
+  trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
+  calendar: "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4",
+  camera: "M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM8.5 13.5a3.5 3.5 0 1 0 7.0 0a3.5 3.5 0 1 0 -7.0 0z",
   spinner: "M12 3a9 9 0 1 0 9 9",
   external: "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6",
 };
 
+/** The soft fill drawn behind the outline. */
+const FILLS: Partial<Record<UiIcon, string>> = {
+  pdf: PAGE,
+  merge: "M6 7h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z",
+  split: "M3.2 6.5a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0 -5.6 0zM3.2 17.5a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0 -5.6 0z",
+  compress: "M3 4h18v4H3z",
+  rotate: "M9 9h6v6H9z",
+  reorder: "M12 3 3 7.500l9 4.500 9-4.500z",
+  watermark: "M7 13h10a2 2 0 0 1 2 2v2H5v-2a2 2 0 0 1 2-2z",
+  extract: "M6 3h5l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
+  image: "M3 16l5-5 5 5 2.500-2.500L21 19a2 2 0 0 1-2 1H5a2 2 0 0 1-2-2z",
+  images: "M9 3h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
+  text: PAGE,
+  info: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0z",
+  convert: "M3 3h8v10H3zM13 11h8v10h-8z",
+  cv: "M4 3h16v18H4zM9.2 9a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0 -5.6 0z",
+  sparkles: "M11 3l1.900 5.100L18 10l-5.100 1.900L11 17l-1.900-5.100L4 10l5.100-1.900z",
+  summary: PAGE,
+  translate: "M5 3h9a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
+  exam: "M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z",
+  office: "M4 4h7v7H4zM13 13h7v7h-7z",
+  eye: "M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z",
+  edit: "M4 20h4L19 9l-4-4L4 16z",
+  sun: "M7.5 12a4.5 4.5 0 1 0 9.0 0a4.5 4.5 0 1 0 -9.0 0z",
+  moon: "M20.500 14.500A8.500 8.500 0 0 1 9.500 3.500a8.500 8.500 0 1 0 11 11z",
+  copy: "M9 9h11v12H9z",
+  alert: "M12 3.500 21.500 20h-19z",
+  lock: "M5 11h14v10H5z",
+  shield: "M12 3l8 3v6c0 4.500-3.400 8.300-8 9-4.600-.7-8-4.500-8-9V6z",
+  home: "M5 9.500 12 3.500l7 6V20H5z",
+  grid: "M4 4h6v6H4zM14 14h6v6h-6z",
+  user: "M8 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z",
+  trash: "M6 7l1 13h10l1-13z",
+  calendar: "M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3H3z",
+  camera: "M8.5 13.5a3.5 3.5 0 1 0 7.0 0a3.5 3.5 0 1 0 -7.0 0z",
+};
+
 export function Icon({ name, className, ...rest }: { name: UiIcon } & SVGProps<SVGSVGElement>) {
+  const fill = FILLS[name];
   return (
     <svg
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.6}
+      strokeWidth={1.7}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
       className={className ?? "size-5"}
       {...rest}
     >
+      {fill && <path d={fill} fill="currentColor" stroke="none" opacity={0.22} />}
       <path d={PATHS[name]} />
     </svg>
+  );
+}
+
+/** "A to B" with a drawn arrow. Screen readers and copied text still get the arrow character. */
+export function ArrowTo() {
+  return (
+    <>
+      <Icon name="arrow-right" className="mx-[0.35em] inline-block size-[1em] align-[-0.15em] opacity-60" />
+      <span className="sr-only">→</span>
+    </>
   );
 }
 

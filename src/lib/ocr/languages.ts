@@ -17,7 +17,7 @@ export const OCR_LANGUAGES: readonly OcrLanguage[] = [
     label: "Armenian",
     nativeLabel: "Հայերեն",
     quality: "beta",
-    note: "Armenian recognition uses the open Tesseract model. It works best on clear printed text; the ligature «և» is often misread — please review the result.",
+    note: "Armenian recognition uses the open Tesseract model. It works best on clear printed text; the ligature «և» is often misread, please review the result.",
   },
 ];
 

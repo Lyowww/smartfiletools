@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "SmartFileTools",
     short_name: "SmartFileTools",
-    description: "Free file converter, PDF tools, OCR and CV builder — in your browser.",
+    description: "Free file converter, PDF tools, OCR and CV builder in your browser.",
     start_url: "/",
     display: "standalone",
     background_color: "#0b0b14",

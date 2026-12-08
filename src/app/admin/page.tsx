@@ -2,7 +2,8 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { ADMIN_COOKIE, adminPassword, validSession } from "@/lib/admin/auth";
 import { getDatabase } from "@/lib/stats/store";
-import { signIn, signOut } from "./actions";
+import { getKeyStore, type ApiKeyInfo } from "@/lib/api/keys";
+import { revokeApiKey, signIn, signOut } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -70,6 +71,16 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       problem = "The database couldn't be reached. Check DATABASE_URL.";
     }
   }
+  let keys: ApiKeyInfo[] = [];
+  let keyProblem = "";
+  try {
+    keys = (await getKeyStore()?.list()) ?? [];
+  } catch {
+    keyProblem = "API keys couldn't be read from the database.";
+  }
+  const api = rows.filter((r) => r.kind === "api");
+  const weekAgo = lastDates(7)[0]!;
+  const fresh = keys.filter((k) => !k.revoked && k.createdAt >= weekAgo).length;
   const use = rows.filter((r) => r.kind === "use");
   const ai = rows.filter((r) => r.kind === "ai");
   const tools = rows.filter((r) => r.kind === "tool");
@@ -94,6 +105,51 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         </div>
       </header>
       {problem && <p className="glass rounded-3xl p-5 text-sm">{problem}</p>}
+      <section className="glass space-y-3 rounded-3xl p-5">
+        <h2 className="flex flex-wrap items-center gap-2 font-semibold">
+          API key requests ({keys.filter((k) => !k.revoked).length} active)
+          {fresh > 0 && <span className="rounded-full bg-[var(--accent)] px-2.5 py-0.5 text-xs text-white">{fresh} new in 7 days</span>}
+        </h2>
+        {keyProblem && <p className="text-sm text-danger">{keyProblem}</p>}
+        {!keyProblem && keys.length === 0 && <p className="text-sm text-muted">Nobody has asked for a key yet.</p>}
+        {keys.length > 0 && (
+          <div className="max-h-96 overflow-auto">
+            <table className="w-full text-left text-sm whitespace-nowrap">
+              <thead className="text-subtle">
+                <tr>
+                  {["Requested (UTC)", "Email", "Company or app", "Key starts", "Calls today", ""].map((h) => (
+                    <th key={h} className="py-1 pr-4 font-medium">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {keys.map((k) => (
+                  <tr key={k.hash} className="border-t border-[var(--line)]">
+                    <td className="py-2 pr-4 text-muted">
+                      {k.createdAt.slice(0, 16).replace("T", " ")}
+                      {k.createdAt >= weekAgo && !k.revoked && <span className="ml-2 text-xs font-semibold text-accent">NEW</span>}
+                    </td>
+                    <td className="py-2 pr-4">{k.email ? <a href={`mailto:${encodeURIComponent(k.email).replace("%40", "@")}`} className="underline">{k.email}</a> : "none"}</td>
+                    <td className="py-2 pr-4">{k.name}</td>
+                    <td className="py-2 pr-4 font-mono">{k.prefix}…</td>
+                    <td className="py-2 pr-4 tabular-nums">{k.requestsToday}</td>
+                    <td className="py-2">
+                      {k.revoked ? (
+                        <span className="text-subtle">Revoked</span>
+                      ) : (
+                        <form action={revokeApiKey}>
+                          <input type="hidden" name="hash" value={k.hash} />
+                          <button className="text-danger hover:underline">Revoke</button>
+                        </form>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           ["Tool actions", total(use)],
@@ -125,8 +181,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <Bars title="AI by feature and result" items={group(ai, (r) => r.name.replace(":", " · "))} empty={empty} />
         <Bars title="Categories" items={group(use, (r) => r.name)} empty={empty} />
         <Bars title="Languages" items={group(tools.filter((r) => r.locale), (r) => ({ en: "English", hy: "Armenian", ru: "Russian" })[r.locale] ?? r.locale)} empty={empty} />
+        <Bars title="API and MCP calls" items={group(api, (r) => r.name)} empty={empty} />
       </div>
-      <p className="text-xs text-subtle">Only counts are stored: no addresses, file names or text. Visitor traffic and pages are in Google Analytics.</p>
+      <p className="text-xs text-subtle">Only counts are stored: no addresses, file names or text (API keys keep the name and email their owner typed). Visitor traffic and pages are in Google Analytics.</p>
     </main>
   );
 }

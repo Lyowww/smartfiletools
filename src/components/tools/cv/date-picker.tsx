@@ -58,11 +58,11 @@ export function DatePicker({ id, value, locale, onChange, present }: { id: strin
       {open && (
         <div role="dialog" aria-label={tx("Choose date")} className="menu-surface animate-pop absolute z-30 mt-2 w-64 max-w-[calc(100vw-3rem)] space-y-2 rounded-3xl p-3">
           <div className="flex items-center justify-between">
-            <button type="button" aria-label={tx("Earlier")} className={cn(cell, "size-9 py-0")} onClick={() => setYear(year - (view === "years" ? 12 : 1))}>‹</button>
-            <button type="button" className={cn(cell, "px-3")} onClick={() => setView(view === "years" ? "months" : "years")}>
-              {view === "years" ? `${page} – ${page + 11}` : year} <span aria-hidden className="text-xs text-subtle">▾</span>
+            <button type="button" aria-label={tx("Earlier")} className={cn(cell, "grid size-9 place-items-center py-0")} onClick={() => setYear(year - (view === "years" ? 12 : 1))}><Icon name="chevron-left" className="size-4" /></button>
+            <button type="button" className={cn(cell, "inline-flex items-center gap-1 px-3")} onClick={() => setView(view === "years" ? "months" : "years")}>
+              {view === "years" ? `${page} – ${page + 11}` : year} <Icon name="chevron-down" className="size-3.5 text-subtle" />
             </button>
-            <button type="button" aria-label={tx("Later")} className={cn(cell, "size-9 py-0")} onClick={() => setYear(year + (view === "years" ? 12 : 1))}>›</button>
+            <button type="button" aria-label={tx("Later")} className={cn(cell, "grid size-9 place-items-center py-0")} onClick={() => setYear(year + (view === "years" ? 12 : 1))}><Icon name="chevron-right" className="size-4" /></button>
           </div>
           <div className="grid grid-cols-3 gap-1">
             {view === "years"

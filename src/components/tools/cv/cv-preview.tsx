@@ -60,7 +60,7 @@ function Experience({ d, timeline }: { d: Data; timeline?: boolean }) {
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "2px 16px", alignItems: "baseline" }}>
             <p style={{ fontWeight: 700 }}>
               {e.role}
-              {e.company && <span style={{ fontWeight: 500, color: MUTED }}> — {e.company}</span>}
+              {e.company && <span style={{ fontWeight: 500, color: MUTED }}>, {e.company}</span>}
               {e.location && <span style={{ fontWeight: 400, color: MUTED }}>, {e.location}</span>}
             </p>
             <p style={{ fontSize: "9pt", color: MUTED, whiteSpace: "nowrap" }}>{dateRange(e.start, e.end, d.cv.locale)}</p>
@@ -105,7 +105,7 @@ function Education({ d }: { d: Data }) {
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "2px 16px", alignItems: "baseline" }}>
             <p style={{ fontWeight: 700 }}>
               {e.degree}
-              {e.school && <span style={{ fontWeight: 500, color: MUTED }}> — {e.school}</span>}
+              {e.school && <span style={{ fontWeight: 500, color: MUTED }}>, {e.school}</span>}
             </p>
             <p style={{ fontSize: "9pt", color: MUTED }}>{dateRange(e.start, e.end, d.cv.locale)}</p>
           </div>
@@ -332,7 +332,7 @@ export function CvPreview({ cv }: { cv: CvData }) {
       ),
       compact: (
         <header>
-          <h1 style={{ fontSize: "19pt", fontWeight: 700 }}>{name}{cv.title && <span style={{ fontWeight: 400, color: MUTED, fontSize: "12pt" }}> — {cv.title}</span>}</h1>
+          <h1 style={{ fontSize: "19pt", fontWeight: 700 }}>{name}{cv.title && <span style={{ fontWeight: 400, color: MUTED, fontSize: "12pt" }}> · {cv.title}</span>}</h1>
           {contactLine && <p style={{ fontSize: "9pt", color: MUTED, marginTop: 3 }}>{contactLine}</p>}
         </header>
       ),

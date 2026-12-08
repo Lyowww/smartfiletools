@@ -56,7 +56,7 @@ export async function checkAiQuota(
         allowed: false,
         reason: "global_limit",
         limit: opts.globalDailyLimit,
-        message: "AI is at capacity for today. Your files and other tools still work — please try AI again tomorrow.",
+        message: "AI is at capacity for today. Your files and other tools still work. Please try AI again tomorrow.",
       };
     }
   }

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/seo/json-ld";
 import { ConverterTool } from "@/components/tools/converter-tool";
 import { FormatChip } from "@/components/ui/format-chip";
-import { Icon } from "@/components/ui/icon";
+import { Icon, ArrowTo } from "@/components/ui/icon";
 import { Reveal } from "@/components/ui/reveal";
 import { LOCALES } from "@/i18n/config";
 import { fmt, getDict } from "@/i18n/dictionaries";
@@ -72,7 +72,7 @@ export default async function PairPage({ params }: Params) {
           <Icon name="chevron-right" className="size-3.5" />
           <LocalLink href="/convert" className="hover:text-fg">{t.nav.convert}</LocalLink>
           <Icon name="chevron-right" className="size-3.5" />
-          <span className="text-muted" aria-current="page">{a} → {b}</span>
+          <span className="text-muted" aria-current="page">{a}<ArrowTo />{b}</span>
         </nav>
         <div className="flex items-center gap-3">
           <FormatChip format={conv.from} className="h-12 min-w-14 text-sm" />
@@ -93,8 +93,8 @@ export default async function PairPage({ params }: Params) {
       <Reveal as="section" className="grid gap-6 lg:grid-cols-5">
         <div className="space-y-4 lg:col-span-3">
           <h2 className="text-xl font-semibold tracking-tight">{fmt(t.pair.whatIs, v)}</h2>
-          <p className="leading-relaxed text-muted"><strong className="text-fg">{a}</strong> — {t.formats[conv.from].full}. {t.formats[conv.from].about}</p>
-          <p className="leading-relaxed text-muted"><strong className="text-fg">{b}</strong> — {t.formats[conv.to].full}. {t.formats[conv.to].about}</p>
+          <p className="leading-relaxed text-muted"><strong className="text-fg">{a}</strong>: {t.formats[conv.from].full}. {t.formats[conv.from].about}</p>
+          <p className="leading-relaxed text-muted"><strong className="text-fg">{b}</strong>: {t.formats[conv.to].full}. {t.formats[conv.to].about}</p>
           {conv.note && <p className="text-sm text-subtle">{note}</p>}
         </div>
         <div className="glass-strong snow-roof space-y-3 rounded-[28px] p-6 lg:col-span-2">
@@ -143,7 +143,7 @@ function RelatedList({ title, items }: { title: string; items: { from: keyof typ
         {items.map((c) => (
           <li key={pairSlug(c.from, c.to)}>
             <LocalLink href={`/convert/${pairSlug(c.from, c.to)}`} className="inline-block rounded-full bg-[var(--line)] px-2.5 py-1.5 text-sm text-muted transition hover:bg-accent-soft hover:text-fg">
-              {FORMAT_INFO[c.from].label} → {FORMAT_INFO[c.to].label}
+              {FORMAT_INFO[c.from].label}<ArrowTo />{FORMAT_INFO[c.to].label}
             </LocalLink>
           </li>
         ))}

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Input } from "@/components/ui/primitives";
 import { useT } from "@/i18n/provider";
 import { EditorFrame, Loading, ToolBtn, type EditorProps } from "./frame";
+import { Ic } from "./doc-icons";
 
 interface Overlay {
   text: string;
@@ -187,27 +188,27 @@ export default function ImageEditor({
                 label={e.rotateL}
                 onClick={() => set({ rot: (s.rot + 270) % 360 })}
               >
-                ⟲
+                <Ic n="rotateLeft" />
               </ToolBtn>
               <ToolBtn
                 label={e.rotateR}
                 onClick={() => set({ rot: (s.rot + 90) % 360 })}
               >
-                ⟳
+                <Ic n="rotateRight" />
               </ToolBtn>
               <ToolBtn
                 label={e.flipH}
                 onClick={() => set({ flipH: !s.flipH })}
                 active={s.flipH}
               >
-                ⇋
+                <Ic n="flipH" />
               </ToolBtn>
               <ToolBtn
                 label={e.flipV}
                 onClick={() => set({ flipV: !s.flipV })}
                 active={s.flipV}
               >
-                ⇅
+                <Ic n="flipV" />
               </ToolBtn>
               <ToolBtn
                 label={e.gray}
@@ -223,7 +224,7 @@ export default function ImageEditor({
                   setTexts([]);
                 }}
               >
-                ↺
+                <Ic n="undo" />
               </ToolBtn>
             </div>
             <Slider

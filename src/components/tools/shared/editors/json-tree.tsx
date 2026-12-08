@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Icon } from "@/components/ui/icon";
 
 type J = null | boolean | number | string | J[] | { [k: string]: J };
 type Path = (string | number)[];
@@ -121,7 +122,7 @@ function Node({
             onClick={() => setOpen((o) => !o)}
             className="grid size-6 place-items-center rounded text-muted hover:text-fg"
           >
-            {open ? "▾" : "▸"}
+            <Icon name={open ? "chevron-down" : "chevron-right"} className="size-4" />
           </button>
         ) : (
           <span className="size-6" />
@@ -147,7 +148,7 @@ function Node({
             onClick={() => update(undefined)}
             className="grid size-6 place-items-center rounded text-muted hover:text-danger"
           >
-            ×
+            <Icon name="x" className="size-3.5" />
           </button>
         )}
       </div>

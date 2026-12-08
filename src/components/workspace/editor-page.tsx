@@ -24,6 +24,7 @@ import { useWs } from "./strings";
 import { Viewer } from "./viewer";
 import { useTx } from "@/i18n/editor-strings";
 import { fileWarnings } from "@/lib/workspace/file-warnings";
+import { Icon } from "@/components/ui/icon";
 
 export function EditorPage({ id }: { id: string }) {
   const w = useWs();
@@ -159,9 +160,9 @@ export function EditorPage({ id }: { id: string }) {
       <div className="flex flex-wrap items-center gap-3">
         <LocalLink
           href="/workspace"
-          className="text-sm text-muted hover:text-fg"
+          className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-fg"
         >
-          ← {w.back}
+          <Icon name="arrow-left" className="size-4" /> {w.back}
         </LocalLink>
         <FileBadge ext={file.ext} className="size-9" />
         {editName === null ? (
