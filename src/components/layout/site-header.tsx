@@ -42,7 +42,7 @@ export function SiteHeader() {
 
   return (
     <header className="no-print sticky top-0 z-40 px-3 pt-3 sm:px-4">
-      <div className={cn("glass-bar snow-roof mx-auto flex h-14 max-w-6xl items-center gap-2 rounded-full px-3 transition-shadow duration-300 sm:px-3", scrolled && "shadow-[0_16px_40px_-22px_rgb(20_30_80/0.45)]")}>
+      <div className={cn("glass-bar snow-roof mx-auto flex h-14 max-w-6xl items-center gap-1 rounded-full px-2 transition-shadow duration-300 sm:gap-2 sm:px-3", scrolled && "shadow-[0_16px_40px_-22px_rgb(20_30_80/0.45)]")}>
         <Logo className="shrink-0 pr-1" />
         <nav aria-label="Main" className="ml-1 hidden min-w-0 items-center lg:flex xl:ml-3">
           {nav.map((item) => (

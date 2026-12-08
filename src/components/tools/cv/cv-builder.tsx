@@ -183,8 +183,8 @@ export function CvBuilder({ initialTemplate }: { initialTemplate?: CvTemplate })
         <Segmented label="View" value={tab} onChange={setTab} options={[{ value: "edit", label: t.cv.edit }, { value: "preview", label: t.cv.preview }]} />
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <div className={tab === "edit" ? "no-print space-y-4" : "no-print hidden space-y-4 lg:block"}>
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <div className={tab === "edit" ? "no-print min-w-0 space-y-4" : "no-print hidden min-w-0 space-y-4 lg:block"}>
           <CvForm cv={cv} set={set} setCv={setCv} />
           <CvAts cv={cv} />
         </div>
@@ -233,7 +233,7 @@ function TemplateGallery({ cv, sampleSource, onPick }: { cv: CvData; sampleSourc
               onClick={() => onPick(def.id)}
               className={cn("group w-[150px] shrink-0 snap-start rounded-2xl p-2 text-left transition hover:-translate-y-1", active ? "bg-accent-soft ring-2 ring-[var(--accent)]" : "hover:bg-accent-soft/60")}
             >
-              <div className="pointer-events-none overflow-hidden rounded-lg bg-white shadow-[0_6px_18px_-8px_rgb(0_0_0/0.35)] ring-1 ring-black/5" aria-hidden>
+              <div className="pointer-events-none aspect-[794/1123] overflow-hidden rounded-lg bg-white shadow-[0_6px_18px_-8px_rgb(0_0_0/0.35)] ring-1 ring-black/5" aria-hidden>
                 <FitSheet scale={134 / 794}>
                   <CvPreview cv={data} />
                 </FitSheet>

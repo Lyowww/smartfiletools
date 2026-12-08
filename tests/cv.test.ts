@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkAts, matchJob } from "../src/lib/cv/ats";
+import { checkAts, jobVerdict, matchJob } from "../src/lib/cv/ats";
 import { applyCvChanges, parseCvAnswer } from "../src/lib/cv/ai-changes";
 import { formatCvDate, parseCvDate } from "../src/lib/cv/dates";
 import { pageCuts } from "../src/lib/cv/export";
@@ -97,4 +97,12 @@ test("the ATS check rewards a complete CV and matches advert keywords", () => {
   const match = matchJob(full, "We need React and TypeScript. Kubernetes is a plus. React developers welcome.");
   assert.ok(match.found.includes("react") && match.found.includes("typescript"));
   assert.ok(match.missing.includes("kubernetes"));
+});
+
+test("a job description gives a pass, maybe or fail estimate", () => {
+  assert.equal(jobVerdict(90, 75), "pass");
+  assert.equal(jobVerdict(90, 45), "maybe");
+  assert.equal(jobVerdict(60, 80), "maybe");
+  assert.equal(jobVerdict(90, 20), "fail");
+  assert.equal(jobVerdict(40, 80), "fail");
 });

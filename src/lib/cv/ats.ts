@@ -49,7 +49,7 @@ export function checkAts(cv: CvData, options: { atsTemplate: boolean }): { score
 }
 
 const STOP = new Set(
-  "a an and or the to of in on for with at by from as is are be will you your our we they their this that these those it its have has had not can may must should would experience work working job role team skills ability strong good excellent knowledge years year plus including required requirements responsibilities candidate company position looking join about what who how all any more other using use well new и в на с по для от из к о у не что как мы вы наш ваш опыт работы работа знание умение навыки требования обязанности будет быть или а также лет год команде компании և ու կամ է են ենք եք որ այս այդ մեր ձեր համար հետ մեջ վրա փորձ աշխատանք իմացություն հմտություններ պահանջներ".split(" "),
+  "a an and or the to of in on for with at by from as is are be will you your our we they their this that these those it its have has had not can may must should would experience work working job role team skills ability strong good excellent knowledge years year plus including required requirements responsibilities candidate company position looking join about what who how all any more other using use well new и в на с по для от из к о у не что как мы вы наш ваш опыт работы работа знание умение навыки требования обязанности будет быть или а также лет год команде компании և ու կամ է են ենք եք որ այս այդ մեր ձեր համար հետ մեջ վրա փորձ աշխատանք իմացություն հմտություններ պահանջներ ll re ve etc someone ideal preferred nice need needs want like help make within across offer offers apply salary benefits environment opportunity minimum least day time hiring hire wanted seeking".split(" "),
 );
 
 const tokens = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}+#.]*[\p{L}\p{N}+#]|[\p{L}]/gu) ?? [];
@@ -64,4 +64,15 @@ export function matchJob(cv: CvData, advert: string, limit = 24): { found: strin
   const has = (k: string) => have.has(k) || (k.length >= 5 && [...have].some((w) => w.length >= 5 && w.slice(0, 5) === k.slice(0, 5)));
   const found = keywords.filter(has);
   return { found, missing: keywords.filter((k) => !has(k)), score: keywords.length ? Math.round((found.length / keywords.length) * 100) : 0 };
+}
+
+export type Verdict = "pass" | "maybe" | "fail";
+
+/** The marks a CV should reach for one advert. Real employers' filters differ, so this stays an estimate. */
+export const PASS_KEYWORDS = 60;
+export const PASS_READABILITY = 75;
+
+export function jobVerdict(readability: number, keywords: number): Verdict {
+  if (keywords >= PASS_KEYWORDS && readability >= PASS_READABILITY) return "pass";
+  return keywords < 35 || readability < 55 ? "fail" : "maybe";
 }

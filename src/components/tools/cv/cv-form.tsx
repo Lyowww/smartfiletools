@@ -1,30 +1,54 @@
 "use client";
 
-import { useId, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { useId, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { Icon } from "@/components/ui/icon";
 import { Button, Field, GlassCard, Input, Notice, Textarea } from "@/components/ui/primitives";
 import { useTx } from "@/i18n/editor-strings";
 import { fmt } from "@/i18n/dictionaries";
 import { useT } from "@/i18n/provider";
 import { cn } from "@/lib/core/cn";
 import { moveItems } from "@/lib/core/reorder";
-import { DEGREES, newId, splitDegree, type CvData, type CvLocale } from "@/lib/cv/model";
+import { DEGREES, listItems, newId, splitDegree, type CvData, type CvLocale } from "@/lib/cv/model";
 import { useAi } from "../ai/use-ai";
 import { IconBtn } from "../shared/job";
 import { useSortable } from "../shared/use-sortable";
 import { DatePicker } from "./date-picker";
 import { LanguageList, PointList, TagList } from "./list-fields";
+import { Section } from "./section";
 
-/** Entry cards that can be reordered by dragging their title bar or with the arrows, and removed. */
+/** Entry cards that open and close, can be reordered by dragging their title bar or with the arrows, and removed. */
 function Cards<T extends { id: string }>({ group, items, onChange, title, removeLabel, children }: { group: string; items: T[]; onChange: (next: T[]) => void; title: (item: T, i: number) => string; removeLabel: string; children: (item: T, patch: (p: Partial<T>) => void) => ReactNode }) {
   const tx = useTx();
   const { drag, item } = useSortable((from, to) => onChange(moveItems(items, [from], to)));
   const move = (i: number, to: number) => onChange(moveItems(items, [i], to));
+  // Until the user chooses, a single entry is open and a longer list is closed.
+  const [openId, setOpenId] = useState<string | null>();
+  const ids = items.map((x) => x.id);
+  const [known, setKnown] = useState(ids);
+  if (known.join() !== ids.join()) {
+    setKnown(ids);
+    // A newly added entry opens by itself.
+    const added = ids.filter((x) => !known.includes(x));
+    if (added.length === 1 && known.every((x) => ids.includes(x))) setOpenId(added[0]);
+  }
+  const pressed = useRef({ x: 0, y: 0 });
   return items.map((entry, i) => {
+    const open = openId === undefined ? items.length === 1 : openId === entry.id;
+    const toggle = () => setOpenId(open ? null : entry.id);
     const { onPointerDown, onDragStart, ...target } = item(i, group);
     return (
       <div key={entry.id} {...target} className={cn("space-y-3 rounded-3xl bg-[var(--line)] p-4 transition", drag?.from === i && "scale-[0.98] opacity-50", drag && drag.over === i && drag.from !== i && "outline outline-2 outline-dashed outline-[var(--accent)]")}>
         <div className="flex items-center gap-1">
-          <div onPointerDown={onPointerDown} onDragStart={onDragStart} title={tx("Drag to reorder")} className="flex min-w-0 flex-1 cursor-grab select-none items-center gap-2 py-1">
+          <div
+            onPointerDown={(e) => {
+              pressed.current = { x: e.clientX, y: e.clientY };
+              onPointerDown(e);
+            }}
+            onClick={(e) => Math.hypot(e.clientX - pressed.current.x, e.clientY - pressed.current.y) <= 6 && toggle()}
+            onDragStart={onDragStart}
+            title={tx("Drag to reorder")}
+            className="flex min-w-0 flex-1 cursor-grab select-none items-center gap-2 py-1"
+          >
             <span aria-hidden className="text-subtle">⠿</span>
             <span className="truncate text-sm font-medium">{title(entry, i)}</span>
           </div>
@@ -35,8 +59,13 @@ function Cards<T extends { id: string }>({ group, items, onChange, title, remove
             </>
           )}
           <IconBtn label={removeLabel} icon="trash" onClick={() => onChange(items.filter((x) => x.id !== entry.id))} />
+          <button type="button" aria-expanded={open} aria-label={`${tx(open ? "Close" : "Open")}: ${title(entry, i)}`} className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-accent-soft" onClick={toggle}>
+            <Icon name="chevron-down" className={cn("size-4 transition-transform", open && "rotate-180")} />
+          </button>
         </div>
-        {children(entry, (p) => onChange(items.map((x) => (x.id === entry.id ? { ...x, ...p } : x))))}
+        <div hidden={!open} className="space-y-3">
+          {children(entry, (p) => onChange(items.map((x) => (x.id === entry.id ? { ...x, ...p } : x))))}
+        </div>
       </div>
     );
   });
@@ -90,11 +119,15 @@ export function CvForm({ cv, set, setCv }: { cv: CvData; set: <K extends keyof C
   const language = cv.locale === "hy" ? "Armenian" : cv.locale === "ru" ? "Russian" : "English";
   const examples = [tx("e.g. Launched a new checkout that raised sales by 18%"), tx("e.g. Led a team of 4 and delivered the project 2 weeks early"), tx("e.g. Cut report time from 2 days to 2 hours")];
   const pointHint = tx("One achievement per box: what you did and what changed. Press Enter for the next one.");
+  const [section, setSection] = useState<string | null>("personal");
+  const category = (name: string) => ({ open: section === name, onToggle: () => setSection((s) => (s === name ? null : name)) });
+  const names = (list: string[]) => list.filter(Boolean).join(" · ") || tx("Nothing yet");
   const addSection = (title: string) => setCv((c) => ({ ...c, sections: [...c.sections, { id: newId("sec"), title, items: "" }] }));
 
   return (
     <>
-      <GlassCard className="grid gap-4 p-5 sm:grid-cols-2">
+      <Section title={tx("Personal details")} summary={names([cv.name, cv.title, cv.email])} {...category("personal")}>
+        <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t.cv.fullName} htmlFor={f("name")}>
           <Input id={f("name")} value={cv.name} onChange={(e) => set("name", e.target.value)} autoComplete="name" />
         </Field>
@@ -142,10 +175,11 @@ export function CvForm({ cv, set, setCv }: { cv: CvData; set: <K extends keyof C
           )}
           {ai.state.status === "error" && <Notice tone="error" className="mt-3">{ai.state.message}</Notice>}
         </div>
-      </GlassCard>
+        </div>
+      </Section>
 
-      <GlassCard className="space-y-4 p-5">
-        <h3 className="font-semibold">{t.cv.experience}</h3>
+      <Section title={t.cv.experience} summary={names(cv.experience.map((e) => e.role || e.company))} {...category("experience")}>
+        <div className="space-y-4">
         <Cards group="cv-exp" items={cv.experience} onChange={(v) => set("experience", v)} title={(e, i) => [e.role, e.company].filter(Boolean).join(" — ") || fmt(t.cv.role, { n: i + 1 })} removeLabel={t.cv.removeRole}>
           {(e, patch) => (
             <>
@@ -171,10 +205,11 @@ export function CvForm({ cv, set, setCv }: { cv: CvData; set: <K extends keyof C
         <Button variant="secondary" size="sm" icon="plus" onClick={() => setCv((c) => ({ ...c, experience: [...c.experience, { id: newId("exp"), role: "", company: "", location: "", start: "", end: "", bullets: "" }] }))}>
           {t.cv.addRole}
         </Button>
-      </GlassCard>
+        </div>
+      </Section>
 
-      <GlassCard className="space-y-4 p-5">
-        <h3 className="font-semibold">{t.cv.education}</h3>
+      <Section title={t.cv.education} summary={names(cv.education.map((e) => e.school || e.degree))} {...category("education")}>
+        <div className="space-y-4">
         <Cards group="cv-edu" items={cv.education} onChange={(v) => set("education", v)} title={(e, i) => [e.degree, e.school].filter(Boolean).join(" — ") || fmt(t.cv.entry, { n: i + 1 })} removeLabel={t.cv.removeEdu}>
           {(e, patch) => (
             <>
@@ -197,15 +232,18 @@ export function CvForm({ cv, set, setCv }: { cv: CvData; set: <K extends keyof C
         <Button variant="secondary" size="sm" icon="plus" onClick={() => setCv((c) => ({ ...c, education: [...c.education, { id: newId("edu"), degree: "", school: "", start: "", end: "", details: "" }] }))}>
           {t.cv.addEdu}
         </Button>
-      </GlassCard>
+        </div>
+      </Section>
 
-      <GlassCard className="space-y-6 p-5">
+      <Section title={`${t.cv.skills} · ${t.cv.languages}`} summary={names([...listItems(cv.skills), ...listItems(cv.languages)])} {...category("skills")}>
+        <div className="space-y-6">
         <TagList label={t.cv.skills} hint={tx("Type a skill and press Enter. Drag to reorder.")} value={cv.skills} onChange={(v) => set("skills", v)} placeholder={tx("e.g. Project management")} suggestions={[tx("Teamwork"), tx("Communication"), "Microsoft Excel", tx("Problem solving")]} />
         <LanguageList label={t.cv.languages} value={cv.languages} locale={cv.locale} onChange={(v) => set("languages", v)} />
-      </GlassCard>
+        </div>
+      </Section>
 
-      <GlassCard className="space-y-4 p-5">
-        <h3 className="font-semibold">{tx("More sections")}</h3>
+      <Section title={tx("More sections")} summary={names(cv.sections.map((s) => s.title))} {...category("more")}>
+        <div className="space-y-4">
         <Cards group="cv-sec" items={cv.sections} onChange={(v) => set("sections", v)} title={(s) => s.title || tx("New section")} removeLabel={tx("Remove section")}>
           {(s, patch) => (
             <>
@@ -222,7 +260,8 @@ export function CvForm({ cv, set, setCv }: { cv: CvData; set: <K extends keyof C
           ))}
           <Button size="sm" variant="ghost" icon="plus" onClick={() => addSection("")}>{tx("Your own")}</Button>
         </div>
-      </GlassCard>
+        </div>
+      </Section>
     </>
   );
 }

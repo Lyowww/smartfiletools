@@ -72,8 +72,8 @@ export function pageCuts(lines: { y: number; h: number }[], height: number, page
 export function layoutSheet(sheet: HTMLElement) {
   const words = wordsOf(sheet);
   const bottom = Math.max(0, ...words.map((w) => w.y + w.h));
-  // A sheet that is only a hair over one page (background padding) stays one page.
-  const height = bottom <= PAGE_H - 8 ? PAGE_H : sheet.scrollHeight;
+  // Pages end with the last text: the padding or coloured column below it must not add a blank page.
+  const height = bottom <= PAGE_H - 8 ? PAGE_H : Math.min(sheet.scrollHeight, bottom + 24);
   return { words, cuts: pageCuts(words, height) };
 }
 
