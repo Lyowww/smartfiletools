@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button, Input } from "@/components/ui/primitives";
+import { Select } from "@/components/ui/select";
 import { useTx } from "@/i18n/editor-strings";
 import { slugify, slugProblem } from "@/lib/sites/config";
 import { getSupabaseBrowser } from "@/lib/supabase/browser";
@@ -10,6 +11,7 @@ import { SiteCard } from "../../sites/site-card";
 import { sitesApi, type SiteRow, type SitesList } from "../../sites/sites-client";
 
 type Auth = "checking" | "off" | "out" | "in";
+type Avail = "checking" | "free" | "mine" | "taken" | "reserved" | "invalid";
 
 const MEMORY = "sft-site-for:";
 
@@ -28,6 +30,7 @@ export function PublishDialog({ name, getHtml, onClose }: { name: string; getHtm
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
+  const [avail, setAvail] = useState<Avail>("checking");
 
   useEffect(() => {
     let off = false;
@@ -62,7 +65,35 @@ export function PublishDialog({ name, getHtml, onClose }: { name: string; getHtm
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [name, tick]);
 
+  // Ask the server whether the address is free, a moment after the person stops typing.
+  useEffect(() => {
+    if (auth !== "in") return;
+    let off = false;
+    const own = data?.sites.find((x) => x.id === target);
+    const timer = setTimeout(async () => {
+      if (slugProblem(slug) === null && own?.slug === slug) return !off && setAvail("mine");
+      try {
+        const res = await fetch(`/api/sites/check?slug=${encodeURIComponent(slug)}`, { cache: "no-store" });
+        const j = (await res.json()) as { status?: Avail };
+        if (!off) setAvail(res.ok && j.status ? j.status : "invalid");
+      } catch {
+        if (!off) setAvail("checking");
+      }
+    }, 350);
+    return () => {
+      off = true;
+      clearTimeout(timer);
+    };
+  }, [slug, auth, target, data]);
+
+  const changeSlug = (value: string) => {
+    setSlug(value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
+    setDone(null);
+    setAvail("checking");
+  };
+
   const problem = slugProblem(slug);
+  const canPublish = !problem && (avail === "free" || avail === "mine");
   const root = data?.rootDomain || "localhost";
   const current = data?.sites.find((s) => s.id === target);
 
@@ -113,37 +144,52 @@ export function PublishDialog({ name, getHtml, onClose }: { name: string; getHtm
         {auth === "in" && data && (
           <>
             {data.sites.length > 0 && (
-              <label className="block space-y-1 text-xs">
+              <div className="space-y-1 text-xs">
                 <span className="font-medium">{tx("Where to publish")}</span>
-                <select
-                  className="h-10 w-full rounded-xl border border-[var(--line)] bg-transparent px-3 text-sm"
+                <Select
+                  label={tx("Where to publish")}
                   value={target}
                   onChange={(e) => {
                     setTarget(e.target.value);
                     setDone(null);
-                    const s = data.sites.find((x) => x.id === e.target.value);
-                    setSlug(s ? s.slug : slugify(name));
+                    setAvail("checking");
+                    const x = data.sites.find((y) => y.id === e.target.value);
+                    setSlug(x ? x.slug : slugify(name));
                   }}
                 >
                   <option value="new">{tx("A new website")}</option>
-                  {data.sites.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {tx("Update")} {s.title || s.name} ({s.slug})
+                  {data.sites.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {`${x.title || x.name} · ${x.slug}.${root}`}
                     </option>
                   ))}
-                </select>
-              </label>
+                </Select>
+              </div>
             )}
-            <label className="block space-y-1 text-xs">
-              <span className="font-medium">{tx("Website address")}</span>
-              <span className="flex items-center gap-2">
-                <Input value={slug} onChange={(e) => { setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "")); setDone(null); }} aria-invalid={Boolean(problem)} autoCapitalize="none" spellCheck={false} />
+            <div className="space-y-1 text-xs">
+              <label htmlFor="site-slug" className="font-medium">{tx("Website address")}</label>
+              <div className="flex items-center gap-2">
+                <Input id="site-slug" value={slug} onChange={(e) => changeSlug(e.target.value)} aria-invalid={!canPublish && avail !== "checking"} aria-describedby="site-slug-status" autoCapitalize="none" spellCheck={false} />
                 <span className="shrink-0 text-muted">.{root}</span>
-              </span>
-              {problem && slug.length > 0 && <span className="text-red-400">{tx("Use 3 to 40 letters, numbers or hyphens. Some words are reserved.")}</span>}
-            </label>
+              </div>
+              <p id="site-slug-status" role="status" className={problem || avail === "taken" || avail === "reserved" || avail === "invalid" ? "text-red-400" : avail === "free" || avail === "mine" ? "text-emerald-400" : "text-muted"}>
+                {problem === "reserved" || avail === "reserved"
+                  ? tx("That address is reserved. Pick another.")
+                  : problem
+                    ? tx("Use 3 to 40 letters, numbers or hyphens.")
+                    : avail === "checking"
+                      ? tx("Checking…")
+                      : avail === "taken"
+                        ? tx("{slug}.{root} is already taken. Try another name.", { slug, root })
+                        : avail === "mine"
+                          ? tx("This is your website's current address.")
+                          : avail === "free"
+                            ? tx("{slug}.{root} is available.", { slug, root })
+                            : tx("That address can't be used.")}
+              </p>
+            </div>
             {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
-            <Button className="w-full" loading={busy} disabled={Boolean(problem)} onClick={() => void publish()}>
+            <Button className="w-full" loading={busy} disabled={!canPublish} onClick={() => void publish()}>
               {tx(target === "new" ? "Publish" : "Publish update")}
             </Button>
             {published && (

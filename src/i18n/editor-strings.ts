@@ -809,6 +809,13 @@ export const EDITOR_STRINGS: Record<string, [string, string]> = {
   "No password needed. We email you a 6-digit code each time.": ["Пароль не нужен. Каждый раз мы отправляем на почту 6-значный код.", "Գաղտնաբառ պետք չէ։ Ամեն անգամ փոստով ուղարկում ենք 6 նիշանոց կոդ։"],
   "No account with this email yet": ["С этим email аккаунта ещё нет", "Այս էլ. հասցեով հաշիվ դեռ չկա"],
   "Create an account instead": ["Создать аккаунт", "Ստեղծել հաշիվ"],
+  "That address is reserved. Pick another.": ["Этот адрес зарезервирован. Выберите другой.", "Այս հասցեն պահպանված է։ Ընտրեք մեկ այլ։"],
+  "Use 3 to 40 letters, numbers or hyphens.": ["От 3 до 40 букв, цифр или дефисов.", "3-ից 40 տառ, թիվ կամ գծիկ։"],
+  "Checking…": ["Проверяем…", "Ստուգվում է…"],
+  "{slug}.{root} is already taken. Try another name.": ["{slug}.{root} уже занят. Попробуйте другое имя.", "{slug}.{root}-ը արդեն զբաղված է։ Փորձեք այլ անուն։"],
+  "This is your website's current address.": ["Это текущий адрес вашего сайта.", "Սա ձեր կայքի ընթացիկ հասցեն է։"],
+  "{slug}.{root} is available.": ["{slug}.{root} свободен.", "{slug}.{root}-ը ազատ է։"],
+  "That address can't be used.": ["Этот адрес использовать нельзя.", "Այս հասցեն հնարավոր չէ օգտագործել։"],
 };
 
 export type Tx = (text: string, vars?: Record<string, string | number>) => string;
