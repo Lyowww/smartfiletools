@@ -1,5 +1,6 @@
 "use client";
 
+import { ShareButton } from "./share-button";
 import { moveItems } from "@/lib/core/reorder";
 import { useSortable } from "./use-sortable";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -134,11 +135,14 @@ export function Results({
             </p>
             {message && <p className="mt-1 text-sm text-muted">{message}</p>}
           </div>
-          {onReset && (
-            <Button variant="ghost" size="sm" onClick={onReset}>
-              {t.ui.startOver}
-            </Button>
-          )}
+          <div className="flex shrink-0 gap-1">
+            <ShareButton />
+            {onReset && (
+              <Button variant="ghost" size="sm" onClick={onReset}>
+                {t.ui.startOver}
+              </Button>
+            )}
+          </div>
         </div>
         <ul className="divide-y divide-[var(--line)]">
           {outputs.map((orig, idx) => {

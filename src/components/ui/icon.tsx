@@ -4,7 +4,7 @@ import type { IconName } from "@/lib/seo/tools";
 type UiIcon =
   | IconName
   | "upload" | "download" | "x" | "check" | "chevron-left" | "chevron-right" | "chevron-down" | "arrow-left" | "arrow-right" | "arrow-up" | "arrow-down" | "grip" | "menu" | "sun" | "moon"
-  | "copy" | "alert" | "lock" | "shield" | "home" | "grid" | "user" | "plus" | "trash" | "camera" | "spinner" | "external" | "eye" | "edit" | "calendar";
+  | "copy" | "alert" | "lock" | "shield" | "home" | "grid" | "user" | "plus" | "trash" | "camera" | "spinner" | "external" | "eye" | "edit" | "calendar" | "share";
 
 const PAGE = "M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z";
 const FOLD = "M14 3v4a1 1 0 0 0 1 1h4";
@@ -51,6 +51,7 @@ const PATHS: Record<UiIcon, string> = {
   menu: "M4 7h16M4 12h16M4 17h16",
   sun: "M7.5 12a4.5 4.5 0 1 0 9.0 0a4.5 4.5 0 1 0 -9.0 0zM12 2v2.500M12 19.500V22M4.600 4.600l1.700 1.700M17.700 17.700l1.700 1.700M2 12h2.500M19.500 12H22M4.600 19.400l1.700-1.700M17.700 6.300l1.700-1.700",
   moon: "M20.500 14.500A8.500 8.500 0 0 1 9.500 3.500a8.500 8.500 0 1 0 11 11z",
+  share: "M15 6.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0zM4 12a2.500 2.500 0 1 0 5 0a2.500 2.500 0 1 0 -5 0zM15 17.500a2.500 2.500 0 1 0 5 0a2.500 2.500 0 1 0 -5 0zM8.600 10.800l6.400-3.100M8.600 13.200l6.400 3.100",
   copy: "M10 9h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1zM5 15H4V4a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1",
   alert: "M12 3.500 21.500 20h-19zM12 10v4M12 17h.01",
   lock: "M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4M12 15v2",

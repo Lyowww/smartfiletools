@@ -9,7 +9,10 @@ import { localizeTool } from "@/i18n/tool-copy";
 import { LocalLink } from "@/i18n/provider";
 import { breadcrumbLd, faqLd, howToLd, pageMetadata, webAppLd } from "@/lib/seo/meta";
 import { FLAGS } from "@/config/flags";
+import { absoluteUrl } from "@/config/site";
+import { EMBED_TOOLS } from "@/lib/embed/tools";
 import { ALL_TOOLS, type ToolEntry } from "@/lib/seo/tools";
+import { EmbedSnippet } from "./embed-snippet";
 
 /**
  * Shared layout for every tool page: heading, the working tool, then original explanatory content
@@ -23,6 +26,7 @@ export function ToolPage({ tool: base, locale, children, privacy = "local" }: { 
     ...(tool.category === "pdf" ? [{ name: "PDF", path: `/${locale}/pdf` }] : []),
     { name: tool.name, path: `/${locale}${tool.href}` },
   ];
+  const embed = EMBED_TOOLS.find((e) => e.tool.id === base.id);
   const ld = [
     webAppLd({ name: tool.name, description: tool.metaDescription, path: tool.href, locale }),
     breadcrumbLd(crumbs),
@@ -110,6 +114,8 @@ export function ToolPage({ tool: base, locale, children, privacy = "local" }: { 
           </div>
         </Reveal>
       )}
+
+      {embed && <EmbedSnippet code={`<iframe src="${absoluteUrl(`/embed/${locale}/${embed.slug}`)}" width="100%" height="640" style="border:0" loading="lazy" title="${tool.name}"></iframe>`} />}
 
       <RelatedTools current={base} locale={locale} title={t.toolPage.related} />
 
