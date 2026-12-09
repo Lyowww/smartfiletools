@@ -1,0 +1,26 @@
+{
+  "name": "smartfiletools-extension",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SmartFileTools browser extension (Chrome, Manifest V3).",
+  "type": "module",
+  "scripts": {
+    "prepare:ocr": "node scripts/copy-ocr-assets.mjs",
+    "icons": "node scripts/make-icons.mjs",
+    "dev": "npm run prepare:ocr && wxt",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run prepare:ocr && wxt build",
+    "zip": "npm run prepare:ocr && wxt zip && node scripts/finish-zip.mjs"
+  },
+  "dependencies": {
+    "tesseract.js": "6.0.1"
+  },
+  "devDependencies": {
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/hye": "1.0.0",
+    "@tesseract.js-data/rus": "1.0.0",
+    "sharp": "^0.34.0",
+    "typescript": "^5.9.0",
+    "wxt": "^0.20.0"
+  }
+}

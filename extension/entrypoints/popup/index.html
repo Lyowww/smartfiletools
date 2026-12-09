@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SmartFileTools</title>
+    <link rel="stylesheet" href="../shared.css" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main id="app">
+      <header class="top">
+        <img src="/icon/32.png" alt="" width="24" height="24" />
+        <strong>SmartFileTools</strong>
+        <select id="lang" class="field lang" aria-label="Language"></select>
+      </header>
+      <label class="sr-only" for="q" id="qLabel"></label>
+      <input id="q" class="field" type="search" autocomplete="off" />
+      <h2 id="quickH"></h2>
+      <div class="quick">
+        <button id="shot" class="btn" type="button"></button>
+        <button id="pdf" class="btn" type="button"></button>
+      </div>
+      <h2 id="popH"></h2>
+      <ul id="grid" class="grid"></ul>
+      <p id="empty" class="muted" hidden></p>
+      <a id="site" class="btn primary" target="_blank" rel="noopener"></a>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

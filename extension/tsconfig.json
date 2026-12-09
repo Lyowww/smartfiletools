@@ -1,0 +1,5 @@
+{
+  "extends": "./.wxt/tsconfig.json",
+  "compilerOptions": { "strict": true, "noUncheckedIndexedAccess": true, "skipLibCheck": true, "lib": ["ES2022", "DOM", "DOM.Iterable", "WebWorker"] },
+  "include": ["entrypoints", "lib", ".wxt/wxt.d.ts", "wxt.config.ts"]
+}

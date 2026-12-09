@@ -1,0 +1,5 @@
+{
+  "extName": { "message": "SmartFileTools: OCR, PDF & AI tools" },
+  "extDescription": { "message": "Extract text from any image (Armenian, English, Russian), translate or improve text with AI, save pages as PDF and open free PDF tools." },
+  "cmdScreenshotOcr": { "message": "Screenshot an area and read its text" }
+}
