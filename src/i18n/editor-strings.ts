@@ -74,6 +74,8 @@ export const EDITOR_STRINGS: Record<string, [string, string]> = {
   "Clear": ["Очистить", "Մաքրել"],
   "Couldn't create the file. Please try again.": ["Не удалось создать файл. Попробуйте ещё раз.", "Չհաջողվեց ստեղծել ֆայլը։ Փորձեք կրկին։"],
   "File type": ["Тип файла", "Ֆայլի տեսակ"],
+  "Show “Made with SmartFileTools” at the bottom": ["Показывать «Создано в SmartFileTools» внизу", "Ցույց տալ «Ստեղծված է SmartFileTools-ով» ներքևում"],
+  "Install the app": ["Установить приложение", "Տեղադրել հավելվածը"],
   "New CV": ["Новое резюме", "Նոր CV"],
   "Start a new CV?": ["Начать новое резюме?", "Սկսե՞լ նոր CV"],
   "Everything in this one will be cleared. Use Backup first if you want to keep it.": ["Всё в текущем резюме будет удалено. Если хотите его сохранить, сначала сделайте резервную копию.", "Այս CV-ի ամբողջ բովանդակությունը կջնջվի։ Եթե ուզում եք պահել, նախ պահուստավորեք։"],

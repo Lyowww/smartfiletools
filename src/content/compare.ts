@@ -115,7 +115,7 @@ const en: Strings = {
   ctaAll: "All tools",
   vs: {
     title: "SmartFileTools vs {c}",
-    meta: "SmartFileTools vs {c}: free PDF tools compared",
+    meta: "SmartFileTools vs {c}: PDF tools compared",
     metaDesc: "SmartFileTools and {c} compared fairly: price, privacy, limits, Armenian OCR and where each one fits. Free, no sign-up, in your browser.",
     answer: "SmartFileTools and {c} are both online tools for working with PDF files; SmartFileTools is free, needs no sign-up, processes most files in your browser and also reads Armenian text.",
     lead: "This page lists what we can verify about SmartFileTools. For {c}'s current plans, limits and features, check {site}.",
@@ -129,8 +129,8 @@ const en: Strings = {
   },
   alt: {
     title: "Free {c} alternative",
-    meta: "Free {c} alternative: SmartFileTools, no sign-up",
-    metaDesc: "Looking for a free {c} alternative? SmartFileTools merges, splits, converts and reads PDF files in your browser, with no sign-up, no watermark and Armenian OCR.",
+    meta: "Free {c} alternative: SmartFileTools",
+    metaDesc: "Looking for a free {c} alternative? SmartFileTools merges, splits, converts and reads PDFs in your browser. No sign-up, no watermark, Armenian OCR.",
     answer: "SmartFileTools is a free alternative to {c} for common PDF tasks: merge, split, rotate, reorder, extract pages, watermark, images to PDF, PDF to text and file conversion, all in your browser without sign-up.",
     lead: "It is built for everyday jobs and for Armenian, English and Russian speakers.",
     doH: "What you can do",
@@ -227,8 +227,8 @@ const hy: Strings = {
   ctaAll: "Բոլոր գործիքները",
   vs: {
     title: "SmartFileTools և {c}",
-    meta: "SmartFileTools և {c}՝ անվճար PDF գործիքների համեմատություն",
-    metaDesc: "SmartFileTools-ի և {c}-ի արդար համեմատություն՝ գին, գաղտնիություն, սահմանաչափեր, հայերեն OCR և որտեղ որն է հարմար։ Անվճար, առանց գրանցման, բրաուզերում։",
+    meta: "SmartFileTools և {c}՝ համեմատություն",
+    metaDesc: "SmartFileTools-ի և {c}-ի արդար համեմատություն՝ գին, գաղտնիություն, սահմանաչափեր, հայերեն OCR։ Անվճար, առանց գրանցման, բրաուզերում։",
     answer: "SmartFileTools-ը և {c}-ը երկուսն էլ առցանց գործիքներ են PDF ֆայլերի հետ աշխատելու համար. SmartFileTools-ն անվճար է, գրանցում չի պահանջում, ֆայլերի մեծ մասը մշակում է բրաուզերում և կարդում է նաև հայերեն տեքստ։",
     lead: "Այս էջում նշված է այն, ինչ կարող ենք հաստատել SmartFileTools-ի մասին։ {c}-ի ընթացիկ փաթեթների, սահմանաչափերի և հնարավորությունների համար տես {site}։",
     tableH: "Մի հայացքով",
@@ -241,8 +241,8 @@ const hy: Strings = {
   },
   alt: {
     title: "{c}-ի անվճար այլընտրանք",
-    meta: "{c}-ի անվճար այլընտրանք՝ SmartFileTools, առանց գրանցման",
-    metaDesc: "Փնտրո՞ւմ եք {c}-ի անվճար այլընտրանք։ SmartFileTools-ը միավորում, բաժանում, փոխարկում և կարդում է PDF-ները բրաուզերում՝ առանց գրանցման և ջրանշանի, հայերեն OCR-ով։",
+    meta: "{c}-ի անվճար այլընտրանք՝ SmartFileTools",
+    metaDesc: "Փնտրո՞ւմ եք {c}-ի անվճար այլընտրանք։ SmartFileTools-ը միավորում, բաժանում, փոխարկում և կարդում է PDF-ները բրաուզերում՝ առանց գրանցման, հայերեն OCR-ով։",
     answer: "SmartFileTools-ը {c}-ի անվճար այլընտրանք է PDF-ի սովորական խնդիրների համար՝ միավորում, բաժանում, պտտում, վերադասավորում, էջերի առանձնացում, ջրանշան, նկարներից PDF, PDF-ից տեքստ և ֆայլերի փոխարկում՝ բրաուզերում, առանց գրանցման։",
     lead: "Այն ստեղծված է առօրյա խնդիրների և հայերեն, անգլերեն ու ռուսերեն խոսողների համար։",
     doH: "Ինչ կարող եք անել",
@@ -260,7 +260,7 @@ const hy: Strings = {
   },
   hub: {
     title: "SmartFileTools-ի համեմատությունները",
-    meta: "SmartFileTools-ի համեմատությունը այլ առցանց PDF գործիքների հետ",
+    meta: "SmartFileTools-ի համեմատությունները այլ գործիքների հետ",
     metaDesc: "SmartFileTools-ի արդար համեմատությունները այլ առցանց PDF գործիքների հետ, անվճար այլընտրանքներ և հայերեն OCR տարբերակների ուղեցույց։",
     answer: "Այս էջերը համեմատում են SmartFileTools-ը՝ PDF, OCR և ֆայլերի անվճար բրաուզերային գործիքների փաթեթը, այլ առցանց PDF ծառայությունների հետ և բացատրում, թե երբ որ ընտրությունն է իմաստալից։",
     lead: "Մենք նշում ենք միայն SmartFileTools-ի այն փաստերը, որոնք կարող ենք հաստատել, իսկ մյուսների մասին հղում ենք տալիս նրանց սեփական կայքերին։",
@@ -274,7 +274,7 @@ const hy: Strings = {
   },
   ocr: {
     title: "Հայերեն OCR-ի համեմատություն",
-    meta: "Հայերեն OCR-ի համեմատություն՝ ինչպես կարդալ հայերեն տեքստ նկարներից",
+    meta: "Հայերեն OCR-ի համեմատություն և խորհուրդներ",
     metaDesc: "Հայերեն OCR-ի տարբերակներ՝ սարքում աշխատող բրաուզերային OCR, բաց Tesseract շարժիչ և այլ ծառայություններ, լավ արդյունքի խորհուրդներով։",
     answer: "Հայերեն OCR-ը նկարները և հայերեն տեքստի սկանները վերածում է խմբագրելի տեքստի. SmartFileTools-ն առաջարկում է անվճար հայերեն OCR բետա տարբերակով, որն աշխատում է ձեր սարքում և օգտագործում է բաց կոդով Tesseract շարժիչը։",
     lead: "Որակը կախված է սկանից։ Ստորև՝ ինչ կարող ենք ասել մեր գործիքի մասին և ինչպես ստուգել մյուսները։",
@@ -339,8 +339,8 @@ const ru: Strings = {
   ctaAll: "Все инструменты",
   vs: {
     title: "SmartFileTools и {c}",
-    meta: "SmartFileTools и {c}: сравнение бесплатных PDF-инструментов",
-    metaDesc: "Честное сравнение SmartFileTools и {c}: цена, приватность, ограничения, армянский OCR и кому что подходит. Бесплатно, без регистрации, в браузере.",
+    meta: "SmartFileTools и {c}: сравнение",
+    metaDesc: "Честное сравнение SmartFileTools и {c}: цена, приватность, лимиты, армянский OCR. Бесплатно, без регистрации, в браузере.",
     answer: "SmartFileTools и {c} — онлайн-инструменты для работы с PDF; SmartFileTools бесплатен, не требует регистрации, обрабатывает большинство файлов в браузере и умеет читать армянский текст.",
     lead: "На этой странице только то, что мы можем подтвердить о SmartFileTools. Актуальные тарифы, лимиты и функции {c} смотрите на {site}.",
     tableH: "Коротко",
@@ -353,8 +353,8 @@ const ru: Strings = {
   },
   alt: {
     title: "Бесплатная альтернатива {c}",
-    meta: "Бесплатная альтернатива {c}: SmartFileTools без регистрации",
-    metaDesc: "Ищете бесплатную альтернативу {c}? SmartFileTools объединяет, делит, конвертирует и читает PDF в браузере: без регистрации, без водяных знаков, с армянским OCR.",
+    meta: "Бесплатная альтернатива {c}: SmartFileTools",
+    metaDesc: "Ищете бесплатную альтернативу {c}? SmartFileTools объединяет, делит, конвертирует и читает PDF в браузере без регистрации, с армянским OCR.",
     answer: "SmartFileTools — бесплатная альтернатива {c} для обычных задач с PDF: объединение, разделение, поворот, перестановка и извлечение страниц, водяной знак, изображения в PDF, PDF в текст и конвертация файлов прямо в браузере и без регистрации.",
     lead: "Он создан для повседневных задач и для тех, кто говорит по-армянски, по-русски и по-английски.",
     doH: "Что можно делать",
@@ -372,7 +372,7 @@ const ru: Strings = {
   },
   hub: {
     title: "Сравнения SmartFileTools",
-    meta: "Сравнение SmartFileTools с другими онлайн-инструментами для PDF",
+    meta: "Сравнение SmartFileTools с другими PDF-инструментами",
     metaDesc: "Честные сравнения SmartFileTools с другими онлайн-инструментами для PDF, бесплатные альтернативы и обзор вариантов армянского OCR.",
     answer: "Эти страницы сравнивают SmartFileTools — бесплатный набор браузерных инструментов для PDF, OCR и файлов — с другими онлайн-сервисами для PDF и объясняют, когда какой выбор уместен.",
     lead: "Мы называем только те факты о SmartFileTools, которые можем подтвердить, а о других сервисах отправляем вас на их собственные сайты.",

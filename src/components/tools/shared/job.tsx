@@ -1,5 +1,7 @@
 "use client";
 
+import { trackEvent } from "@/components/layout/analytics";
+import { ShareButton } from "./share-button";
 import { moveItems } from "@/lib/core/reorder";
 import { useSortable } from "./use-sortable";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -119,6 +121,10 @@ export function Results({
   const files = outputs.map((o) => edited[o.name] ?? o);
   useEffect(() => {
     ref.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    trackEvent("tool_used", { page: location.pathname });
+    trackEvent("file_processed", { page: location.pathname, files: outputs.length });
+    // Once per finished job: the results screen mounts when the job completes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
     <div ref={ref} className="scroll-mt-24">
@@ -134,11 +140,14 @@ export function Results({
             </p>
             {message && <p className="mt-1 text-sm text-muted">{message}</p>}
           </div>
-          {onReset && (
-            <Button variant="ghost" size="sm" onClick={onReset}>
-              {t.ui.startOver}
-            </Button>
-          )}
+          <div className="flex shrink-0 gap-1">
+            <ShareButton />
+            {onReset && (
+              <Button variant="ghost" size="sm" onClick={onReset}>
+                {t.ui.startOver}
+              </Button>
+            )}
+          </div>
         </div>
         <ul className="divide-y divide-[var(--line)]">
           {outputs.map((orig, idx) => {

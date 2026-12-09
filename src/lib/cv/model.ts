@@ -55,6 +55,8 @@ export interface CvData {
   font: CvFont;
   /** Optional profile photo as a small JPEG data URL (stays on this device). */
   photo: string;
+  /** Small "Made with SmartFileTools" line at the bottom of the CV. On by default; the owner can turn it off. */
+  credit: boolean;
 }
 
 export const CV_LABELS: Record<CvLocale, Record<"summary" | "experience" | "education" | "skills" | "languages" | "present", string>> = {
@@ -86,6 +88,7 @@ export function emptyCv(locale: CvLocale = "en"): CvData {
     accent: CV_ACCENTS[0],
     font: "sans",
     photo: "",
+    credit: true,
   };
 }
 
@@ -198,6 +201,7 @@ export function parseCvJson(raw: string): CvData | null {
       template: CV_TEMPLATE_IDS.includes(v.template as CvTemplate) ? (v.template as CvTemplate) : "classic",
       accent: typeof v.accent === "string" && /^#[0-9a-fA-F]{6}$/.test(v.accent) ? v.accent : CV_ACCENTS[0],
       font: v.font === "serif" || v.font === "mono" ? v.font : "sans",
+      credit: v.credit !== false,
       photo: typeof v.photo === "string" && v.photo.startsWith("data:image/jpeg;base64,") && v.photo.length < 200_000 ? v.photo : "",
       name: str(v.name, 200),
       title: str(v.title, 200),
@@ -242,6 +246,7 @@ export function sampleCv(locale: CvLocale, template: CvTemplate, accent: string,
   }[locale];
   return {
     ...base,
+    credit: false,
     template,
     accent,
     font,

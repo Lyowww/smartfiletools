@@ -18,7 +18,7 @@ export interface AboutCopy {
 export const ABOUT: Record<Locale, AboutCopy> = {
   en: {
     metaTitle: "About SmartFileTools: who built it and why",
-    metaDescription: "SmartFileTools is a free set of PDF, OCR, CV and AI tools built by Lyova Hovhannisyan in Yerevan, Armenia. What is free, how files are handled, how to contact us.",
+    metaDescription: "SmartFileTools is a free set of PDF, OCR, CV and AI tools built by Lyova Hovhannisyan in Yerevan, Armenia. What is free and how files are handled.",
     title: "About SmartFileTools",
     answer: "SmartFileTools is a free website of PDF, file conversion, OCR (including Armenian), CV and AI tools, built and maintained by Lyova Hovhannisyan in Yerevan, Armenia.",
     sections: [
@@ -48,7 +48,7 @@ export const ABOUT: Record<Locale, AboutCopy> = {
   },
   hy: {
     metaTitle: "SmartFileTools-ի մասին՝ ով է ստեղծել և ինչու",
-    metaDescription: "SmartFileTools-ը PDF, OCR, CV և AI անվճար գործիքների փաթեթ է, որը Երևանում ստեղծել է Լյովա Հովհաննիսյանը։ Ինչն է անվճար, ինչպես են մշակվում ֆայլերը, ինչպես կապվել։",
+    metaDescription: "SmartFileTools-ը PDF, OCR, CV և AI անվճար գործիքների փաթեթ է, որը Երևանում ստեղծել է Լյովա Հովհաննիսյանը։ Ինչն է անվճար և ինչպես են մշակվում ֆայլերը։",
     title: "SmartFileTools-ի մասին",
     answer: "SmartFileTools-ը PDF, ֆայլերի փոխարկման, OCR (այդ թվում՝ հայերեն), CV և AI անվճար գործիքների կայք է, որը Երևանում ստեղծել և պահպանում է Լյովա Հովհաննիսյանը։",
     sections: [
@@ -78,7 +78,7 @@ export const ABOUT: Record<Locale, AboutCopy> = {
   },
   ru: {
     metaTitle: "О SmartFileTools: кто создал и зачем",
-    metaDescription: "SmartFileTools — бесплатный набор инструментов для PDF, OCR, резюме и ИИ, созданный Лёвой Оганесяном в Ереване. Что бесплатно, как обрабатываются файлы, как связаться.",
+    metaDescription: "SmartFileTools: бесплатный набор инструментов для PDF, OCR, резюме и ИИ, созданный Лёвой Оганесяном в Ереване. Что бесплатно и как обрабатываются файлы.",
     title: "О проекте SmartFileTools",
     answer: "SmartFileTools — бесплатный сайт с инструментами для PDF, конвертации файлов, OCR (включая армянский), резюме и ИИ, который создаёт и поддерживает Лёва Оганесян в Ереване, Армения.",
     sections: [

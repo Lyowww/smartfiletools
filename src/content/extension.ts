@@ -22,8 +22,8 @@ export interface ExtensionCopy {
 
 export const EXTENSION: Record<Locale, ExtensionCopy> = {
   en: {
-    metaTitle: "SmartFileTools Chrome extension: free OCR, PDF and AI tools",
-    metaDescription: "Free Chrome extension: right-click any image to extract text (Armenian, English, Russian), screenshot an area to read it, translate or improve text with AI, save pages as PDF.",
+    metaTitle: "SmartFileTools Chrome extension: free OCR and PDF tools",
+    metaDescription: "Free Chrome extension: right-click an image to get its text (Armenian, English, Russian), screenshot to text, AI text help, save pages as PDF.",
     title: "SmartFileTools for Chrome",
     answer: "The SmartFileTools Chrome extension is a free browser add-on that extracts text from any image on the page (including Armenian), translates or improves selected text with AI, saves the page as PDF and opens free PDF tools.",
     lead: "It brings the best of smartfiletools.app into the browser with the smallest set of permissions it needs.",
@@ -69,8 +69,8 @@ export const EXTENSION: Record<Locale, ExtensionCopy> = {
     ctaButton: "Open the tools",
   },
   hy: {
-    metaTitle: "SmartFileTools Chrome ընդլայնում՝ անվճար OCR, PDF և AI գործիքներ",
-    metaDescription: "Անվճար Chrome ընդլայնում՝ աջ սեղմեք նկարի վրա և ստացեք տեքստը (հայերեն, անգլերեն, ռուսերեն), էկրանի հատվածի ճանաչում, տեքստի թարգմանություն և լավացում AI-ով, էջը՝ PDF։",
+    metaTitle: "SmartFileTools Chrome ընդլայնում՝ OCR և PDF գործիքներ",
+    metaDescription: "Անվճար Chrome ընդլայնում՝ աջ սեղմեք նկարի վրա և ստացեք տեքստը (հայերեն, անգլերեն, ռուսերեն), սքրինշոթից տեքստ, AI օգնություն, էջը՝ PDF։",
     title: "SmartFileTools Chrome-ի համար",
     answer: "SmartFileTools Chrome ընդլայնումը անվճար հավելում է, որը էջի ցանկացած նկարից հանում է տեքստը (այդ թվում՝ հայերեն), ընտրված տեքստը թարգմանում կամ լավացնում է AI-ով, էջը պահում է որպես PDF և բացում է անվճար PDF գործիքները։",
     lead: "Այն smartfiletools.app-ի լավագույն հնարավորությունները բերում է դիտարկիչ՝ ամենաքիչ թույլտվություններով։",
@@ -114,8 +114,8 @@ export const EXTENSION: Record<Locale, ExtensionCopy> = {
     ctaButton: "Բացել գործիքները",
   },
   ru: {
-    metaTitle: "Расширение SmartFileTools для Chrome: бесплатные OCR, PDF и ИИ",
-    metaDescription: "Бесплатное расширение для Chrome: правый клик по картинке извлекает текст (армянский, английский, русский), скриншот области, перевод и улучшение текста с ИИ, страница в PDF.",
+    metaTitle: "SmartFileTools для Chrome: бесплатные OCR, PDF и ИИ",
+    metaDescription: "Бесплатное расширение Chrome: текст с картинок (армянский, английский, русский), скриншот в текст, ИИ для текста, страница в PDF.",
     title: "SmartFileTools для Chrome",
     answer: "Расширение SmartFileTools для Chrome — бесплатное дополнение, которое извлекает текст из любого изображения на странице (включая армянский), переводит и улучшает выделенный текст с ИИ, сохраняет страницу в PDF и открывает бесплатные PDF-инструменты.",
     lead: "Оно приносит лучшее из smartfiletools.app в браузер с минимально необходимыми разрешениями.",

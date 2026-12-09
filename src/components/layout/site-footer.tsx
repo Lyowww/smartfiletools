@@ -1,4 +1,5 @@
 import { Logo } from "@/components/ui/logo";
+import { InstallButton } from "./install-button";
 import { LocalLink } from "@/i18n/provider";
 import { LOCALE_META, LOCALES, localePath, type Locale } from "@/i18n/config";
 import { getDict } from "@/i18n/dictionaries";
@@ -21,6 +22,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
             <p className="free-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold">
               <Icon name="sparkles" className="size-3.5" /> {t.free.badge}
             </p>
+            <InstallButton />
             <ul className="flex flex-wrap gap-2 pt-1" aria-label={t.nav.language}>
               {LOCALES.map((l) => (
                 <li key={l}>

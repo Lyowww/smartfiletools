@@ -3,12 +3,14 @@ import { KeyForm } from "@/components/developers/key-form";
 import { Badge, GlassCard } from "@/components/ui/primitives";
 import { absoluteUrl } from "@/config/site";
 import { DEV_SECTIONS, devStrings } from "@/i18n/developers";
-import { fmt } from "@/i18n/dictionaries";
+import { fmt, getDict } from "@/i18n/dictionaries";
 import { LocalLink } from "@/i18n/provider";
 import { API_ERRORS, type ApiErrorCode } from "@/lib/api/errors";
 import { API_LIMITS } from "@/lib/api/limits";
 import { OPERATIONS } from "@/lib/api/operations";
-import { pageMetadata } from "@/lib/seo/meta";
+import { DocsViewed } from "@/components/developers/docs-viewed";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumbLd, pageMetadata } from "@/lib/seo/meta";
 import { type LocaleParams, resolveLocale } from "@/lib/seo/tool-route";
 import { Icon } from "@/components/ui/icon";
 
@@ -21,12 +23,16 @@ export async function generateMetadata({ params }: LocaleParams) {
 }
 
 export default async function DevelopersPage({ params }: LocaleParams) {
-  const s = devStrings(await resolveLocale(params));
+  const locale = await resolveLocale(params);
+  const s = devStrings(locale);
+  const home = getDict(locale).toolPage.breadcrumbHome;
   const mb = (n: number) => n / 1024 / 1024;
   const numbers = { perMinute: API_LIMITS.perMinute, perDay: API_LIMITS.perDay, request: mb(API_LIMITS.maxRequestBytes), mcpResult: mb(API_LIMITS.maxMcpResultBytes) };
 
   return (
     <div className="space-y-8">
+      <DocsViewed />
+      <JsonLd data={breadcrumbLd([{ name: home, path: `/${locale}` }, { name: s.title, path: `/${locale}/developers` }])} />
       <header className="space-y-3">
         <Badge tone="success">{s.beta}</Badge>
         <h1 className="text-gradient text-balance pb-1 text-3xl font-bold tracking-tight sm:text-5xl">{s.title}</h1>

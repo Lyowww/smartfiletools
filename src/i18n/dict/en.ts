@@ -7,6 +7,10 @@ const en = {
     description:
       "100% free online file converter and PDF tools: convert PDF, Word, Excel, PowerPoint, images, HTML and more. OCR with Armenian support, free CV builder with 12+ templates and AI help. No sign-up, no upload, no watermark.",
   },
+  seo: {
+    homeTitle: "SmartFileTools · Free PDF Tools, Converter, OCR & CV",
+    homeDescription: "Free online PDF tools, file converter, OCR with Armenian and a CV builder. No sign-up, no watermark. PDF, Word and image tools run in your browser.",
+  },
   nav: {
     files: "Files",
     pdf: "PDF",
@@ -35,6 +39,8 @@ const en = {
   },
   ui: {
     done: "Done",
+    share: "Share",
+    linkCopied: "Link copied",
     download: "Download",
     downloadAll: "Download all",
     startOver: "Start over",
@@ -232,6 +238,11 @@ const en = {
     about: "About this tool",
     how: "How it works",
     questions: "Questions",
+    related: "Related tools",
+    embedTitle: "Add this tool to your website",
+    embedBody: "Copy this code into your page. It is free, needs no key, and the files stay on your visitor's device.",
+    embedCopy: "Copy code",
+    embedCopied: "Copied",
     freeNote: "Free to use, no sign-up, no watermark.",
   },
   hubs: {

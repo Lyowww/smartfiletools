@@ -43,11 +43,11 @@ function Heading({ children, style, accent, variant = "rule" }: { children: Reac
   if (variant === "light") Object.assign(base, { color: "#fff", borderBottom: "1px solid rgb(255 255 255 / 0.3)", paddingBottom: 3, marginTop: 20, fontSize: "9.5pt" });
   if (variant === "bar") Object.assign(base, { color: accent, borderLeft: `4px solid ${accent}`, paddingLeft: 8 });
   return (
-    <h2 style={base}>
+    <div style={base}>
       {variant === "center" && <span style={{ flex: 1, height: 1, background: "#c9ccd6" }} />}
       {children}
       {variant === "center" && <span style={{ flex: 1, height: 1, background: "#c9ccd6" }} />}
-    </h2>
+    </div>
   );
 }
 
@@ -196,7 +196,7 @@ export function CvPreview({ cv }: { cv: CvData }) {
   };
   const t = cv.template;
   const fontFamily = FONTS[t === "classic" || t === "elegant" ? (cv.font === "sans" ? "serif" : cv.font) : cv.font];
-  const sheet: CSSProperties = { width: 794, minHeight: 1123, fontFamily, color: INK, background: "#fff", fontSize: t === "compact" ? "9.5pt" : "10.5pt", lineHeight: 1.45, boxSizing: "border-box" };
+  const sheet: CSSProperties = { position: "relative", width: 794, minHeight: 1123, fontFamily, color: INK, background: "#fff", fontSize: t === "compact" ? "9.5pt" : "10.5pt", lineHeight: 1.45, boxSizing: "border-box" };
   const name = cv.name || ({ en: "Your Name", hy: "Ձեր անունը", ru: "Ваше имя" })[cv.locale];
   const lang = cv.locale === "hy" ? "hy" : cv.locale === "ru" ? "ru" : "en";
   const contactLine = [...d.contact, ...d.links].join("  ·  ");
@@ -248,7 +248,7 @@ export function CvPreview({ cv }: { cv: CvData }) {
     );
     const main = (
       <div style={{ padding: "0 30px" }}>
-        <h1 style={{ fontSize: "24pt", fontWeight: 800, lineHeight: 1.1, color: t === "midnight" ? "#111827" : INK }}>{name}</h1>
+        <div style={{ fontSize: "24pt", fontWeight: 800, lineHeight: 1.1, color: t === "midnight" ? "#111827" : INK }}>{name}</div>
         {cv.title && <p style={{ fontSize: "12.5pt", color: accent, fontWeight: 600, marginTop: 4 }}>{cv.title}</p>}
         {cv.summary.trim() && (
           <section>
@@ -284,7 +284,7 @@ export function CvPreview({ cv }: { cv: CvData }) {
       <>
         <header style={{ background: gradient ? `linear-gradient(120deg, ${accent}, color-mix(in srgb, ${accent} 45%, #ec4899))` : accent, color: "#fff", padding: "14mm 14mm 10mm", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20 }}>
           <div style={{ minWidth: 0 }}>
-            <h1 style={{ fontSize: "26pt", fontWeight: 800, lineHeight: 1.08 }}>{name}</h1>
+            <div style={{ fontSize: "26pt", fontWeight: 800, lineHeight: 1.08 }}>{name}</div>
             {cv.title && <p style={{ fontSize: "13pt", opacity: 0.92, marginTop: 4 }}>{cv.title}</p>}
             {contactLine && <p style={{ fontSize: "9.5pt", opacity: 0.9, marginTop: 8 }}>{contactLine}</p>}
           </div>
@@ -300,7 +300,7 @@ export function CvPreview({ cv }: { cv: CvData }) {
       <div style={{ padding: "14mm" }}>
         <header style={{ textAlign: "center", borderBottom: `3px double ${tint(accent, 55)}`, paddingBottom: 12 }}>
           {cv.photo && <div style={{ display: "grid", placeItems: "center", marginBottom: 8 }}><Photo src={cv.photo} size={92} ring={accent} /></div>}
-          <h1 style={{ fontSize: "24pt", fontWeight: 600, letterSpacing: "0.04em" }}>{name}</h1>
+          <div style={{ fontSize: "24pt", fontWeight: 600, letterSpacing: "0.04em" }}>{name}</div>
           {cv.title && <p style={{ fontSize: "12pt", color: accent, fontStyle: "italic", marginTop: 2 }}>{cv.title}</p>}
           {contactLine && <p style={{ fontSize: "9.5pt", color: MUTED, marginTop: 6 }}>{contactLine}</p>}
         </header>
@@ -313,7 +313,7 @@ export function CvPreview({ cv }: { cv: CvData }) {
       classic: (
         <header style={{ borderBottom: `2px solid ${INK}`, paddingBottom: 8, display: "flex", justifyContent: "space-between", gap: 16, alignItems: "center" }}>
           <div>
-            <h1 style={{ fontSize: "22pt", fontWeight: 700, lineHeight: 1.15 }}>{name}</h1>
+            <div style={{ fontSize: "22pt", fontWeight: 700, lineHeight: 1.15 }}>{name}</div>
             {cv.title && <p style={{ fontSize: "12pt", color: MUTED, marginTop: 2 }}>{cv.title}</p>}
             {contactLine && <p style={{ fontSize: "9.5pt", color: MUTED, marginTop: 6 }}>{contactLine}</p>}
           </div>
@@ -323,7 +323,7 @@ export function CvPreview({ cv }: { cv: CvData }) {
       modern: (
         <header style={{ borderLeft: `5px solid ${accent}`, paddingLeft: 16, display: "flex", justifyContent: "space-between", gap: 16, alignItems: "center" }}>
           <div>
-            <h1 style={{ fontSize: "24pt", fontWeight: 800, lineHeight: 1.1 }}>{name}</h1>
+            <div style={{ fontSize: "24pt", fontWeight: 800, lineHeight: 1.1 }}>{name}</div>
             {cv.title && <p style={{ fontSize: "12.5pt", color: accent, fontWeight: 600, marginTop: 2 }}>{cv.title}</p>}
             {contactLine && <p style={{ fontSize: "9.5pt", color: MUTED, marginTop: 6 }}>{contactLine}</p>}
           </div>
@@ -332,14 +332,14 @@ export function CvPreview({ cv }: { cv: CvData }) {
       ),
       compact: (
         <header>
-          <h1 style={{ fontSize: "19pt", fontWeight: 700 }}>{name}{cv.title && <span style={{ fontWeight: 400, color: MUTED, fontSize: "12pt" }}> · {cv.title}</span>}</h1>
+          <div style={{ fontSize: "19pt", fontWeight: 700 }}>{name}{cv.title && <span style={{ fontWeight: 400, color: MUTED, fontSize: "12pt" }}> · {cv.title}</span>}</div>
           {contactLine && <p style={{ fontSize: "9pt", color: MUTED, marginTop: 3 }}>{contactLine}</p>}
         </header>
       ),
       minimal: (
         <header style={{ display: "flex", justifyContent: "space-between", gap: 16, alignItems: "center" }}>
           <div>
-            <h1 style={{ fontSize: "28pt", fontWeight: 300, letterSpacing: "0.06em", lineHeight: 1.1 }}>{name}</h1>
+            <div style={{ fontSize: "28pt", fontWeight: 300, letterSpacing: "0.06em", lineHeight: 1.1 }}>{name}</div>
             {cv.title && <p style={{ fontSize: "10.5pt", letterSpacing: "0.22em", textTransform: "uppercase", color: accent, marginTop: 6 }}>{cv.title}</p>}
             {contactLine && <p style={{ fontSize: "9.5pt", color: MUTED, marginTop: 10 }}>{contactLine}</p>}
           </div>
@@ -349,7 +349,7 @@ export function CvPreview({ cv }: { cv: CvData }) {
       timeline: (
         <header style={{ background: tint(accent, 10), margin: "-14mm -14mm 6px", padding: "12mm 14mm 8mm", display: "flex", justifyContent: "space-between", gap: 16, alignItems: "center", borderBottom: `4px solid ${accent}` }}>
           <div>
-            <h1 style={{ fontSize: "25pt", fontWeight: 800, lineHeight: 1.1 }}>{name}</h1>
+            <div style={{ fontSize: "25pt", fontWeight: 800, lineHeight: 1.1 }}>{name}</div>
             {cv.title && <p style={{ fontSize: "12.5pt", color: accent, fontWeight: 600, marginTop: 3 }}>{cv.title}</p>}
             {contactLine && <p style={{ fontSize: "9.5pt", color: MUTED, marginTop: 8 }}>{contactLine}</p>}
           </div>
@@ -369,6 +369,11 @@ export function CvPreview({ cv }: { cv: CvData }) {
   return (
     <article lang={lang} className="cv-sheet" style={sheet}>
       {inner}
+      {cv.credit && (
+        <p style={{ position: "absolute", left: 0, right: 0, bottom: "4mm", textAlign: "center", fontSize: "7.5pt", color: MUTED }}>
+          {({ en: "Made with SmartFileTools", hy: "Ստեղծված է SmartFileTools-ով", ru: "Создано в SmartFileTools" })[cv.locale]}
+        </p>
+      )}
     </article>
   );
 }
