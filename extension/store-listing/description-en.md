@@ -14,7 +14,7 @@ SmartFileTools brings the free tools of smartfiletools.app into your browser.
 
 **Save a page as PDF.** One click opens the browser's "Save as PDF" window.
 
-**Open free tools fast.** Search the popup and jump to PDF to Word, Compress PDF, Merge PDF, Split PDF, Armenian OCR, CV Builder, the file translator and more. Everything on smartfiletools.app is free, with no sign-up and no watermark.
+**Open free tools fast.** Search in the popup and jump to the PDF and document tools on smartfiletools.app. Everything there is free, with no sign-up and no watermark.
 
 **Private by design.**
 • OCR runs on your device; images are never uploaded.
