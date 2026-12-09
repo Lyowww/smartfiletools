@@ -91,3 +91,15 @@ test("a change whose text was edited away is not applied twice or over the user'
   const once = applySuggestion(cv, bullet!);
   assert.equal(applySuggestion(once, bullet!), once);
 });
+
+test("ATS layout fixes: safe design and no photo, each undoable", async () => {
+  const { atsLayoutFixes } = await import("../src/lib/cv/tailor");
+  assert.deepEqual(atsLayoutFixes({ ...cv, template: "classic" }), []);
+  const risky = { ...cv, template: "spotlight" as const, photo: "data:image/jpeg;base64,AAA" };
+  const [layout, photo] = atsLayoutFixes(risky) as [ReturnType<typeof atsLayoutFixes>[0], ReturnType<typeof atsLayoutFixes>[0]];
+  const fixed = applySuggestion(applySuggestion(risky, layout), photo);
+  assert.equal(fixed.template, "classic");
+  assert.equal(fixed.photo, "");
+  assert.ok(isApplied(fixed, layout) && isApplied(fixed, photo));
+  assert.deepEqual(revertSuggestion(revertSuggestion(fixed, photo), layout), risky);
+});

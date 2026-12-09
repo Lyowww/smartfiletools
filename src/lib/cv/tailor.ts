@@ -2,9 +2,10 @@
  * Fitting a CV to a job advert. The AI proposes small, separate changes; everything it says is checked here
  * against the real CV before the user sees it, and each change can be applied and undone on its own.
  */
-import { bulletLines, cvToPlainText, listItems, type CvData } from "./model";
+import { bulletLines, cvToPlainText, listItems, type CvData, type CvTemplate } from "./model";
+import { getTemplate } from "./templates";
 
-export type TailorKind = "summary" | "title" | "bullet" | "skills";
+export type TailorKind = "summary" | "title" | "bullet" | "skills" | "layout" | "photo";
 
 export interface TailorSuggestion {
   id: string;
@@ -89,6 +90,14 @@ export function buildSuggestions(cv: CvData, raw: Obj[]): TailorSuggestion[] {
   return out;
 }
 
+/** Fixes that need no AI: an ATS-safe design, and no photo. */
+export function atsLayoutFixes(cv: CvData): TailorSuggestion[] {
+  const out: TailorSuggestion[] = [];
+  if (!getTemplate(cv.template)?.atsSafe) out.push({ id: "layout", kind: "layout", before: cv.template, after: "classic", why: "" });
+  if (cv.photo) out.push({ id: "photo", kind: "photo", before: cv.photo, after: "", why: "" });
+  return out;
+}
+
 const replaceLine = (bullets: string, from: string, to: string, at?: number): string | null => {
   const lines = bulletLines(bullets);
   const i = at !== undefined && lines[at] === from ? at : lines.indexOf(from);
@@ -101,6 +110,8 @@ const replaceLine = (bullets: string, from: string, to: string, at?: number): st
 export function applySuggestion(cv: CvData, s: TailorSuggestion): CvData {
   if (s.kind === "summary") return { ...cv, summary: s.after };
   if (s.kind === "title") return { ...cv, title: s.after };
+  if (s.kind === "layout") return { ...cv, template: s.after as CvTemplate };
+  if (s.kind === "photo") return { ...cv, photo: "" };
   if (s.kind === "skills") {
     const have = new Set(listItems(cv.skills).map((x) => x.toLowerCase()));
     const add = (s.items ?? []).filter((x) => !have.has(x.toLowerCase()));
@@ -115,6 +126,8 @@ export function applySuggestion(cv: CvData, s: TailorSuggestion): CvData {
 export function revertSuggestion(cv: CvData, s: TailorSuggestion): CvData {
   if (s.kind === "summary") return { ...cv, summary: s.before };
   if (s.kind === "title") return { ...cv, title: s.before };
+  if (s.kind === "layout") return { ...cv, template: s.before as CvTemplate };
+  if (s.kind === "photo") return { ...cv, photo: s.before };
   if (s.kind === "skills") {
     const drop = new Set((s.items ?? []).map((x) => x.toLowerCase()));
     return { ...cv, skills: listItems(cv.skills).filter((x) => !drop.has(x.toLowerCase())).join(", ") };
@@ -128,6 +141,8 @@ export function revertSuggestion(cv: CvData, s: TailorSuggestion): CvData {
 export function isApplied(cv: CvData, s: TailorSuggestion): boolean {
   if (s.kind === "summary") return cv.summary.trim() === s.after;
   if (s.kind === "title") return cv.title.trim() === s.after;
+  if (s.kind === "layout") return cv.template === s.after;
+  if (s.kind === "photo") return !cv.photo;
   if (s.kind === "skills") {
     const have = new Set(listItems(cv.skills).map((x) => x.toLowerCase()));
     return (s.items ?? []).every((x) => have.has(x.toLowerCase()));

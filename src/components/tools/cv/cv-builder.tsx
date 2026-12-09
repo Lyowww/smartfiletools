@@ -237,7 +237,7 @@ export function CvBuilder({ initialTemplate }: { initialTemplate?: CvTemplate })
         <div className={tab === "edit" ? "no-print min-w-0 space-y-4" : "no-print hidden min-w-0 space-y-4 lg:block"}>
           <CvForm key={`form-${draft}`} cv={cv} set={set} setCv={setCv} />
           <CvTailor key={`tailor-${draft}`} cv={cv} ai={ai} advert={advert} setAdvert={setAdvert} onApply={setCv} />
-          <CvAts key={`ats-${draft}`} cv={cv} advert={advert} />
+          <CvAts key={`ats-${draft}`} cv={cv} advert={advert} ai={ai} onApply={setCv} />
         </div>
         <div className={cn("min-w-0 space-y-3 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto", tab === "preview" ? "block" : "hidden lg:block")}>
           <CvAssistant key={`assistant-${draft}`} cv={cv} ai={ai} onApply={setCv} />

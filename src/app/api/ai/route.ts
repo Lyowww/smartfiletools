@@ -29,7 +29,7 @@ const schema = z.discriminatedUnion("feature", [
   }),
   z.object({
     feature: z.literal("cv"),
-    mode: z.enum(["import", "edit", "tailor"]),
+    mode: z.enum(["import", "edit", "tailor", "ats"]),
     content: z.string().trim().min(1).max(30_000),
     instruction: z.string().trim().max(1_000).default(""),
     job: z.string().trim().max(8_000).default(""),
@@ -69,7 +69,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "bad_request", message: "Type a question about the text." }, { status: 400 });
   }
 
-  if (input.feature === "cv" && input.mode === "edit" && input.instruction.length < 2) {
+  if (input.feature === "cv" && (input.mode === "edit" || input.mode === "ats") && input.instruction.length < 2) {
     return NextResponse.json({ error: "bad_request", message: "Say what to change." }, { status: 400 });
   }
 
@@ -79,9 +79,9 @@ export async function POST(req: Request) {
 
   const call =
     input.feature === "cv"
-      ? input.mode === "tailor"
+      ? input.mode === "tailor" || input.mode === "ats"
         ? // A short answer: a handful of suggestions.
-          { messages: buildCvMessages(input), chars: input.content.length + input.job.length, tokens: 1_800 }
+          { messages: buildCvMessages(input), chars: input.content.length + input.job.length + input.instruction.length, tokens: 1_800 }
         : { messages: buildCvMessages(input), chars: input.content.length + input.instruction.length, tokens: Math.min(12_000, input.content.length + 2_000) }
       : input.feature === "edit"
       ? // Room for a full rewrite of the file; operations are much shorter.
@@ -96,7 +96,7 @@ export async function POST(req: Request) {
   const options =
     input.feature === "edit"
       ? { temperature: 0.2, accept: (answer: string) => isUsableAnswer(input.kind, answer, input.content) }
-      : input.feature === "cv" && input.mode === "tailor"
+      : input.feature === "cv" && (input.mode === "tailor" || input.mode === "ats")
         ? { temperature: 0.2, accept: (answer: string) => parseTailorAnswer(answer) !== null && !(hasMixedScript(answer.replace(/\\[nrt]/g, " "), "Armenian") && !hasMixedScript(input.content, "Armenian")) }
       : input.feature === "cv"
         ? // Reading a CV copies it, so it is kept literal; an unreadable answer goes to the next model.

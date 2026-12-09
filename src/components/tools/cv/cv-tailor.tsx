@@ -39,11 +39,6 @@ export function CvTailor({ cv, ai, advert, setAdvert, onApply }: { cv: CvData; a
     setItems(buildSuggestions(cv, raw));
   }
 
-  const pending = (items ?? []).filter((s) => !isApplied(cv, s));
-  const applied = (items ?? []).filter((s) => isApplied(cv, s));
-  const label = (s: TailorSuggestion) =>
-    s.kind === "summary" ? tx("Profile summary") : s.kind === "title" ? tx("Job title") : s.kind === "skills" ? tx("Skills to add") : tx("Achievement at {job}", { job: cv.experience[s.exp ?? 0]?.company.trim() || cv.experience[s.exp ?? 0]?.role.trim() || "…" });
-
   return (
     <GlassCard className="no-print space-y-3 p-4" id="cv-tailor">
       <div className="flex items-start gap-3">
@@ -67,46 +62,58 @@ export function CvTailor({ cv, ai, advert, setAdvert, onApply }: { cv: CvData; a
       )}
       {error && <Notice tone="error">{error}</Notice>}
       {items && items.length === 0 && <Notice tone="info">{tx("The AI found nothing to change for this advert.")}</Notice>}
-      {items && items.length > 0 && (
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-semibold">{tx("Suggested changes")} <span className="font-normal text-subtle">({tx("{n} of {total} applied", { n: applied.length, total: items.length })})</span></p>
-            <div className="flex gap-2">
-              {pending.length > 0 && (
-                <Button size="sm" icon="check" onClick={() => onApply(pending.reduce((next, s) => applySuggestion(next, s), cv))}>{tx("Apply all")}</Button>
-              )}
-              {applied.length > 0 && (
-                <Button size="sm" variant="ghost" onClick={() => onApply(applied.reduce((next, s) => revertSuggestion(next, s), cv))}>{tx("Undo all")}</Button>
-              )}
-            </div>
-          </div>
-          <ul className="space-y-2">
-            {items.map((s) => {
-              const done = isApplied(cv, s);
-              return (
-                <li key={s.id} className={`space-y-1.5 rounded-2xl border p-3 text-sm ${done ? "border-[var(--success)]" : "border-line"}`}>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-semibold">{label(s)}</p>
-                    <Button size="sm" variant={done ? "ghost" : "secondary"} onClick={() => onApply(done ? revertSuggestion(cv, s) : applySuggestion(cv, s))}>{done ? tx("Undo") : tx("Apply")}</Button>
-                  </div>
-                  {s.before && <p className="text-muted line-through decoration-1"><span className="sr-only">{tx("Now")}: </span>{s.before}</p>}
-                  {s.kind === "skills" ? (
-                    <div className="flex flex-wrap gap-1.5">
-                      {s.items?.map((x) => <span key={x} className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs">+ {x}</span>)}
-                    </div>
-                  ) : (
-                    <p className="rounded-xl bg-accent-soft px-2.5 py-1.5"><span className="sr-only">{tx("New")}: </span>{s.after}</p>
-                  )}
-                  {s.kind === "skills" && <p className="text-xs text-subtle">{tx("Add these only if they are true for you.")}</p>}
-                  {s.why && <p className="text-xs text-subtle">{s.why}</p>}
-                </li>
-              );
-            })}
-          </ul>
-          <p className="text-xs text-subtle">{tx("The AI may only reword what is already in your CV. New numbers are rejected, so check each change before you keep it.")}</p>
-        </div>
-      )}
+      {items && items.length > 0 && <SuggestionList cv={cv} items={items} onApply={onApply} />}
       <p className="text-xs text-subtle">{tx("Suggest changes sends your CV text and the job description to a free AI provider, which may store it.")}</p>
     </GlassCard>
+  );
+}
+
+/** Suggested changes with Apply and Undo for each, and for all of them. Shared by the job and ATS panels. */
+export function SuggestionList({ cv, items, onApply }: { cv: CvData; items: TailorSuggestion[]; onApply: (next: CvData) => void }) {
+  const tx = useTx();
+  const pending = items.filter((s) => !isApplied(cv, s));
+  const applied = items.filter((s) => isApplied(cv, s));
+  const label = (s: TailorSuggestion) =>
+    s.kind === "summary" ? tx("Profile summary")
+    : s.kind === "title" ? tx("Job title")
+    : s.kind === "skills" ? tx("Skills to add")
+    : s.kind === "layout" ? tx("Use a one-column design that screening programs read well")
+    : s.kind === "photo" ? tx("Remove the photo")
+    : tx("Achievement at {job}", { job: cv.experience[s.exp ?? 0]?.company.trim() || cv.experience[s.exp ?? 0]?.role.trim() || "…" });
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-semibold">{tx("Suggested changes")} <span className="font-normal text-subtle">({tx("{n} of {total} applied", { n: applied.length, total: items.length })})</span></p>
+        <div className="flex gap-2">
+          {pending.length > 0 && <Button size="sm" icon="check" onClick={() => onApply(pending.reduce((next, s) => applySuggestion(next, s), cv))}>{tx("Apply all")}</Button>}
+          {applied.length > 0 && <Button size="sm" variant="ghost" onClick={() => onApply(applied.reduce((next, s) => revertSuggestion(next, s), cv))}>{tx("Undo all")}</Button>}
+        </div>
+      </div>
+      <ul className="space-y-2">
+        {items.map((s) => {
+          const done = isApplied(cv, s);
+          const plain = s.kind === "layout" || s.kind === "photo";
+          return (
+            <li key={s.id} className={`space-y-1.5 rounded-2xl border p-3 text-sm ${done ? "border-[var(--success)]" : "border-line"}`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-semibold">{label(s)}</p>
+                <Button size="sm" variant={done ? "ghost" : "secondary"} onClick={() => onApply(done ? revertSuggestion(cv, s) : applySuggestion(cv, s))}>{done ? tx("Undo") : tx("Apply")}</Button>
+              </div>
+              {!plain && s.before && <p className="text-muted line-through decoration-1"><span className="sr-only">{tx("Now")}: </span>{s.before}</p>}
+              {s.kind === "skills" ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {s.items?.map((x) => <span key={x} className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs">+ {x}</span>)}
+                </div>
+              ) : !plain ? (
+                <p className="rounded-xl bg-accent-soft px-2.5 py-1.5"><span className="sr-only">{tx("New")}: </span>{s.after}</p>
+              ) : null}
+              {s.kind === "skills" && <p className="text-xs text-subtle">{tx("Add these only if they are true for you.")}</p>}
+              {s.why && <p className="text-xs text-subtle">{s.why}</p>}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="text-xs text-subtle">{tx("The AI may only reword what is already in your CV. New numbers are rejected, so check each change before you keep it.")}</p>
+    </div>
   );
 }
