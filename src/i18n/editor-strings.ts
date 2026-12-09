@@ -793,6 +793,16 @@ export const EDITOR_STRINGS: Record<string, [string, string]> = {
   "and": ["и", "և"],
   "DNS changes can take from a few minutes to a few hours. Press Check when you are done.": ["Изменения DNS занимают от нескольких минут до нескольких часов. Когда закончите, нажмите «Проверить».", "DNS փոփոխությունները տևում են մի քանի րոպեից մինչև մի քանի ժամ։ Ավարտելուց հետո սեղմեք «Ստուգել»։"],
   "Custom domains aren't switched on for this server yet. The site is still available on its free address.": ["Собственные домены на этом сервере пока не включены. Сайт доступен по бесплатному адресу.", "Սեփական դոմենները այս սերվերում դեռ միացված չեն։ Կայքը հասանելի է անվճար հասցեով։"],
+  "Email me a code": ["Отправить код на почту", "Ուղարկել կոդը փոստով"],
+  "No password needed. New here? An account is created the first time you enter a code.": ["Пароль не нужен. Впервые здесь? Аккаунт создастся, когда вы введёте код.", "Գաղտնաբառ պետք չէ։ Առաջին անգա՞մ եք։ Հաշիվը կստեղծվի կոդը մուտքագրելիս։"],
+  "Check your email": ["Проверьте почту", "Ստուգեք փոստը"],
+  "We sent a code to {email}. It can take a minute, and may land in spam.": ["Мы отправили код на {email}. Это может занять минуту, проверьте и спам.", "Կոդը ուղարկվեց {email}-ին։ Կարող է մեկ րոպե տևել, ստուգեք նաև սպամը։"],
+  "Sign in": ["Войти", "Մուտք"],
+  "That code is wrong or has expired. Check the email, or send a new code.": ["Код неверный или устарел. Проверьте письмо или запросите новый код.", "Կոդը սխալ է կամ ժամկետանց։ Ստուգեք նամակը կամ ուղարկեք նոր կոդ։"],
+  "Too many emails were requested. Wait a minute and try again.": ["Слишком много запросов. Подождите минуту и повторите.", "Չափազանց շատ հարցումներ։ Սպասեք մեկ րոպե և կրկին փորձեք։"],
+  "Use another email": ["Другой email", "Այլ էլ. հասցե"],
+  "Send a new code": ["Отправить новый код", "Ուղարկել նոր կոդ"],
+  "Send again in {s}s": ["Повторно через {s} с", "Կրկին՝ {s} վ-ից"],
 };
 
 export type Tx = (text: string, vars?: Record<string, string | number>) => string;

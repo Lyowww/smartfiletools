@@ -5,6 +5,7 @@ import { Button, Input } from "@/components/ui/primitives";
 import { useTx } from "@/i18n/editor-strings";
 import { slugify, slugProblem } from "@/lib/sites/config";
 import { getSupabaseBrowser } from "@/lib/supabase/browser";
+import { OtpLogin } from "../../dashboard/otp-login";
 import { SiteCard } from "../../sites/site-card";
 import { sitesApi, type SiteRow, type SitesList } from "../../sites/sites-client";
 
@@ -104,14 +105,7 @@ export function PublishDialog({ name, getHtml, onClose }: { name: string; getHtm
         {auth === "out" && (
           <div className="space-y-3 rounded-2xl border border-[var(--line)] p-4 text-sm">
             <p>{tx("Everything in the editor works without an account. Publishing needs a free one so the site stays yours.")}</p>
-            <div className="flex flex-wrap gap-2">
-              <a href="/login" target="_blank" rel="noreferrer" className="inline-flex h-9 items-center rounded-xl bg-[var(--accent)] px-4 text-sm font-medium text-white">
-                {tx("Sign in (opens a new tab)")}
-              </a>
-              <Button variant="secondary" onClick={() => { setAuth("checking"); setTick((n) => n + 1); }}>
-                {tx("I've signed in")}
-              </Button>
-            </div>
+            <OtpLogin onSignedIn={() => { setAuth("checking"); setTick((n) => n + 1); }} />
             <p className="text-xs text-muted">{tx("Your page stays open here, nothing is lost.")}</p>
           </div>
         )}
