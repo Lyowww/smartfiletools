@@ -196,7 +196,7 @@ export function CvPreview({ cv }: { cv: CvData }) {
   };
   const t = cv.template;
   const fontFamily = FONTS[t === "classic" || t === "elegant" ? (cv.font === "sans" ? "serif" : cv.font) : cv.font];
-  const sheet: CSSProperties = { width: 794, minHeight: 1123, fontFamily, color: INK, background: "#fff", fontSize: t === "compact" ? "9.5pt" : "10.5pt", lineHeight: 1.45, boxSizing: "border-box" };
+  const sheet: CSSProperties = { position: "relative", width: 794, minHeight: 1123, fontFamily, color: INK, background: "#fff", fontSize: t === "compact" ? "9.5pt" : "10.5pt", lineHeight: 1.45, boxSizing: "border-box" };
   const name = cv.name || ({ en: "Your Name", hy: "Ձեր անունը", ru: "Ваше имя" })[cv.locale];
   const lang = cv.locale === "hy" ? "hy" : cv.locale === "ru" ? "ru" : "en";
   const contactLine = [...d.contact, ...d.links].join("  ·  ");
@@ -369,6 +369,11 @@ export function CvPreview({ cv }: { cv: CvData }) {
   return (
     <article lang={lang} className="cv-sheet" style={sheet}>
       {inner}
+      {cv.credit && (
+        <p style={{ position: "absolute", left: 0, right: 0, bottom: "4mm", textAlign: "center", fontSize: "7.5pt", color: MUTED }}>
+          {({ en: "Made with SmartFileTools", hy: "Ստեղծված է SmartFileTools-ով", ru: "Создано в SmartFileTools" })[cv.locale]}
+        </p>
+      )}
     </article>
   );
 }

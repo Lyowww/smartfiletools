@@ -39,6 +39,8 @@ const en = {
   },
   ui: {
     done: "Done",
+    share: "Share",
+    linkCopied: "Link copied",
     download: "Download",
     downloadAll: "Download all",
     startOver: "Start over",
@@ -237,6 +239,10 @@ const en = {
     how: "How it works",
     questions: "Questions",
     related: "Related tools",
+    embedTitle: "Add this tool to your website",
+    embedBody: "Copy this code into your page. It is free, needs no key, and the files stay on your visitor's device.",
+    embedCopy: "Copy code",
+    embedCopied: "Copied",
     freeNote: "Free to use, no sign-up, no watermark.",
   },
   hubs: {
