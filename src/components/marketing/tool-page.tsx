@@ -7,6 +7,7 @@ import type { Locale } from "@/i18n/config";
 import { getDict } from "@/i18n/dictionaries";
 import { localizeTool } from "@/i18n/tool-copy";
 import { LocalLink } from "@/i18n/provider";
+import { TOOL_ANSWERS } from "@/content/answers";
 import { breadcrumbLd, faqLd, howToLd, pageMetadata, webAppLd } from "@/lib/seo/meta";
 import type { ToolEntry } from "@/lib/seo/tools";
 
@@ -53,7 +54,7 @@ export function ToolPage({ tool: base, locale, children, privacy = "local" }: { 
           <h1 className="text-gradient text-balance pb-1 text-3xl font-bold tracking-tight sm:text-5xl">{tool.name}</h1>
           {tool.badge && <Badge tone={tool.badge === "pro" ? "accent" : "warning"}>{tool.badge}</Badge>}
         </div>
-        <p className="max-w-2xl text-lg text-muted">{tool.short}</p>
+        <p className="max-w-3xl text-lg leading-relaxed text-fg" data-answer>{TOOL_ANSWERS[base.id]?.[locale] ?? tool.short}</p>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-subtle">
           <p className="flex items-center gap-2">
             <Icon name={privacy === "local" ? "shield" : "lock"} className="size-4 text-success" />

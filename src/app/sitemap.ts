@@ -18,6 +18,7 @@ function entries(): Entry[] {
     { path: "/developers", priority: 0.7, freq: "monthly" },
     ...DEV_SECTIONS.map((s) => ({ path: `/developers/${s}`, priority: 0.6, freq: "monthly" as const })),
     { path: "/chrome-extension", priority: 0.7, freq: "monthly" },
+    { path: "/about", priority: 0.6, freq: "monthly" },
     { path: "/pricing", priority: 0.5, freq: "monthly" },
     { path: "/privacy", priority: 0.3, freq: "monthly" },
   ];

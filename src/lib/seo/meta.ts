@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { absoluteUrl, SITE } from "@/config/site";
+import { CONTACT_EMAIL, SAME_AS } from "@/config/links";
 import { DEFAULT_LOCALE, LOCALE_META, LOCALES, localePath, type Locale } from "@/i18n/config";
 
 /** hreflang map for a page: every language version plus x-default. */
@@ -70,7 +71,18 @@ export const webAppLd = (opts: { name: string; description: string; path: string
 });
 
 export const siteLd = (locale: Locale, description: string): Json[] => [
-  { "@context": "https://schema.org", "@type": "Organization", name: SITE.name, url: SITE.url, logo: absoluteUrl("/icon.svg") },
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: SITE.name,
+    url: SITE.url,
+    logo: absoluteUrl("/icon.svg"),
+    founder: { "@type": "Person", name: "Lyova Hovhannisyan" },
+    address: { "@type": "PostalAddress", addressLocality: "Yerevan", addressCountry: "AM" },
+    ...(CONTACT_EMAIL ? { contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: CONTACT_EMAIL } } : {}),
+    // Filled from NEXT_PUBLIC_SAMEAS_* and the Chrome Web Store URL; empty values are skipped.
+    ...(SAME_AS.length ? { sameAs: SAME_AS } : {}),
+  },
   {
     "@context": "https://schema.org",
     "@type": "WebSite",
