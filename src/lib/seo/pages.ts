@@ -11,6 +11,7 @@ import { localizeTool } from "@/i18n/tool-copy";
 import { ALL_PAIRS, pairSlug } from "@/lib/convert/pairs";
 import { FORMAT_INFO } from "@/lib/convert/registry";
 import { TEMPLATES } from "@/lib/cv/templates";
+import { pairTitle } from "./pair-title";
 import { ALL_TOOLS } from "./tools";
 
 export type PageKind = "home" | "hub" | "tool" | "pair" | "template" | "docs" | "info";
@@ -121,7 +122,7 @@ function build(): SeoPage[] {
       text: (locale) => {
         const t = getDict(locale);
         const v = { a: FORMAT_INFO[pair.from].label, b: FORMAT_INFO[pair.to].label };
-        return { title: fmt(t.pair.title, v), description: fmt(t.pair.description, v), heading: fmt(t.pair.h1, v) };
+        return { title: pairTitle(t.pair.title, pair.from, pair.to), description: fmt(t.pair.description, v), heading: fmt(t.pair.h1, v) };
       },
     });
   }

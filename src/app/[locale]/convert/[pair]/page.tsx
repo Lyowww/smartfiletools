@@ -11,6 +11,7 @@ import { LocalLink } from "@/i18n/provider";
 import { ALL_PAIRS, pairSlug, parsePair, relatedPairs } from "@/lib/convert/pairs";
 import { FORMAT_INFO } from "@/lib/convert/registry";
 import { breadcrumbLd, faqLd, howToLd, pageMetadata, webAppLd } from "@/lib/seo/meta";
+import { pairTitle } from "@/lib/seo/pair-title";
 import { resolveLocale } from "@/lib/seo/tool-route";
 
 type Params = { params: Promise<{ locale: string; pair: string }> };
@@ -32,7 +33,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return pageMetadata({
     locale,
     path: `/convert/${pair}`,
-    title: fmt(t.pair.title, v),
+    title: pairTitle(t.pair.title, conv.from, conv.to),
     description: fmt(t.pair.description, v),
     absoluteTitle: true,
     keywords: [`${v.a} to ${v.b}`, `${v.a} ${v.b} converter`, `convert ${v.a} to ${v.b} online`, `${v.a} to ${v.b} free`, v.a, v.b],
