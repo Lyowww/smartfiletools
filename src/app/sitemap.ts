@@ -6,6 +6,7 @@ import { DEV_SECTIONS } from "@/i18n/developers";
 import { ALL_PAIRS } from "@/lib/convert/pairs";
 import { pairSlug } from "@/lib/convert/pairs";
 import { TEMPLATES } from "@/lib/cv/templates";
+import { COMPETITORS } from "@/content/compare";
 import { ALL_TOOLS } from "@/lib/seo/tools";
 
 type Entry = { path: string; priority: number; freq: "daily" | "weekly" | "monthly" };
@@ -19,6 +20,10 @@ function entries(): Entry[] {
     ...DEV_SECTIONS.map((s) => ({ path: `/developers/${s}`, priority: 0.6, freq: "monthly" as const })),
     { path: "/chrome-extension", priority: 0.7, freq: "monthly" },
     { path: "/about", priority: 0.6, freq: "monthly" },
+    { path: "/compare", priority: 0.6, freq: "monthly" },
+    ...COMPETITORS.map((c) => ({ path: `/compare/${c.compareSlug}`, priority: 0.6, freq: "monthly" as const })),
+    ...COMPETITORS.filter((c) => c.alternativeSlug).map((c) => ({ path: `/alternatives/${c.alternativeSlug}`, priority: 0.6, freq: "monthly" as const })),
+    { path: "/armenian-ocr-comparison", priority: 0.7, freq: "monthly" },
     { path: "/pricing", priority: 0.5, freq: "monthly" },
     { path: "/privacy", priority: 0.3, freq: "monthly" },
   ];

@@ -50,6 +50,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
               ["/ai", t.nav.ai],
               ["/exam-ai", t.nav.exam],
               ["/chrome-extension", PAGE_LABELS[locale].extension],
+              ["/compare", PAGE_LABELS[locale].compare],
               ["/about", PAGE_LABELS[locale].about],
               ["/developers", "API & MCP"],
               ["/pricing", t.footer.pricing],
