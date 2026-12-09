@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { Button, Field, Input, Notice } from "@/components/ui/primitives";
 import { useTx } from "@/i18n/editor-strings";
-import { useT } from "@/i18n/provider";
+import { useLocale, useT } from "@/i18n/provider";
 import { getSupabaseBrowser } from "@/lib/supabase/browser";
 
 type Step = "email" | "code";
@@ -14,6 +14,7 @@ const COOLDOWN = 45;
 export function OtpLogin({ onSignedIn, mode = "signup", onSwitch }: { onSignedIn: () => void; mode?: "signin" | "signup"; onSwitch?: () => void }) {
   const l = useT().app.login;
   const tx = useTx();
+  const locale = useLocale();
   const id = useId();
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
@@ -36,13 +37,22 @@ export function OtpLogin({ onSignedIn, mode = "signup", onSwitch }: { onSignedIn
     setBusy(true);
     setError(null);
     setMissing(false);
-    const { error: e } = await sb.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: mode === "signup" } });
-    setBusy(false);
-    if (e) {
-      // Signing in with an address that has no account yet.
-      if (mode === "signin" && (e.code === "otp_disabled" || /signups? not allowed/i.test(e.message))) return setMissing(true);
-      setError(e.status === 429 ? tx("Too many emails were requested. Wait a minute and try again.") : l.fail);
-      return;
+    const res = await fetch("/api/auth/otp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: email.trim(), mode, locale }) }).catch(() => null);
+    if (res && res.status !== 501) {
+      const j = (await res.json().catch(() => ({}))) as { error?: { code?: string; message?: string } };
+      setBusy(false);
+      if (!res.ok) {
+        if (j.error?.code === "no_account") return setMissing(true);
+        return setError(j.error?.code === "rate_limited" ? tx("Too many emails were requested. Wait a minute and try again.") : tx(j.error?.message ?? l.fail));
+      }
+    } else {
+      // No mail service on this server: use Supabase's own email.
+      const { error: e } = await sb.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: mode === "signup" } });
+      setBusy(false);
+      if (e) {
+        if (mode === "signin" && (e.code === "otp_disabled" || /signups? not allowed/i.test(e.message))) return setMissing(true);
+        return setError(e.status === 429 ? tx("Too many emails were requested. Wait a minute and try again.") : l.fail);
+      }
     }
     setStep("code");
     setCode("");
