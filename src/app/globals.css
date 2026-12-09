@@ -423,3 +423,12 @@ html:has(.sft-editing) .sft-weather {
 .sft-robot-light { animation: robot-glow 2.4s ease-in-out infinite; }
 @keyframes robot-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.12); } }
 @keyframes robot-glow { 50% { opacity: 0.45; } }
+
+/* Navigation progress bar: races to ~80% and waits for the page. */
+@keyframes nav-progress-run {
+  from { width: 0; }
+  30% { width: 55%; }
+  to { width: 85%; }
+}
+.nav-progress-run { animation: nav-progress-run 6s cubic-bezier(.1, .6, .2, 1) forwards; }
+@media (prefers-reduced-motion: reduce) { .nav-progress-run { animation: none; width: 70%; } }

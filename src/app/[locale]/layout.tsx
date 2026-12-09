@@ -6,6 +6,7 @@ import { HelperRobot } from "@/components/helper/helper-robot";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Analytics } from "@/components/layout/analytics";
 import { SiteFooter } from "@/components/layout/site-footer";
+import { NavProgress } from "@/components/layout/nav-progress";
 import { MobileTabBar, SiteHeader } from "@/components/layout/site-header";
 import { Snow } from "@/components/layout/snow";
 import { THEME_SCRIPT } from "@/components/layout/theme";
@@ -67,6 +68,7 @@ export default async function LocaleLayout({ children, params }: Props) {
       </head>
       <body className="min-h-dvh font-sans">
         <I18nProvider locale={locale} dict={dict}>
+          <NavProgress />
           <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-accent focus:px-4 focus:py-2 focus:text-accent-fg">
             {dict.nav.skip}
           </a>

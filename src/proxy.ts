@@ -42,7 +42,11 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  await supabase.auth.getUser();
+  // Signed-out visitors have no session cookie: nothing to refresh, so no database round trip at all.
+  // getClaims() checks the token's signature locally and only goes to the network when it has to refresh it.
+  if (request.cookies.getAll().some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token"))) {
+    await supabase.auth.getClaims();
+  }
   return response;
 }
 

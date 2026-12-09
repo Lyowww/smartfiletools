@@ -42,13 +42,21 @@ export interface SessionInfo {
   plan: import("@/lib/plans/entitlements").PlanId;
 }
 
+/** Who is signed in, from the session token alone (verified locally, no database call). */
+export async function getIdentity(): Promise<{ userId: string; email: string | null } | null> {
+  const sb = await getSupabaseServer();
+  if (!sb) return null;
+  const { data } = await sb.auth.getClaims();
+  const c = data?.claims;
+  return c?.sub ? { userId: c.sub, email: typeof c.email === "string" ? c.email : null } : null;
+}
+
 /** Resolve the current user and effective plan (anonymous when signed out or unconfigured). */
 export async function getSession(): Promise<SessionInfo> {
   const { effectivePlan } = await import("@/lib/plans/entitlements");
   const sb = await getSupabaseServer();
-  if (!sb) return { userId: null, email: null, plan: "anonymous" };
-  const { data } = await sb.auth.getUser();
-  if (!data.user) return { userId: null, email: null, plan: "anonymous" };
-  const { data: profile } = await sb.from("profiles").select("plan, plan_expires_at").eq("id", data.user.id).maybeSingle();
-  return { userId: data.user.id, email: data.user.email ?? null, plan: effectivePlan(profile ?? { plan: "free" }) };
+  const who = await getIdentity();
+  if (!sb || !who) return { userId: null, email: null, plan: "anonymous" };
+  const { data: profile } = await sb.from("profiles").select("plan, plan_expires_at").eq("id", who.userId).maybeSingle();
+  return { userId: who.userId, email: who.email, plan: effectivePlan(profile ?? { plan: "free" }) };
 }
