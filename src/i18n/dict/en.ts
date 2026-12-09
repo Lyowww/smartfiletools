@@ -236,6 +236,7 @@ const en = {
     about: "About this tool",
     how: "How it works",
     questions: "Questions",
+    related: "Related tools",
     freeNote: "Free to use, no sign-up, no watermark.",
   },
   hubs: {
