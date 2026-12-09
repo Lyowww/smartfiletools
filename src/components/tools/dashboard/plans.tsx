@@ -45,7 +45,7 @@ export function PlansPage() {
   const tx = useTx();
   const acc = useAccount();
   const locale = useLocale();
-  const [billing, setBilling] = useState<{ enabled: boolean; price: string } | null>(null);
+  const [billing, setBilling] = useState<{ enabled: boolean; price: string; test?: boolean } | null>(null);
   const [sub, setSub] = useState<Sub | null>(null);
   const [notice, setNotice] = useState<"paid" | null>(null);
   const [waiting, setWaiting] = useState<boolean | null>(null);
@@ -124,6 +124,9 @@ export function PlansPage() {
         <p className="text-muted">{tx("Free stays free. Pro is for people who want more of the AI tools and bigger limits.")}</p>
       </header>
 
+      {billing?.test && billing.enabled && (
+        <p role="note" className="rounded-2xl bg-amber-500/10 p-4 text-sm text-amber-300">{tx("Test mode: no real money is charged. Use card 4242 4242 4242 4242.")}</p>
+      )}
       {notice === "paid" && acc.plan !== "pro" && (
         <p role="status" className="rounded-2xl bg-accent-soft p-4 text-sm">{tx("Thank you! Your payment is being confirmed. Pro switches on in a few seconds.")}</p>
       )}

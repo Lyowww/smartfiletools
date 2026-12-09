@@ -10,6 +10,12 @@ How it works: the Plans page calls `/api/billing/checkout`, which creates a Pola
 That sets `profiles.plan = 'pro'` and `plan_expires_at` to the end of the paid period plus one day, so Pro also
 switches itself off if a renewal never arrives. Cancelling keeps Pro until the paid period ends.
 
+## Test site and real site
+- `dev.smartfiletools.app` (and localhost) use Polar's **sandbox** (`POLAR_SANDBOX_*`), fake card `4242 4242 4242 4242`.
+- `smartfiletools.app` uses the live account (`POLAR_*`) only when `POLAR_LIVE=on`; otherwise Plans shows "Coming soon".
+  To go live: finish Polar's account review, then set `POLAR_LIVE=on` on Vercel and redeploy.
+- Both hosts use the same database, so a sandbox payment makes that account Pro on the real site too. Test with your own account.
+
 ## Before you start
 1. Create a Polar account and open **Settings → Payouts**. Complete the Stripe verification as an individual in
    Armenia. If Stripe refuses, Polar cannot pay you; tell me and we choose another way.

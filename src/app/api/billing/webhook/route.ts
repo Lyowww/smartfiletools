@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { POLAR_WEBHOOK_SECRET } from "@/lib/billing/polar";
+import { hostOf, polarFor } from "@/lib/billing/polar";
 import { accessFromEvent, verifyWebhook } from "@/lib/billing/webhook";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 
@@ -7,8 +7,10 @@ export const dynamic = "force-dynamic";
 
 /** Polar tells us here when someone pays, renews or cancels. Only a correctly signed request is believed. */
 export async function POST(req: Request) {
+  const cfg = polarFor(hostOf(req));
+  if (!cfg) return new NextResponse("payments are off here", { status: 404 });
   const raw = await req.text();
-  const ok = verifyWebhook(raw, { id: req.headers.get("webhook-id"), timestamp: req.headers.get("webhook-timestamp"), signature: req.headers.get("webhook-signature") }, POLAR_WEBHOOK_SECRET);
+  const ok = verifyWebhook(raw, { id: req.headers.get("webhook-id"), timestamp: req.headers.get("webhook-timestamp"), signature: req.headers.get("webhook-signature") }, cfg.webhookSecret);
   if (!ok) return new NextResponse("bad signature", { status: 403 });
 
   const admin = getSupabaseAdmin();

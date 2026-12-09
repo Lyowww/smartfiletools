@@ -909,6 +909,7 @@ export const EDITOR_STRINGS: Record<string, [string, string]> = {
   "You have Pro until {date}. It will not renew.": ["У вас Pro до {date}. Он не продлится.", "Դուք ունեք Pro մինչև {date}։ Այն չի երկարաձգվի։"],
   "You have Pro. Next payment on {date}.": ["У вас Pro. Следующий платёж {date}.", "Դուք ունեք Pro։ Հաջորդ վճարումը՝ {date}։"],
   "You have Pro.": ["У вас Pro.", "Դուք ունեք Pro։"],
+  "Test mode: no real money is charged. Use card 4242 4242 4242 4242.": ["Тестовый режим: реальные деньги не списываются. Используйте карту 4242 4242 4242 4242.", "Թեստային ռեժիմ․ իրական գումար չի գանձվում։ Օգտագործեք 4242 4242 4242 4242 քարտը։"],
 };
 
 export type Tx = (text: string, vars?: Record<string, string | number>) => string;
