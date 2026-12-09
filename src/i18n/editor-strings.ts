@@ -803,6 +803,12 @@ export const EDITOR_STRINGS: Record<string, [string, string]> = {
   "Use another email": ["Другой email", "Այլ էլ. հասցե"],
   "Send a new code": ["Отправить новый код", "Ուղարկել նոր կոդ"],
   "Send again in {s}s": ["Повторно через {s} с", "Կրկին՝ {s} վ-ից"],
+  "Your name (optional)": ["Ваше имя (необязательно)", "Ձեր անունը (ըստ ցանկության)"],
+  "Create account": ["Создать аккаунт", "Ստեղծել հաշիվ"],
+  "Account": ["Аккаунт", "Հաշիվ"],
+  "No password needed. We email you a 6-digit code each time.": ["Пароль не нужен. Каждый раз мы отправляем на почту 6-значный код.", "Գաղտնաբառ պետք չէ։ Ամեն անգամ փոստով ուղարկում ենք 6 նիշանոց կոդ։"],
+  "No account with this email yet": ["С этим email аккаунта ещё нет", "Այս էլ. հասցեով հաշիվ դեռ չկա"],
+  "Create an account instead": ["Создать аккаунт", "Ստեղծել հաշիվ"],
 };
 
 export type Tx = (text: string, vars?: Record<string, string | number>) => string;

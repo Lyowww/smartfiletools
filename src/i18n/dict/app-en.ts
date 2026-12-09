@@ -254,7 +254,7 @@ export const appEn = {
   },
   login: {
     title: "Sign in",
-    lead: "No password needed. We’ll email you a sign-in link.",
+    lead: "Sign in or create an account. No password: we email you a 6-digit code.",
     error: "That sign-in link didn’t work or has expired. Request a new one.",
     disabled: "Accounts aren’t enabled on this deployment yet. All tools work without signing in.",
     email: "Email",

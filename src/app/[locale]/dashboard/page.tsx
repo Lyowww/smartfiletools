@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { MySites } from "@/components/tools/sites/my-sites";
 import { RecentActivity } from "@/components/tools/dashboard/recent-activity";
 import { SavedDocuments } from "@/components/tools/dashboard/saved-documents";
 import { SignOutButton } from "@/components/tools/dashboard/sign-out";
 import { Badge, GlassCard, LinkButton } from "@/components/ui/primitives";
+import { localePath } from "@/i18n/config";
 import { fmt, getDict } from "@/i18n/dictionaries";
 import { resolveLocale, type LocaleParams } from "@/lib/seo/tool-route";
 import { getEntitlements } from "@/lib/plans/entitlements";
@@ -15,8 +17,11 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage({ params }: LocaleParams) {
-  const d = getDict(await resolveLocale(params)).app.dash;
+  const locale = await resolveLocale(params);
+  const d = getDict(locale).app.dash;
   const session = await getSession();
+  // The dashboard belongs to an account: visitors sign in or sign up first.
+  if (supabaseConfigured && !session.userId) redirect(localePath(locale, "/login"));
   const ent = getEntitlements(session.plan);
 
   return (

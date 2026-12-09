@@ -11,13 +11,15 @@ type Step = "email" | "code";
 const COOLDOWN = 45;
 
 /** Sign in with a one-time code sent by email: no password, no link to click, works inside any page. */
-export function OtpLogin({ onSignedIn }: { onSignedIn: () => void }) {
+export function OtpLogin({ onSignedIn, mode = "signup", onSwitch }: { onSignedIn: () => void; mode?: "signin" | "signup"; onSwitch?: () => void }) {
   const l = useT().app.login;
   const tx = useTx();
   const id = useId();
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
+  const [name, setName] = useState("");
+  const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [wait, setWait] = useState(0);
@@ -33,9 +35,12 @@ export function OtpLogin({ onSignedIn }: { onSignedIn: () => void }) {
     if (!sb) return;
     setBusy(true);
     setError(null);
-    const { error: e } = await sb.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
+    setMissing(false);
+    const { error: e } = await sb.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: mode === "signup" } });
     setBusy(false);
     if (e) {
+      // Signing in with an address that has no account yet.
+      if (mode === "signin" && (e.code === "otp_disabled" || /signups? not allowed/i.test(e.message))) return setMissing(true);
       setError(e.status === 429 ? tx("Too many emails were requested. Wait a minute and try again.") : l.fail);
       return;
     }
@@ -52,19 +57,35 @@ export function OtpLogin({ onSignedIn }: { onSignedIn: () => void }) {
     const { error: e } = await sb.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" });
     setBusy(false);
     if (e) return setError(tx("That code is wrong or has expired. Check the email, or send a new code."));
+    const given = name.trim().slice(0, 120);
+    if (mode === "signup" && given) await sb.from("profiles").update({ display_name: given }).not("id", "is", null);
     onSignedIn();
   };
 
   if (step === "email") {
     return (
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+        {mode === "signup" && (
+          <Field label={tx("Your name (optional)")} htmlFor={id + "n"}>
+            <Input id={id + "n"} autoComplete="name" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
+          </Field>
+        )}
         <Field label={l.email} htmlFor={id}>
-          <Input id={id} type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Input id={id} type="email" required autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); setMissing(false); }} />
         </Field>
         <Button type="submit" className="w-full" loading={busy} disabled={!email.includes("@")}>
-          {tx("Email me a code")}
+          {tx(mode === "signup" ? "Create account" : "Email me a code")}
         </Button>
-        <p className="text-xs text-muted">{tx("No password needed. New here? An account is created the first time you enter a code.")}</p>
+        <p className="text-xs text-muted">{tx("No password needed. We email you a 6-digit code each time.")}</p>
+        {missing && (
+          <Notice tone="warning" title={tx("No account with this email yet")}>
+            {onSwitch ? (
+              <button type="button" className="underline" onClick={onSwitch}>
+                {tx("Create an account instead")}
+              </button>
+            ) : null}
+          </Notice>
+        )}
         {error && <Notice tone="error">{error}</Notice>}
       </form>
     );
