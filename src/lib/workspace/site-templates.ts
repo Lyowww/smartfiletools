@@ -2,67 +2,16 @@
  * Starter websites and drop-in blocks for the visual site builder. Everything is self-contained (no network
  * assets), responsive, and coloured through --accent so the theme panel can restyle a whole page.
  */
+import { CSS3D, art, cards, cubeCss, img, nav, page, stage3d, type SiteTemplate, type TemplateCategory } from "./site-kit";
+import { TEMPLATES_3D } from "./site-templates-3d";
+import { TEMPLATES_BIZ } from "./site-templates-biz";
+import { TEMPLATES_STYLE } from "./site-templates-style";
 
-/** A picture placeholder the user can replace: a soft gradient with a simple shape. */
-export function art(from: string, to: string, width = 640, height = 420): string {
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}' viewBox='0 0 ${width} ${height}'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='${from}'/><stop offset='1' stop-color='${to}'/></linearGradient></defs><rect width='${width}' height='${height}' fill='url(#g)'/><circle cx='${width * 0.76}' cy='${height * 0.28}' r='${height * 0.16}' fill='#fff' opacity='.35'/><path d='M0 ${height}L${width * 0.32} ${height * 0.52}L${width * 0.52} ${height * 0.76}L${width * 0.68} ${height * 0.6}L${width} ${height}Z' fill='#fff' opacity='.28'/></svg>`;
-  return `data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, "%27")}`;
-}
+export { art };
+export type { SiteTemplate, TemplateCategory };
 
-const img = (alt: string, from: string, to: string, w = 640, h = 420) => `<img alt="${alt}" src="${art(from, to, w, h)}">`;
 
-const BASE = `*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1f2937;line-height:1.65;background:#fff}
-img{max-width:100%;height:auto;display:block}a{color:inherit}
-h1,h2,h3{line-height:1.15;margin:0 0 .5em}h1{font-size:clamp(34px,6vw,62px);letter-spacing:-.02em}h2{font-size:clamp(26px,4vw,40px);letter-spacing:-.01em}h3{font-size:20px}p{margin:0 0 1em}
-.container{width:100%;max-width:1100px;margin:0 auto;padding:0 24px}
-.section{padding:clamp(48px,8vw,96px) 0}.center{text-align:center}.muted{opacity:.72}.lead{font-size:clamp(17px,2.2vw,21px);max-width:640px}.center .lead{margin-left:auto;margin-right:auto}
-.btn{display:inline-block;padding:13px 26px;border-radius:12px;background:var(--accent,#4f46e5);color:#fff;text-decoration:none;font-weight:600;border:2px solid var(--accent,#4f46e5)}
-.btn.ghost{background:transparent;color:inherit;border-color:currentColor}
-.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}.center .actions{justify-content:center}
-.eyebrow{display:inline-block;color:var(--accent,#4f46e5);font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:12px}
-.grid{display:grid;gap:24px}.cols-2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:center}.cols-3{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}.cols-4{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
-.card{padding:28px;border-radius:18px;background:#fff;color:#1f2937;box-shadow:0 8px 30px rgba(15,23,42,.08);border:1px solid rgba(15,23,42,.06)}
-.card img{border-radius:12px;margin-bottom:16px;width:100%}
-.rounded{border-radius:20px;width:100%}
-.nav{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.9);backdrop-filter:blur(10px);border-bottom:1px solid rgba(15,23,42,.08)}
-.nav .container{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;min-height:68px}
-.nav nav{display:flex;flex-wrap:wrap;gap:22px}.nav a{text-decoration:none;font-weight:500}.brand{font-size:20px;font-weight:800}
-.dark{background:#0f172a;color:#e2e8f0}.soft{background:#f8fafc}
-footer{padding:36px 0;text-align:center;font-size:14px;opacity:.7}
-@media(max-width:600px){.nav nav{gap:14px;font-size:14px;padding-bottom:10px}}`;
-
-const page = (title: string, css: string, body: string) =>
-  `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title}</title>
-<style>
-${BASE}
-${css}
-</style>
-</head>
-<body>
-${body}
-</body>
-</html>
-`;
-
-const nav = (brand: string, links: string[]) =>
-  `<header class="nav"><div class="container"><span class="brand">${brand}</span><nav>${links.map((l) => `<a href="#${l.toLowerCase().replace(/\s+/g, "-")}">${l}</a>`).join("")}</nav></div></header>`;
-const cards = (items: [string, string][]) => items.map(([h, p]) => `<div class="card"><h3>${h}</h3><p class="muted">${p}</p></div>`).join("");
-
-export interface SiteTemplate {
-  id: string;
-  name: string;
-  desc: string;
-  html: string;
-}
-
-export const SITE_TEMPLATES: SiteTemplate[] = [
+const CLASSIC: SiteTemplate[] = [
   {
     id: "saas",
     name: "SaaS landing",
@@ -240,11 +189,28 @@ blockquote{border-left:4px solid var(--accent);margin:24px 0;padding:4px 20px;fo
   },
 ];
 
+const CLASSIC_CATEGORY: Record<string, TemplateCategory> = {
+  saas: "Business", agency: "Business", shop: "Business", restaurant: "Business", event: "Business",
+  portfolio: "Personal", resume: "Personal", links: "Personal", invite: "Personal", blog: "Personal", soon: "Personal", blank: "Personal",
+};
+
+/** 3D designs first, then the other styles and business pages, then the original starters; the blank page is last. */
+export const SITE_TEMPLATES: SiteTemplate[] = [
+  ...TEMPLATES_3D,
+  ...TEMPLATES_STYLE,
+  ...TEMPLATES_BIZ,
+  ...CLASSIC.filter((t) => t.id !== "blank").map((t) => ({ ...t, category: CLASSIC_CATEGORY[t.id] ?? "Business" })),
+  ...CLASSIC.filter((t) => t.id === "blank").map((t) => ({ ...t, category: "Personal" as const })),
+];
+
+
 export interface Block {
   id: string;
   name: string;
-  group: "Layout" | "Content" | "Sections";
+  group: "Layout" | "Content" | "Sections" | "Effects";
   html: string;
+  /** Needs the 3D model renderer added to the page. */
+  needs?: "gl";
 }
 
 // Blocks carry their own styles so they look right on any page; --accent follows the page theme.
@@ -281,5 +247,17 @@ export const BLOCKS: Block[] = [
   { id: "faq", name: "Questions and answers", group: "Sections", html: `<section style="padding:64px 24px;max-width:720px;margin:0 auto"><h2 ${H2}>Questions</h2>${["How long does it take?|Most people finish in an afternoon.", "Can I change it later?|Yes, any time."].map((x) => `<details style="${BOX};margin-bottom:12px"><summary style="font-weight:700;cursor:pointer">${x.split("|")[0]}</summary><p>${x.split("|")[1]}</p></details>`).join("")}</section>` },
   { id: "cta", name: "Call to action", group: "Sections", html: `<section style="padding:72px 24px;text-align:center;background:#111827;color:#fff"><h2 style="font-size:34px;margin:0 0 20px">Ready to begin?</h2><a href="#" style="${BUTTON}">Contact us</a></section>` },
   { id: "form", name: "Contact form", group: "Sections", html: `<section style="padding:56px 24px;max-width:520px;margin:0 auto"><h2 style="margin-top:0">Contact us</h2><form onsubmit="return false" style="display:grid;gap:12px"><input placeholder="Your name" style="padding:12px;border:1px solid #d1d5db;border-radius:8px"><input type="email" placeholder="Email" style="padding:12px;border:1px solid #d1d5db;border-radius:8px"><textarea rows="4" placeholder="Message" style="padding:12px;border:1px solid #d1d5db;border-radius:8px"></textarea><button type="submit" style="padding:12px;border:0;border-radius:8px;background:${ACCENT};color:#fff;font-weight:600">Send</button></form><p style="font-size:12px;opacity:.7">This form is a visual placeholder. Connect it to your own backend or form service.</p></section>` },
+  { id: "video", name: "Video placeholder", group: "Content", html: `<div style="aspect-ratio:16/9;max-width:860px;margin:24px auto;border-radius:20px;background:linear-gradient(135deg,#111827,#4338ca);display:grid;place-items:center;color:#fff;font-size:56px;box-shadow:0 24px 60px -20px rgba(67,56,202,.6)">▶</div>` },
+  { id: "badge", name: "Badge", group: "Content", html: `<span style="display:inline-block;padding:6px 14px;border-radius:999px;background:${ACCENT};color:#fff;font-size:13px;font-weight:700;letter-spacing:.04em">New</span>` },
+  { id: "logos", name: "Logo row", group: "Sections", html: `<section style="padding:40px 24px;text-align:center"><p style="opacity:.6;font-size:13px;letter-spacing:.14em;text-transform:uppercase">Trusted by teams at</p><div style="display:flex;flex-wrap:wrap;gap:16px 44px;justify-content:center;opacity:.6;font-weight:800;font-size:20px"><span>Nordlight</span><span>Kiln</span><span>Vantage</span><span>Helix</span><span>Orbit</span></div></section>` },
+  { id: "timeline", name: "Timeline", group: "Sections", html: `<section style="padding:56px 24px;max-width:720px;margin:0 auto"><h2 ${H2}>Timeline</h2><div style="border-left:3px solid ${ACCENT};padding-left:26px">${["2023|The idea|A sketch on a napkin.", "2024|First version|We shipped to 100 friends.", "2026|Today|Used by thousands every day."].map((x) => { const [y, t, d] = x.split("|"); return `<div style="margin-bottom:28px;position:relative"><span style="position:absolute;left:-36px;top:4px;width:15px;height:15px;border-radius:50%;background:${ACCENT}"></span><b style="color:${ACCENT}">${y}</b><h3 style="margin:2px 0">${t}</h3><p style="margin:0;opacity:.75">${d}</p></div>`; }).join("")}</div></section>` },
+  { id: "gradtext", name: "Gradient heading", group: "Effects", html: `<h2 style="font-size:clamp(34px,6vw,68px);margin:0;background:linear-gradient(90deg,#6366f1,#ec4899);-webkit-background-clip:text;background-clip:text;color:transparent">A heading with a gradient</h2>` },
+  { id: "model3d", name: "3D model", group: "Effects", needs: "gl", html: `<section style="padding:40px 24px;text-align:center"><style>${CSS3D}</style>${stage3d("knot", "#8b5cf6", "#f472b6", cubeCss("#8b5cf6", "#f472b6"))}</section>` },
+  { id: "cube", name: "Spinning cube", group: "Effects", html: `<div style="display:grid;place-items:center;padding:64px 0;perspective:900px"><style>${CSS3D}</style>${cubeCss("#6366f1", "#ec4899", ["A", "B", "C", "D", "E", "F"], 130)}</div>` },
+  { id: "tilt", name: "Tilt card", group: "Effects", html: `<div class="tilt" style="${BOX};max-width:340px"><style>${CSS3D}</style><h3 style="margin-top:0">Hover me</h3><p>This card tilts in 3D when the pointer moves over it.</p></div>` },
+  { id: "flipcard", name: "Flip card", group: "Effects", html: `<div class="sft-flip" tabindex="0" style="perspective:1000px;width:min(300px,100%);height:200px"><style>.sft-flip>div{position:relative;width:100%;height:100%;transition:transform .7s;transform-style:preserve-3d}.sft-flip:hover>div,.sft-flip:focus>div{transform:rotateY(180deg)}.sft-flip b{position:absolute;inset:0;display:grid;place-items:center;border-radius:18px;backface-visibility:hidden;color:#fff;font-size:22px;padding:20px;text-align:center}</style><div><b style="background:linear-gradient(135deg,#6366f1,#8b5cf6)">Front side</b><b style="background:linear-gradient(135deg,#ec4899,#f97316);transform:rotateY(180deg)">Back side</b></div></div>` },
+  { id: "glass", name: "Glass card", group: "Effects", html: `<div style="padding:40px;border-radius:26px;background:linear-gradient(135deg,#6366f1,#ec4899)"><div style="padding:26px;border-radius:20px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#fff;max-width:360px"><h3 style="margin-top:0">Frosted glass</h3><p style="margin:0">A translucent card that blurs what is behind it.</p></div></div>` },
+  { id: "marquee", name: "Scrolling banner", group: "Effects", html: `<div style="overflow:hidden;background:#111827;color:#fff;padding:16px 0;font-weight:800;font-size:22px"><style>@keyframes sft-marquee{to{transform:translateX(-50%)}}@media(prefers-reduced-motion:reduce){.sft-marq{animation:none!important}}</style><div class="sft-marq" style="display:inline-block;white-space:nowrap;animation:sft-marquee 22s linear infinite">${"★ Fresh ideas ★ Fast delivery ★ Friendly team ".repeat(8)}</div></div>` },
+  { id: "blobshape", name: "Floating shape", group: "Effects", html: `<div style="display:grid;place-items:center;padding:48px 0"><style>@keyframes sft-float{50%{transform:translateY(-16px)}}</style><div style="width:200px;height:200px;border-radius:58% 42% 55% 45%/48% 56% 44% 52%;background:radial-gradient(circle at 30% 28%,rgba(255,255,255,.7),transparent 34%),linear-gradient(135deg,#6366f1,#ec4899);box-shadow:inset -16px -20px 40px rgba(0,0,0,.3),0 30px 60px -24px #6366f1;animation:sft-float 6s ease-in-out infinite"></div></div>` },
   { id: "footer", name: "Footer", group: "Sections", html: `<footer style="padding:32px 24px;text-align:center;border-top:1px solid #eee">© 2026 Your company. All rights reserved.</footer>` },
 ];

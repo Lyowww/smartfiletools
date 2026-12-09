@@ -5,8 +5,10 @@ import type { AiAdapter } from "./ai-bar";
 import { useTx } from "@/i18n/editor-strings";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Select } from "@/components/ui/select";
-import { BLOCKS } from "@/lib/workspace/site-templates";
+import { BLOCKS, type Block } from "@/lib/workspace/site-templates";
 import { DesignPanel } from "./site-design";
+import { ArrangeFx, EffectsFx, ModelFx, TransformFx, ensureGlScript } from "./site-fx";
+import { HANDLES, NO_CHILDREN, resizeBox, snapTo, track, type Handle } from "./site-drag";
 import { TemplateGallery } from "./site-gallery";
 import { exportSiteZip, importSiteZip, serializeDoc, stripEditorArtifacts } from "@/lib/workspace/site-export";
 import { DirtyCtx, EditorFrame, Loading, type EditorProps } from "./frame";
@@ -23,7 +25,8 @@ const EDITOR_CSS = `[data-sft-hover]{outline:1px dashed #6366f1!important;outlin
 [contenteditable=true]{outline:2px solid #22c55e!important;cursor:text}
 a{cursor:default}
 [data-sft-drop=before]{box-shadow:0 -4px 0 #22c55e!important}
-[data-sft-drop=after]{box-shadow:0 4px 0 #22c55e!important}`;
+[data-sft-drop=after]{box-shadow:0 4px 0 #22c55e!important}
+[data-sft-drop=inside]{outline:3px dashed #22c55e!important;outline-offset:-3px;background-image:linear-gradient(rgba(34,197,94,.12),rgba(34,197,94,.12))!important}`;
 
 /** A new, still empty file: offer the templates straight away. */
 const isStarter = (html: string) => !/<style/i.test(html) && /<body>\s*(<h1>[^<]*<\/h1>)?\s*(<p><\/p>)?\s*<\/body>/i.test(html);
@@ -142,6 +145,10 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
   // Counts page loads so panels re-read a replaced page.
   const [loads, setLoads] = useState(0);
   const [editing, setEditing] = useState(false);
+  const [snap, setSnap] = useState(true);
+  const [blockQuery, setBlockQuery] = useState("");
+  const [badge, setBadge] = useState("");
+  const clip = useRef("");
   const stage = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState({ w: 0, h: 0 });
   const linking = useRef(false);
@@ -312,7 +319,7 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
       const at = mark;
       const before = at?.getAttribute("data-sft-drop") === "before";
       clearMark();
-      insertHtml(block.html, block.group === "Sections", at, before);
+      insertHtml(block.html, block.group === "Sections", at, before, block.needs);
     });
     d.addEventListener("input", () => recordSoon());
     d.addEventListener("scroll", () => bump(), true);
@@ -372,7 +379,7 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
       else e.setAttribute(a, v);
     });
 
-  const insertHtml = (html: string, section: boolean, at: Element | null = selRef.current, before = false) => {
+  const insertHtml = (html: string, section: boolean, at: Element | null = selRef.current, before = false, needs?: Block["needs"]) => {
     const d = doc();
     if (!d) return;
     const tpl = d.createElement("template");
@@ -390,6 +397,7 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
       if (before) target.before(node);
       else target.after(node);
     }
+    if (needs === "gl") ensureGlScript(d);
     record();
     select(node);
     node.scrollIntoView({ block: "center" });
@@ -461,6 +469,14 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
     if (mod && key === "z") e.shiftKey ? redo() : undo();
     else if (mod && key === "y") redo();
     else if (mod && key === "d") duplicate();
+    else if (mod && key === "c") { if (!copy()) return; }
+    else if (mod && key === "x") { if (!copy(true)) return; }
+    else if (mod && key === "v") { if (!paste()) return; }
+    else if (mod && key === "g") e.shiftKey ? unwrap() : wrapIn();
+    else if (!mod && !e.altKey && key.startsWith("arrow") && selRef.current && selRef.current !== doc()?.body) {
+      const step = e.shiftKey ? 10 : 1;
+      nudge(key === "arrowleft" ? -step : key === "arrowright" ? step : 0, key === "arrowup" ? -step : key === "arrowdown" ? step : 0);
+    }
     else if (key === "delete" || key === "backspace") remove();
     else if (e.altKey && key === "arrowup") move(-1);
     else if (e.altKey && key === "arrowdown") move(1);
@@ -490,39 +506,129 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
     else if (/^(https?:|mailto:|tel:|#|\/)/i.test(url)) d.execCommand("createLink", false, url);
   };
 
-  /* direct manipulation */
-  const drag = (kind: "e" | "s" | "se" | "move") => (ev: React.PointerEvent) => {
+  /* direct manipulation: every drag is tracked through a captured pointer, so it survives leaving the frame */
+  const pageWindows = () => [window, doc()?.defaultView];
+  const nudge = (dx: number, dy: number) => {
+    live$((e) => {
+      const c = getComputedStyle(e);
+      if (c.position === "static") e.style.position = "relative";
+      e.style.left = `${Math.round((parseFloat(c.left) || 0) + dx)}px`;
+      e.style.top = `${Math.round((parseFloat(c.top) || 0) + dy)}px`;
+    });
+    bumpFields();
+  };
+  /** Free move (offset from where the element sits) or resize from any of the eight handles. */
+  const grab = (kind: "move" | Handle) => (ev: React.PointerEvent<HTMLElement>) => {
     const e = selRef.current as HTMLElement | null;
-    if (!e) return;
+    if (!e || ev.button !== 0) return;
     ev.preventDefault();
     ev.stopPropagation();
     const sx = ev.clientX;
     const sy = ev.clientY;
     const r = e.getBoundingClientRect();
-    const cs = getComputedStyle(e);
-    const L = parseFloat(cs.left) || 0;
-    const T = parseFloat(cs.top) || 0;
-    if (kind === "move" && cs.position === "static") e.style.position = "relative";
+    const c = getComputedStyle(e);
+    const before = e.getAttribute("style");
+    const start = { left: parseFloat(c.left) || 0, top: parseFloat(c.top) || 0, width: r.width, height: r.height };
+    if (c.position === "static") e.style.position = "relative";
+    if (c.display === "inline") e.style.display = "inline-block";
     e.style.boxSizing = "border-box";
-    const mv = (m: PointerEvent) => {
-      const dx = (m.clientX - sx) / scale;
-      const dy = (m.clientY - sy) / scale;
-      if (kind === "move") {
-        e.style.left = `${Math.round(L + dx)}px`;
-        e.style.top = `${Math.round(T + dy)}px`;
-      } else {
-        if (kind !== "s") e.style.width = `${Math.max(8, Math.round(r.width + dx))}px`;
-        if (kind !== "e") e.style.height = `${Math.max(8, Math.round(r.height + dy))}px`;
-      }
-    };
-    const up = () => {
-      removeEventListener("pointermove", mv);
-      removeEventListener("pointerup", up);
-      record();
-      bumpFields();
-    };
-    addEventListener("pointermove", mv);
-    addEventListener("pointerup", up);
+    track(
+      ev,
+      pageWindows(),
+      (m) => {
+        let dx = (m.clientX - sx) / scale;
+        let dy = (m.clientY - sy) / scale;
+        if (kind === "move") {
+          if (m.shiftKey) {
+            if (Math.abs(dx) > Math.abs(dy)) dy = 0;
+            else dx = 0;
+          }
+          const x = snapTo(start.left + dx, snap && !m.altKey);
+          const y = snapTo(start.top + dy, snap && !m.altKey);
+          e.style.left = `${x}px`;
+          e.style.top = `${y}px`;
+          setBadge(`${x}, ${y}`);
+        } else {
+          const box = resizeBox(kind, start, dx, dy, m.shiftKey, snap && !m.altKey);
+          e.style.width = `${box.width}px`;
+          e.style.height = `${box.height}px`;
+          if (kind.includes("w")) e.style.left = `${Math.round(box.left)}px`;
+          if (kind.includes("n")) e.style.top = `${Math.round(box.top)}px`;
+          setBadge(`${box.width} × ${box.height}`);
+        }
+      },
+      (ok) => {
+        setBadge("");
+        if (ok) record();
+        else if (before === null) e.removeAttribute("style");
+        else e.setAttribute("style", before);
+        bumpFields();
+      },
+    );
+  };
+  /** Drag the selected element to another place in the page; a green line shows where it will land. */
+  const reorder = (ev: React.PointerEvent<HTMLElement>) => {
+    const e = selRef.current as HTMLElement | null;
+    const d = doc();
+    const frame = iframe.current;
+    if (!e || !d || !frame || ev.button !== 0 || e === d.body) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    let target: Element | null = null;
+    let where: "before" | "after" | "inside" = "after";
+    const clear = () => d.querySelectorAll("[data-sft-drop]").forEach((n) => n.removeAttribute("data-sft-drop"));
+    track(
+      ev,
+      pageWindows(),
+      (m) => {
+        const fr = frame.getBoundingClientRect();
+        const x = (m.clientX - fr.left) / scale;
+        const y = (m.clientY - fr.top) / scale;
+        const h = fr.height / scale;
+        if (y < 40) d.defaultView?.scrollBy(0, -18);
+        else if (y > h - 40) d.defaultView?.scrollBy(0, 18);
+        clear();
+        target = null;
+        if (x < 0 || y < 0 || x > fr.width / scale || y > h) return;
+        const t = d.elementFromPoint(x, y);
+        if (!t || t === d.documentElement || t === d.body || e.contains(t)) return;
+        const box = t.getBoundingClientRect();
+        const parent = t.parentElement ? getComputedStyle(t.parentElement) : null;
+        const sideways = !!parent && parent.display.includes("flex") && !parent.flexDirection.startsWith("column");
+        const inner = Math.abs(y - (box.top + box.height / 2)) < box.height / 4 && Math.abs(x - (box.left + box.width / 2)) < box.width / 4;
+        if (t.children.length === 0 && !holdsText(t) && !NO_CHILDREN.test(t.tagName.toUpperCase()) && inner) where = "inside";
+        else where = (sideways ? x < box.left + box.width / 2 : y < box.top + box.height / 2) ? "before" : "after";
+        target = t;
+        t.setAttribute("data-sft-drop", where);
+        setBadge(tx(where === "inside" ? "Put inside" : where === "before" ? "Put before" : "Put after"));
+      },
+      (ok) => {
+        clear();
+        setBadge("");
+        const t = target as Element | null;
+        if (!ok || !t) return;
+        if (where === "inside") t.appendChild(e);
+        else if (where === "before") t.before(e);
+        else t.after(e);
+        record();
+        select(e);
+      },
+    );
+  };
+  const copy = (cut = false) => {
+    const e = selRef.current as HTMLElement | null;
+    if (!e || e === doc()?.body) return false;
+    const c = e.cloneNode(true) as HTMLElement;
+    [c, ...Array.from(c.querySelectorAll("*"))].forEach((n) => ["data-sft-sel", "data-sft-hover", "data-sft-drop"].forEach((a) => n.removeAttribute(a)));
+    clip.current = c.outerHTML;
+    setMsg(tx(cut ? "Cut. Press Ctrl+V to paste." : "Copied. Press Ctrl+V to paste."));
+    if (cut) remove();
+    return true;
+  };
+  const paste = () => {
+    if (!clip.current) return false;
+    insertHtml(clip.current, false);
+    return true;
   };
 
   /* actions */
@@ -603,6 +709,7 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
   const A = ({ label, attr }: { label: string; attr: string }) => <FieldAttr label={label} attr={attr} el={el} fv={fv} onChange={(v) => setAttr(attr, v)} />;
 
   const tag = el?.tagName ?? "";
+  const selKey = el && el.isConnected && doc() ? `${pathOf(el, doc()!.documentElement).join(".")}-${loads}` : "";
   const isText = !!el && TEXT_TAGS.has(tag);
   const display = cs?.display ?? "";
 
@@ -678,6 +785,8 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
         <RB label="Tablet (768px)" icon="tablet" active={view === "tablet"} onClick={() => setView("tablet")} />
         <RB label="Mobile (390px)" icon="phone" active={view === "mobile"} onClick={() => setView("mobile")} />
         <Sep />
+        <RB label="Snap to grid while dragging" icon="grid" text="Snap" wide active={snap} onClick={() => setSnap((v) => !v)} />
+        <Sep />
         <RB label="Select parent" icon="chevU" text="Parent" wide disabled={!el || !el.parentElement || el.tagName === "BODY"} onClick={() => el?.parentElement && select(el.parentElement)} />
         <RB label="Move up" icon="chevL" disabled={!el?.previousElementSibling} onClick={() => move(-1)} />
         <RB label="Move down" icon="chevR" disabled={!el?.nextElementSibling} onClick={() => move(1)} />
@@ -718,19 +827,28 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
             ))}
           </div>
           <div className="min-h-0 flex-1 overflow-auto p-2">
+            {tab === "insert" && (
+              <input value={blockQuery} onChange={(e) => setBlockQuery(e.target.value)} placeholder={tx("Search blocks")} aria-label={tx("Search blocks")} className="mb-2 h-8 w-full rounded-lg bg-[var(--line)] px-2 text-xs outline-none" />
+            )}
             {tab === "insert" &&
-              (["Content", "Layout", "Sections"] as const).map((g) => (
-                <div key={g} className="mb-3">
-                  <p className="mb-1 text-[10px] uppercase tracking-wide text-subtle">{tx(g)}</p>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {BLOCKS.filter((b) => b.group === g).map((b) => (
-                      <button key={b.id} type="button" draggable onDragStart={(e) => e.dataTransfer.setData(DRAG, b.id)} onClick={() => insertHtml(b.html, b.group === "Sections")} className="cursor-grab rounded-lg bg-[var(--line)] px-2 py-2 text-start text-xs hover:bg-[var(--line)]/70">
-                        {tx(b.name)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ))}
+              (["Content", "Layout", "Sections", "Effects"] as const).map((g) => {
+                const q = blockQuery.trim().toLowerCase();
+                const list = BLOCKS.filter((b) => b.group === g && (!q || tx(b.name).toLowerCase().includes(q) || b.name.toLowerCase().includes(q)));
+                return (
+                  list.length > 0 && (
+                    <div key={g} className="mb-3">
+                      <p className="mb-1 text-[10px] uppercase tracking-wide text-subtle">{tx(g === "Effects" ? "Effects & 3D" : g)}</p>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {list.map((b) => (
+                          <button key={b.id} type="button" draggable onDragStart={(e) => e.dataTransfer.setData(DRAG, b.id)} onClick={() => insertHtml(b.html, b.group === "Sections", selRef.current, false, b.needs)} className="cursor-grab rounded-lg bg-[var(--line)] px-2 py-2 text-start text-xs hover:bg-[var(--line)]/70">
+                            {tx(b.name)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                );
+              })}
             {tab === "insert" && (
               <button type="button" onClick={() => imgRef.current?.click()} className="w-full rounded-lg bg-[var(--line)] px-2 py-2 text-xs">
                 {tx("Upload image…")}
@@ -768,7 +886,8 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
         <div className="order-1 min-w-0 md:col-span-2 lg:order-2 lg:col-span-1">
           <div ref={wrap} className="relative h-[68vh] overflow-hidden rounded-2xl bg-[#6b7280]/30 p-3">
             <div ref={stage} className="relative h-full w-full">
-              <div className="relative mx-auto h-full overflow-hidden bg-white" style={{ width: room.w ? pageWidth * scale : "100%" }}>
+              <div className="relative mx-auto h-full" style={{ width: room.w ? pageWidth * scale : "100%" }}>
+                <div className="absolute inset-0 overflow-hidden bg-white">
                 <iframe
                   ref={iframe}
                   title={tx("Page")}
@@ -778,7 +897,8 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
                   className="block origin-top-left border-0 bg-white"
                   style={{ width: room.w ? pageWidth : "100%", height: room.h ? room.h / scale : "100%", transform: `scale(${scale})` }}
                 />
-                {rect && el && (
+                </div>
+                {rect && el && rect.y + rect.h > 0 && rect.y < room.h / scale && (
                   <div className="pointer-events-none absolute" style={{ left: rect.x * scale, top: rect.y * scale, width: rect.w * scale, height: rect.h * scale }}>
                     {/* actions for the selected element, or text formatting while typing */}
                     <div
@@ -786,6 +906,17 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
                       style={{ top: rect.y * scale > 34 ? -32 : 4 }}
                       onMouseDown={(e) => e.preventDefault()}
                     >
+                      {!editing && (
+                        <>
+                          <span role="button" aria-label={tx("Drag to move (Shift = straight line, Alt = no snapping)")} title={tx("Drag to move (Shift = straight line, Alt = no snapping)")} onPointerDown={grab("move")} className="grid size-6 cursor-move touch-none place-items-center rounded-md hover:bg-white/20">
+                            <Ic n="move" size={14} />
+                          </span>
+                          <span role="button" aria-label={tx("Drag to reorder")} title={tx("Drag to reorder")} onPointerDown={reorder} className="grid size-6 cursor-grab touch-none place-items-center rounded-md hover:bg-white/20">
+                            <Ic n="list" size={14} />
+                          </span>
+                          <span className="mx-0.5 h-4 w-px bg-white/30" />
+                        </>
+                      )}
                       {(editing
                         ? [
                             ["bold", "Bold", () => format("bold")],
@@ -812,23 +943,17 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
                         );
                       })}
                     </div>
-                    {!editing && (
-                      <>
-                        <span onPointerDown={drag("move")} title={tx("Drag to move")} className="pointer-events-auto absolute -start-2.5 -top-2.5 grid size-5 cursor-move place-items-center rounded-full bg-[#6366f1] text-white">
-                          <Ic n="move" size={11} />
-                        </span>
-                        <span onPointerDown={drag("e")} title={tx("Drag to change width")} className="pointer-events-auto absolute -end-1.5 top-1/2 h-4 w-2.5 -translate-y-1/2 cursor-ew-resize rounded bg-white ring-2 ring-[#6366f1]" />
-                        <span onPointerDown={drag("s")} title={tx("Drag to change height")} className="pointer-events-auto absolute -bottom-1.5 start-1/2 h-2.5 w-4 -translate-x-1/2 cursor-ns-resize rounded bg-white ring-2 ring-[#6366f1]" />
-                        <span onPointerDown={drag("se")} title={tx("Drag to resize")} className="pointer-events-auto absolute -bottom-1.5 -end-1.5 size-3 cursor-nwse-resize rounded bg-white ring-2 ring-[#6366f1]" />
-                      </>
-                    )}
+                    {!editing && HANDLES.map(([h, place]) => (
+                      <span key={h} onPointerDown={grab(h)} title={tx("Drag to resize (Shift keeps the shape, Alt turns snapping off)")} className={`pointer-events-auto absolute touch-none rounded-sm bg-white ring-2 ring-[#6366f1] ${place}`} />
+                    ))}
+                    {badge && <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-md bg-black/80 px-2 py-0.5 text-[11px] font-semibold text-white">{badge}</div>}
                   </div>
                 )}
               </div>
             </div>
           </div>
           <p className="mt-1.5 text-xs text-subtle">
-            {msg || tx("Click to select, click again to type. Drag blocks onto the page. Del removes, Ctrl+D duplicates.")}
+            {msg || tx("Click to select, click again to type. Drag the handles to resize, the move icon to nudge, the list icon to reorder. Arrow keys nudge, Del removes, Ctrl+D duplicates, Ctrl+C / V copies.")}
           </p>
         </div>
 
@@ -934,6 +1059,14 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
                 {(display.includes("flex") || display.includes("grid")) && F({ label: "Gap", prop: "gap" })}
                 {display.includes("grid") && F({ label: "Columns", prop: "grid-template-columns", ph: "repeat(3, 1fr)" })}
               </Sect>
+              {tag === "CANVAS" && el.hasAttribute("data-model") && (
+                <Sect title="3D model">
+                  <ModelFx key={`m-${selKey}`} el={el} onChange={recordSoon} />
+                </Sect>
+              )}
+              <Sect title="Arrange" open={false}>
+                <ArrangeFx key={`a-${selKey}`} el={el} onChange={recordSoon} refresh={bumpFields} />
+              </Sect>
               <Sect title="Size & spacing">
                 {F({ label: "Width", prop: "width" })}
                 {F({ label: "Height", prop: "height" })}
@@ -962,6 +1095,10 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
                     ))}
                   </Select>
                 </div>
+              </Sect>
+              <Sect title="Effects & 3D" open={false}>
+                <TransformFx key={`t-${selKey}`} el={el} onChange={recordSoon} />
+                <EffectsFx key={`e-${selKey}`} el={el} onChange={recordSoon} refresh={bumpFields} />
               </Sect>
               <Sect title="Position" open={false}>
                 <div className="text-[11px] text-subtle">
