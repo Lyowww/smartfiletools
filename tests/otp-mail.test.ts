@@ -24,3 +24,17 @@ test("code requests are limited per address and per visitor", () => {
   assert.equal(otpAllowed({ lastForEmailAgeSeconds: 120, emailInHour: 6, ipInHour: 1 }), "limit");
   assert.equal(otpAllowed({ lastForEmailAgeSeconds: 120, emailInHour: 1, ipInHour: 25 }), "limit");
 });
+
+import { CODE_LENGTH, hashCode, newCode, sameHash } from "../src/lib/auth/otp-code";
+
+test("codes are 4 digits, keep leading zeros and are stored only as a hash", () => {
+  for (let i = 0; i < 200; i++) assert.match(newCode(), new RegExp(`^\\d{${CODE_LENGTH}}$`));
+  assert.equal(CODE_LENGTH, 4);
+  const h = hashCode("Me@Example.com", "0482", "secret");
+  assert.equal(h, hashCode("me@example.com", "0482", "secret"));
+  assert.notEqual(h, hashCode("me@example.com", "0483", "secret"));
+  assert.notEqual(h, hashCode("me@example.com", "0482", "other"));
+  assert.ok(sameHash(h, h) && !sameHash(h, hashCode("x@y.zz", "0482", "secret")));
+  assert.ok(!h.includes("0482") || h.length === 64);
+  assert.ok(otpMail("0482", "en").html.includes("0482"));
+});

@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/icon";
 import { Logo } from "@/components/ui/logo";
 import { splitLocale } from "@/i18n/config";
 import { LocalLink, useT } from "@/i18n/provider";
+import { AccountButton } from "./account-button";
 import { LanguageChips, LanguageSwitcher } from "./language-switcher";
 import { mobileTabs, primaryNav } from "./nav-data";
 import { SnowToggle } from "./snow";
@@ -63,9 +64,7 @@ export function SiteHeader() {
           <LanguageSwitcher />
           <SnowToggle />
           <ThemeToggle />
-          <LocalLink href="/dashboard" aria-label={t.nav.dashboard} title={t.nav.dashboard} className="hidden size-10 place-items-center rounded-full text-muted transition hover:bg-accent-soft hover:text-fg sm:grid">
-            <Icon name="user" className="size-5" />
-          </LocalLink>
+          <AccountButton />
           <button
             type="button"
             className="grid size-9 place-items-center rounded-full text-muted transition hover:bg-accent-soft hover:text-fg sm:size-10 lg:hidden"

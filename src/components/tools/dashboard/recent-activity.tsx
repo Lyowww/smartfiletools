@@ -39,7 +39,7 @@ export function RecentActivity() {
         <p className="text-sm text-muted">{d.emptyRecent}</p>
       ) : (
         <ul className="divide-y divide-[var(--line)]">
-          {items.slice(0, 12).map((a) => (
+          {items.slice(0, 8).map((a) => (
             <li key={a.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
               <span className="min-w-0 truncate">
                 {a.label}

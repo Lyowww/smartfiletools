@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { CODE_TTL_MINUTES, hashCode, newCode } from "@/lib/auth/otp-code";
 import { EMAIL_SHAPE, otpAllowed, otpMail, type MailLocale } from "@/lib/auth/otp-mail";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 
@@ -10,8 +11,8 @@ const FROM = process.env.MAIL_FROM ?? "SmartFileTools <noreply@smartfiletools.ap
 const err = (code: string, message: string, status: number) => NextResponse.json({ error: { code, message } }, { status });
 
 /**
- * Sends a sign-in code from our own address. The code comes from Supabase (admin generateLink) and goes only
- * into the email, never into this response. The browser then confirms it with verifyOtp.
+ * Sends a 4-digit sign-in code from our own address. Only its hash is stored and the code goes only into the
+ * email, never into this response. /api/auth/otp/verify checks it and hands back a one-time token for Supabase.
  * 501 "no_mailer" tells the page to fall back to Supabase's own email.
  */
 export async function POST(req: Request) {
@@ -42,9 +43,15 @@ export async function POST(req: Request) {
   if (exists.error) return err("db", "Sign-in isn't ready yet. The database setup is incomplete.", 500);
   if (mode === "signin" && !exists.data) return err("no_account", "No account with this email.", 404);
 
-  const link = await admin.auth.admin.generateLink({ type: "magiclink", email });
-  const code = link.data?.properties?.email_otp;
-  if (link.error || !code) return err("generate", "Could not create a code. Try again.", 500);
+  // Our own short code. Only its hash is kept; the person gets the code by email.
+  const code = newCode();
+  const saved = await admin.from("otp_codes").upsert({
+    email,
+    code_hash: hashCode(email, code, process.env.SUPABASE_SERVICE_ROLE_KEY ?? ""),
+    expires_at: new Date(Date.now() + CODE_TTL_MINUTES * 60_000).toISOString(),
+    attempts: 0,
+  });
+  if (saved.error) return err("db", "Sign-in isn't ready yet. The database setup is incomplete.", 500);
 
   const mail = otpMail(code, locale);
   const sent = await fetch("https://api.resend.com/emails", {
@@ -56,5 +63,5 @@ export async function POST(req: Request) {
   if (!sent?.ok) return err("send", "The email could not be sent. Try again in a moment.", 502);
 
   await admin.from("otp_log").insert({ email, ip });
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, own: true });
 }

@@ -21,6 +21,7 @@ export function OtpLogin({ onSignedIn, mode = "signup", onSwitch }: { onSignedIn
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [missing, setMissing] = useState(false);
+  const [own, setOwn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [wait, setWait] = useState(0);
@@ -54,6 +55,7 @@ export function OtpLogin({ onSignedIn, mode = "signup", onSwitch }: { onSignedIn
         return setError(e.status === 429 ? tx("Too many emails were requested. Wait a minute and try again.") : l.fail);
       }
     }
+    setOwn(Boolean(res && res.status !== 501));
     setStep("code");
     setCode("");
     setWait(COOLDOWN);
@@ -64,9 +66,19 @@ export function OtpLogin({ onSignedIn, mode = "signup", onSwitch }: { onSignedIn
     if (!sb) return;
     setBusy(true);
     setError(null);
-    const { error: e } = await sb.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" });
+    let failure = tx("That code is wrong or has expired. Check the email, or send a new code.");
+    let ok = false;
+    if (own) {
+      // Our own 4-digit code: the server checks it, then Supabase turns its one-time token into a session.
+      const r = await fetch("/api/auth/otp/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: email.trim(), code }) }).catch(() => null);
+      const j = (await r?.json().catch(() => ({}))) as { token_hash?: string; error?: { message?: string } } | undefined;
+      if (r?.ok && j?.token_hash) ok = !(await sb.auth.verifyOtp({ token_hash: j.token_hash, type: "email" })).error;
+      else if (j?.error?.message) failure = tx(j.error.message);
+    } else {
+      ok = !(await sb.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" })).error;
+    }
     setBusy(false);
-    if (e) return setError(tx("That code is wrong or has expired. Check the email, or send a new code."));
+    if (!ok) return setError(failure);
     const given = name.trim().slice(0, 120);
     if (mode === "signup" && given) await sb.from("profiles").update({ display_name: given }).not("id", "is", null);
     onSignedIn();
@@ -86,7 +98,7 @@ export function OtpLogin({ onSignedIn, mode = "signup", onSwitch }: { onSignedIn
         <Button type="submit" className="w-full" loading={busy} disabled={!email.includes("@")}>
           {tx(mode === "signup" ? "Create account" : "Email me a code")}
         </Button>
-        <p className="text-xs text-muted">{tx("No password needed. We email you a 6-digit code each time.")}</p>
+        <p className="text-xs text-muted">{tx("No password needed. We email you a code each time.")}</p>
         {missing && (
           <Notice tone="warning" title={tx("No account with this email yet")}>
             {onSwitch ? (
@@ -107,9 +119,9 @@ export function OtpLogin({ onSignedIn, mode = "signup", onSwitch }: { onSignedIn
         {tx("We sent a code to {email}. It can take a minute, and may land in spam.", { email: email.trim() })}
       </Notice>
       <Field label={tx("Code")} htmlFor={id}>
-        <Input id={id} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,10}" maxLength={10} required autoFocus value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} className="text-center text-xl tracking-[0.4em]" />
+        <Input id={id} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{4,10}" maxLength={10} required autoFocus value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} className="text-center text-xl tracking-[0.4em]" />
       </Field>
-      <Button type="submit" className="w-full" loading={busy} disabled={code.length < 6}>
+      <Button type="submit" className="w-full" loading={busy} disabled={code.length < 4}>
         {tx("Sign in")}
       </Button>
       {error && <Notice tone="error">{error}</Notice>}
