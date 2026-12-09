@@ -1,13 +1,20 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { classifyHost } from "@/lib/sites/config";
+import { MAIN_HOSTS, SITES_ROOT } from "@/lib/sites/env";
 import { isLocale, localePath, negotiateLocale, splitLocale } from "@/i18n/config";
 
 /**
  * 1. Sends every un-prefixed URL to the visitor's language ("/pdf" → "/hy/pdf") so each language has its own indexable URL.
- * 2. Refreshes the Supabase auth session cookie on navigation (no-op when Supabase isn't configured).
+ * 2. Sends requests for a published website (name.smartfiletools.app or a visitor's own domain) to its page.
+ * 3. Refreshes the Supabase auth session cookie on navigation (no-op when Supabase isn't configured).
  */
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  // A published website: every path on its address shows the site, never the app.
+  if (classifyHost(request.headers.get("host"), SITES_ROOT, MAIN_HOSTS).type !== "main") {
+    return NextResponse.rewrite(new URL("/sites-serve", request.url));
+  }
   const { locale } = splitLocale(pathname);
   if (!locale) {
     const cookie = request.cookies.get("NEXT_LOCALE")?.value;

@@ -10,6 +10,7 @@ import { DesignPanel } from "./site-design";
 import { ArrangeFx, EffectsFx, ModelFx, TransformFx, ensureGlScript } from "./site-fx";
 import { HANDLES, NO_CHILDREN, resizeBox, snapTo, track, type Handle } from "./site-drag";
 import { TemplateGallery } from "./site-gallery";
+import { PublishDialog } from "./site-publish";
 import { exportSiteZip, importSiteZip, serializeDoc, stripEditorArtifacts } from "@/lib/workspace/site-export";
 import { DirtyCtx, EditorFrame, Loading, type EditorProps } from "./frame";
 import { ColorBtn, Ic, RB, Sep } from "./doc-icons";
@@ -142,6 +143,7 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
   const zipRef = useRef<HTMLInputElement>(null);
   const bgRef = useRef<HTMLInputElement>(null);
   const [gallery, setGallery] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   // Counts page loads so panels re-read a replaced page.
   const [loads, setLoads] = useState(0);
   const [editing, setEditing] = useState(false);
@@ -797,6 +799,7 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
         <span className="ms-auto flex items-center gap-1">
           <RB label="Import website (.zip or .html)" icon="upload" text="Import" wide onClick={() => zipRef.current?.click()} />
           <RB label="Preview with scripts running" icon="play" text="Preview" wide onClick={() => setPreview(getHtml())} />
+          <RB label="Publish to a free link, or your own domain" icon="upload" text="Publish" wide onClick={() => setPublishing(true)} />
           <RB label="Download HTML + CSS + JS (.zip)" icon="download" text="Download site" wide onClick={download} />
         </span>
       </div>
@@ -1198,6 +1201,8 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
           }}
         />
       )}
+
+      {publishing && <PublishDialog name={name} getHtml={getHtml} onClose={() => setPublishing(false)} />}
 
       {preview !== null && (
         <div className="fixed inset-0 z-[200] flex flex-col bg-black/70 p-3" role="dialog" aria-label={tx("Preview")}>

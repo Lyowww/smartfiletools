@@ -45,7 +45,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/:path*",
+        // Published websites (sites-serve) bring their own sandbox policy, so the app's CSP is not stacked on top.
+        source: "/:path((?!sites-serve).*)",
         headers: [
           { key: "Content-Security-Policy", value: csp },
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" },

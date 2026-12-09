@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MySites } from "@/components/tools/sites/my-sites";
 import { RecentActivity } from "@/components/tools/dashboard/recent-activity";
 import { SavedDocuments } from "@/components/tools/dashboard/saved-documents";
 import { SignOutButton } from "@/components/tools/dashboard/sign-out";
@@ -45,6 +46,8 @@ export default async function DashboardPage({ params }: LocaleParams) {
           <RecentActivity />
         </div>
       </div>
+
+      {session.userId && <MySites />}
 
       {session.userId ? (
         <SavedDocuments userId={session.userId} plan={session.plan} />
