@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     locale,
     path: `/cv-builder/templates/${def.id}`,
     title: fmt(t.cv.tplTitle, { name: def.name }),
-    description: `${fmt(t.cv.tplDesc, { name: def.name })} ${def.desc[locale]}`,
+    description: fmt(t.cv.tplDesc, { name: def.name }),
     absoluteTitle: true,
     keywords: [`${def.name} CV template`, "free CV template", "resume template", "CV builder", "CV template PDF"],
   });

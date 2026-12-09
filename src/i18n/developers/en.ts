@@ -11,9 +11,9 @@ const en: DevStrings = {
   pickBody: "Each part has its own step-by-step guide. One key works for the API and MCP; widgets need no key.",
   sections: {
     pdf: { title: "PDF API", body: "Merge, split, rotate, reorder, watermark, optimize, read text and details, and build PDFs from images." },
-    data: { title: "Data conversion API", body: "CSV, JSON, Excel, RTF, HTML and Markdown, converted in one request." },
+    data: { title: "Data conversion API", body: "CSV, JSON, Excel, RTF, HTML and Markdown, converted in one request. A free beta REST API." },
     cv: { title: "CV and ATS API", body: "Turn CV text into fields, score how screening programs read it, and match it against a job advert." },
-    mcp: { title: "MCP server", body: "Let AI assistants and agents use every API operation as a tool." },
+    mcp: { title: "MCP server", body: "Let AI assistants and agents use every API operation as a tool. Works with any MCP client over HTTP." },
     widgets: { title: "Embeddable widgets", body: "Add a working tool to your page with one iframe. Files stay on your visitor's device." },
   },
   openGuide: "Open the guide",

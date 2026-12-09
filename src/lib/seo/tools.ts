@@ -112,7 +112,7 @@ export const PDF_TOOLS: (ToolEntry & { pdfTool: PdfToolId })[] = [
     id: "pdf-extract", pdfTool: "extract", href: "/pdf/extract", category: "pdf", icon: "extract", indexable: true,
     name: "Extract pages", short: "Save selected pages as a new PDF.",
     metaTitle: "Extract pages from PDF: free online tool",
-    metaDescription: "Select pages by number or range and save them as a new PDF document.",
+    metaDescription: "Select pages by number or range and save them as a new PDF. Free and private, it runs in your browser with no upload.",
     intro: ["Pull out just the pages you need: a signature page, one chapter, or the first page of each form."],
     steps: ["Choose a PDF.", "Enter pages, e.g. 1, 3-5.", "Download the new PDF."],
     faqs: [PRIVACY_FAQ],
@@ -191,8 +191,8 @@ export const OTHER_TOOLS: ToolEntry[] = [
   {
     id: "convert", href: "/convert", category: "convert", icon: "convert", indexable: true,
     name: "File converter", short: "Turn any file into any other: PDF, Word, Excel, PowerPoint, images, HTML and more.",
-    metaTitle: "Free file converter: PDF, DOCX, XLSX, PPTX, HTML, Markdown, images",
-    metaDescription: "Convert PDF, Word, Excel, PowerPoint, HTML, Markdown, TXT, RTF, CSV, TSV, JSON and images (JPG, PNG, WEBP, GIF, BMP, AVIF, SVG) into each other. 150+ conversions, all in your browser.",
+    metaTitle: "Free File Converter: PDF, Word, Excel, Images",
+    metaDescription: "Convert PDF, Word, Excel, PowerPoint, HTML, Markdown, CSV, JSON and images into each other. 150+ conversions, all in your browser.",
     intro: [
       "Pick a file and every format it can become is shown, grouped by family. Documents, spreadsheets, presentations, web pages, data files and images can all be converted into one another where it makes sense.",
       "Everything runs in your browser, so files are never uploaded. Some conversions are approximate: PDF to Word keeps text but not page layout, and Word or HTML to PDF is drawn as page images. Notes appear next to each choice.",
@@ -243,8 +243,8 @@ export const OTHER_TOOLS: ToolEntry[] = [
   {
     id: "file-translator", href: "/translate", category: "write", icon: "translate", indexable: true,
     name: "AI File Translator", short: "Translate up to 10 documents at once into any language and get the same file back.",
-    metaTitle: "Free AI document translator: Word, PDF, PowerPoint, Excel into any language",
-    metaDescription: "Upload up to 10 files (DOCX, PPTX, XLSX, PDF, TXT, SRT, HTML, CSV, JSON) and translate them into any language with AI. You get the same file back, translated. Free, no sign-up.",
+    metaTitle: "Free AI Document Translator for Word, PDF and Excel",
+    metaDescription: "Translate up to 10 files (DOCX, PPTX, XLSX, PDF, TXT, SRT, HTML, CSV, JSON) into any language with AI. You get the same file back, translated. Free.",
     intro: [
       "Upload up to ten documents (PDFs included) and choose a language: Armenian, Russian, English or almost any other. You receive the same kind of file back with the text translated, so slides stay slides, spreadsheets stay spreadsheets and subtitles keep their timing.",
       "AI can make mistakes in places, but the translator is tuned for the most accurate result: it keeps names, numbers and links unchanged, checks every passage, and retries weak ones with a stronger model. Review important documents before you rely on them.",
