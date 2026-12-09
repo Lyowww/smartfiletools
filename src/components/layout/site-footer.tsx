@@ -3,6 +3,7 @@ import { LocalLink } from "@/i18n/provider";
 import { LOCALE_META, LOCALES, localePath, type Locale } from "@/i18n/config";
 import { getDict } from "@/i18n/dictionaries";
 import { localizeTool } from "@/i18n/tool-copy";
+import { PAGE_LABELS } from "@/content/labels";
 import { PDF_TOOLS } from "@/lib/seo/tools";
 import { pairSlug, POPULAR_PAIRS } from "@/lib/convert/pairs";
 import { Icon, ArrowTo } from "@/components/ui/icon";
@@ -48,6 +49,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
               ["/translate", t.nav.translate],
               ["/ai", t.nav.ai],
               ["/exam-ai", t.nav.exam],
+              ["/chrome-extension", PAGE_LABELS[locale].extension],
               ["/developers", "API & MCP"],
               ["/pricing", t.footer.pricing],
               ["/privacy", t.footer.privacy],
