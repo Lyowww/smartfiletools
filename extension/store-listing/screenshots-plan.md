@@ -12,3 +12,6 @@ Take them in Chrome at 100% zoom with a clean profile. Use a window of exactly 1
 
 Also upload (optional): a 440×280 small promo tile with the logo and the line "OCR · PDF · AI". The 128 px icon is `public/icon/128.png`.
 Tip: make the first screenshot in the language of the store page you are filling (EN, HY and RU listings can use their own captions).
+
+## Ready-made images
+`screenshots/en`, `screenshots/hy` and `screenshots/ru` hold the five finished 1280×800 images per language (24-bit PNG, no alpha). They were made from the real built extension (real OCR run, real popup and result windows, real selection overlay) placed on a branded background with the captions above. Upload the set that matches the listing language; use `en` for the default/global screenshots.
