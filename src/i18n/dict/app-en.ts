@@ -266,7 +266,7 @@ export const appEn = {
   privacy: {
     title: "Privacy",
     lead: "Plain-language summary of what happens to your files and data.",
-    desc: "How SmartFileTools handles your files, text and account data.",
+    desc: "How SmartFileTools handles your files, text and account data, and what stays on your own device.",
     sections: [
       { h: "Files stay on your device", p: "PDF tools, OCR, image conversion, file converters and the CV builder run in your browser. Files you open in these tools are not uploaded to our servers. OCR downloads open-source language models from a public CDN; your images are not sent with that request." },
       { h: "AI features", p: "AI tools send only the text you see in the input box, and only after you press Run, Apply or “read with AI” (the CV builder then sends the text of your CV). That text is forwarded to our AI provider (OpenRouter and the model provider it routes to) to generate a response. We don't store your text or the AI's answer. Don't include passwords, ID numbers or other secrets. The helper robot in the corner uses the same provider: when you ask it a question, that question and the last few messages of the chat are sent. Short searches such as “merge pdf” are answered in your browser." },
