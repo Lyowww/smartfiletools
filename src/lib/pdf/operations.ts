@@ -2,7 +2,10 @@
  * Pure PDF operations on byte arrays using pdf-lib. No DOM access, so they run in the browser,
  * in a Web Worker, or in Node tests alike.
  */
-import { degrees, PDFDocument, rgb, StandardFonts } from "pdf-lib";
+import type { PDFDocument } from "pdf-lib";
+
+/** pdf-lib is large, so it is fetched when an operation first runs, not when the page loads. */
+const pdfLib = () => import("pdf-lib");
 
 export class PdfError extends Error {
   constructor(
@@ -15,6 +18,7 @@ export class PdfError extends Error {
 }
 
 export async function loadPdf(bytes: Uint8Array | ArrayBuffer): Promise<PDFDocument> {
+  const { PDFDocument } = await pdfLib();
   try {
     return await PDFDocument.load(bytes, { updateMetadata: false });
   } catch (err) {
@@ -33,6 +37,7 @@ export async function getPageCount(bytes: Uint8Array): Promise<number> {
 }
 
 export async function mergePdfs(files: Uint8Array[]): Promise<Uint8Array> {
+  const { PDFDocument } = await pdfLib();
   if (files.length < 2) throw new PdfError("bad_input", "Add at least two PDFs to merge.");
   const out = await PDFDocument.create();
   for (const bytes of files) {
@@ -45,6 +50,7 @@ export async function mergePdfs(files: Uint8Array[]): Promise<Uint8Array> {
 
 /** Build a new PDF from the given zero-based page indices (order preserved, duplicates allowed). */
 export async function selectPages(bytes: Uint8Array, indices: number[]): Promise<Uint8Array> {
+  const { PDFDocument } = await pdfLib();
   const src = await loadPdf(bytes);
   const count = src.getPageCount();
   if (indices.length === 0) throw new PdfError("bad_input", "Select at least one page.");
@@ -80,6 +86,7 @@ export async function splitPdf(bytes: Uint8Array, groups: number[][]): Promise<U
 
 /** Rotate pages by a multiple of 90°. `indices` omitted = all pages. Rotation is added to the existing one. */
 export async function rotatePages(bytes: Uint8Array, angle: 90 | 180 | 270, indices?: number[]): Promise<Uint8Array> {
+  const { degrees } = await pdfLib();
   const doc = await loadPdf(bytes);
   const targets = new Set(indices ?? doc.getPageIndices());
   doc.getPages().forEach((page, i) => {
@@ -97,6 +104,7 @@ export interface WatermarkOptions {
 }
 
 export async function watermarkPdf(bytes: Uint8Array, opts: WatermarkOptions): Promise<Uint8Array> {
+  const { degrees, rgb, StandardFonts } = await pdfLib();
   const text = opts.text.trim();
   if (!text) throw new PdfError("bad_input", "Enter watermark text.");
   if (text.length > 80) throw new PdfError("bad_input", "Keep the watermark under 80 characters.");
@@ -218,6 +226,7 @@ export interface ImageInput {
 }
 
 export async function imagesToPdf(images: ImageInput[], opts: { pageSize?: PageSize; margin?: number } = {}): Promise<Uint8Array> {
+  const { PDFDocument } = await pdfLib();
   if (images.length === 0) throw new PdfError("bad_input", "Add at least one image.");
   const pageSize = opts.pageSize ?? "a4";
   const margin = Math.max(0, opts.margin ?? (pageSize === "fit" ? 0 : 24));
