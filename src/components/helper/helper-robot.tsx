@@ -7,15 +7,25 @@ import { splitLocale, type Locale } from "@/i18n/config";
 import { localizeMessage } from "@/i18n/errors";
 import { LocalLink, useLocale, useT } from "@/i18n/provider";
 import { isSimpleSearch, placeById, searchPlaces } from "@/lib/helper/catalog";
+import { adviseFile } from "@/lib/helper/file-advice";
+import { inspect, MAX_FILE_BYTES } from "@/lib/workspace/store";
+import { FileCard, type FileText, type HelperFile } from "./file-card";
 import { RobotIcon } from "./robot-icon";
 
-const TEXT: Record<Locale, { name: string; open: string; close: string; teaser: string; hello: string; ask: string; send: string; thinking: string; found: string; fallback: string; note: string; chips: string[] }> = {
+const TEXT: Record<Locale, { name: string; open: string; close: string; teaser: string; hello: string; ask: string; send: string; thinking: string; found: string; fallback: string; note: string; chips: string[]; attach: string; reading: string; dropHere: string; tooBig: string; empty: string; got: string; file: FileText }> = {
   en: {
     name: "Fily", open: "Open the helper", close: "Close", teaser: "Need help finding a tool?",
     hello: "Hi, I’m Fily. Tell me what you want to do and I’ll take you there, or ask me anything.",
     ask: "Ask me anything…", send: "Send", thinking: "Thinking…", found: "Here is what you need:",
     fallback: "These pages should help:", note: "AI can make mistakes. Don’t type passwords or personal numbers.",
     chips: ["Merge PDF", "Text from a photo", "Make a CV", "Is my file uploaded?"],
+    attach: "Add a file", reading: "Looking at your file…", dropHere: "Drop a file here", tooBig: "This file is larger than 100 MB.", empty: "This file is empty.",
+    got: "Here is your file. Choose what to do with it:",
+    file: {
+      openEdit: "Open and edit", openView: "Open", tools: "Tools for this file", convert: "Convert to", fixed: "The name said something else. It is really a {type}, so I fixed the ending.",
+      local: "The file stays on your device.", legacy: "This is an old Office format. Open it in Word, Excel or PowerPoint and save as DOCX, XLSX or PPTX, then add it again.",
+      archive: "This is a ZIP archive. I can show what is inside, but not edit it.", unsupported: "I can’t open this kind of file yet.", openFail: "Could not open the file.",
+    },
   },
   ru: {
     name: "Файли", open: "Открыть помощника", close: "Закрыть", teaser: "Помочь найти нужный инструмент?",
@@ -23,6 +33,13 @@ const TEXT: Record<Locale, { name: string; open: string; close: string; teaser: 
     ask: "Спросите что угодно…", send: "Отправить", thinking: "Думаю…", found: "Вот что вам нужно:",
     fallback: "Эти страницы должны помочь:", note: "ИИ может ошибаться. Не вводите пароли и номера документов.",
     chips: ["Объединить PDF", "Текст с фото", "Создать резюме", "Мой файл куда-то загружается?"],
+    attach: "Добавить файл", reading: "Смотрю ваш файл…", dropHere: "Перетащите файл сюда", tooBig: "Файл больше 100 МБ.", empty: "Файл пустой.",
+    got: "Вот ваш файл. Выберите, что с ним сделать:",
+    file: {
+      openEdit: "Открыть и редактировать", openView: "Открыть", tools: "Инструменты для файла", convert: "Преобразовать в", fixed: "В имени было указано другое. На самом деле это {type}, поэтому я исправил расширение.",
+      local: "Файл остаётся на вашем устройстве.", legacy: "Это старый формат Office. Откройте его в Word, Excel или PowerPoint, сохраните как DOCX, XLSX или PPTX и добавьте снова.",
+      archive: "Это ZIP-архив. Могу показать содержимое, но не редактировать.", unsupported: "Такой файл я пока открыть не могу.", openFail: "Не удалось открыть файл.",
+    },
   },
   hy: {
     name: "Ֆայլի", open: "Բացել օգնականը", close: "Փակել", teaser: "Օգնե՞մ գտնել պետքական գործիքը",
@@ -30,6 +47,13 @@ const TEXT: Record<Locale, { name: string; open: string; close: string; teaser: 
     ask: "Հարցրեք ինչ ուզում եք…", send: "Ուղարկել", thinking: "Մտածում եմ…", found: "Ահա թե ինչ է ձեզ պետք.",
     fallback: "Այս էջերը կօգնեն.", note: "ԱԲ-ն կարող է սխալվել։ Մի գրեք գաղտնաբառեր և անձնական համարներ։",
     chips: ["Միավորել PDF", "Տեքստ լուսանկարից", "Ստեղծել CV", "Իմ ֆայլը վերբեռնվո՞ւմ է"],
+    attach: "Ավելացնել ֆայլ", reading: "Նայում եմ ձեր ֆայլը…", dropHere: "Քաշեք ֆայլն այստեղ", tooBig: "Ֆայլը 100 ՄԲ-ից մեծ է։", empty: "Ֆայլը դատարկ է։",
+    got: "Ահա ձեր ֆայլը։ Ընտրեք՝ ինչ անել դրա հետ.",
+    file: {
+      openEdit: "Բացել և խմբագրել", openView: "Բացել", tools: "Գործիքներ այս ֆայլի համար", convert: "Փոխարկել", fixed: "Անվան մեջ այլ բան էր գրված։ Իրականում սա {type} է, ուստի ուղղեցի վերջավորությունը։",
+      local: "Ֆայլը մնում է ձեր սարքում։", legacy: "Սա Office-ի հին ձևաչափ է։ Բացեք Word-ում, Excel-ում կամ PowerPoint-ում, պահեք որպես DOCX, XLSX կամ PPTX և նորից ավելացրեք։",
+      archive: "Սա ZIP արխիվ է։ Կարող եմ ցույց տալ պարունակությունը, բայց ոչ խմբագրել։", unsupported: "Այս տեսակի ֆայլը դեռ չեմ կարող բացել։", openFail: "Չհաջողվեց բացել ֆայլը։",
+    },
   },
 };
 
@@ -37,6 +61,7 @@ interface Message {
   from: "user" | "bot";
   text: string;
   places?: string[];
+  file?: HelperFile;
 }
 
 const SEEN = "sft-helper-seen";
@@ -51,6 +76,8 @@ export function HelperRobot() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
 
@@ -104,6 +131,24 @@ export function HelperRobot() {
     }
   }
 
+  /** Tells what a file really is from its bytes, then offers to open it or use it in a tool. */
+  async function takeFile(file: File | undefined) {
+    if (!file || busy) return;
+    const reply = (text: string, item?: HelperFile) => setMessages((all) => [...all, { from: "bot", text, file: item }]);
+    setMessages((all) => [...all, { from: "user", text: file.name }]);
+    if (file.size === 0) return reply(s.empty);
+    if (file.size > MAX_FILE_BYTES) return reply(s.tooBig);
+    setBusy(true);
+    try {
+      const detection = await inspect(file, file.name);
+      reply(s.got, { file, detection, advice: adviseFile(detection, file.name) });
+    } catch (err) {
+      reply(err instanceof Error ? err.message : s.file.openFail);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     void ask(input);
@@ -119,8 +164,22 @@ export function HelperRobot() {
           role="dialog"
           aria-label={s.name}
           onKeyDown={(e) => e.key === "Escape" && toggle(false)}
-          className="menu-surface animate-fade-up flex h-[min(32rem,calc(100dvh-13rem))] w-[min(23rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-3xl"
+          onDragOver={(e) => {
+            if (!e.dataTransfer.types.includes("Files")) return;
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragging(false);
+            void takeFile(e.dataTransfer.files[0]);
+          }}
+          className="menu-surface animate-fade-up relative flex h-[min(32rem,calc(100dvh-13rem))] w-[min(23rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-3xl"
         >
+          {dragging && (
+            <div className="absolute inset-0 z-10 grid place-items-center bg-accent-soft/90 text-base font-semibold text-accent backdrop-blur-sm">{s.dropHere}</div>
+          )}
           <header className="flex items-center gap-2 border-b border-[var(--line)] px-4 py-2.5">
             <RobotIcon happy className="size-9" />
             <h2 className="flex-1 font-semibold">{s.name}</h2>
@@ -146,6 +205,7 @@ export function HelperRobot() {
               ) : (
                 <div key={i} className="max-w-[88%] space-y-2">
                   <p className="w-fit rounded-2xl rounded-bl-md bg-accent-soft px-3.5 py-2.5 break-words whitespace-pre-line">{m.text}</p>
+                  {m.file && <FileCard item={m.file} text={s.file} locale={locale} onLeave={() => toggle(false)} />}
                   {m.places?.map((id) => {
                     const place = placeById(id);
                     return (
@@ -166,6 +226,10 @@ export function HelperRobot() {
 
           <form onSubmit={submit} className="space-y-1.5 border-t border-[var(--line)] p-3">
             <div className="flex gap-2">
+              <input ref={picker} type="file" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { void takeFile(e.target.files?.[0]); e.target.value = ""; }} />
+              <button type="button" onClick={() => picker.current?.click()} disabled={busy} aria-label={s.attach} title={s.attach} className="grid size-11 shrink-0 place-items-center rounded-2xl border border-[var(--line)] bg-[var(--glass-a)] text-accent hover:bg-accent-soft disabled:opacity-45">
+                <Icon name="plus" className="size-5" />
+              </button>
               <input ref={field} value={input} onChange={(e) => setInput(e.target.value)} maxLength={400} placeholder={s.ask} aria-label={s.ask} className="min-w-0 flex-1 rounded-2xl border border-[var(--line)] bg-[var(--glass-a)] px-3.5 py-2.5 text-base sm:text-sm" />
               <button type="submit" disabled={busy || input.trim().length < 2} aria-label={s.send} className="grid size-11 shrink-0 place-items-center rounded-2xl bg-accent text-accent-fg disabled:opacity-45">
                 <Icon name="arrow-up" className="size-5" />

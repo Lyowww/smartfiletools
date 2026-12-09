@@ -1,9 +1,12 @@
 "use client";
 
-import { useId, useRef, useState, type DragEvent } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useId, useRef, useState, type DragEvent } from "react";
 import { cn } from "@/lib/core/cn";
 import { formatBytes, validateFile, type FileKind } from "@/lib/core/files";
+import { splitLocale } from "@/i18n/config";
 import { useT } from "@/i18n/provider";
+import { takeHandoff } from "@/lib/helper/file-handoff";
 import { fmt } from "@/i18n/dictionaries";
 import { localizeMessage } from "@/i18n/errors";
 import { Icon } from "./icon";
@@ -42,7 +45,7 @@ export function Dropzone({ accept, multiple, maxBytes, maxFiles = 50, onFiles, t
   const [dragging, setDragging] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
 
-  async function handle(list: FileList | null) {
+  async function handle(list: FileList | File[] | null) {
     if (!list || list.length === 0) return;
     const files = Array.from(list).slice(0, multiple ? maxFiles : 1);
     const ok: File[] = [];
@@ -57,6 +60,15 @@ export function Dropzone({ accept, multiple, maxBytes, maxFiles = 50, onFiles, t
     setErrors(errs);
     if (ok.length) onFiles(ok);
   }
+
+  // A file Fily brought along to this page is added as if it had been dropped here.
+  const { rest: path } = splitLocale(usePathname());
+  useEffect(() => {
+    const brought = takeHandoff(path);
+    // Not cleaned up on purpose: React runs this effect twice in development, and the file is only handed over once.
+    if (brought) void Promise.resolve().then(() => handle([brought]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function onDrop(e: DragEvent) {
     e.preventDefault();

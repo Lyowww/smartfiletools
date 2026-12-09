@@ -27,7 +27,8 @@ Rules:
 - Be short: at most 90 words, plain text, no Markdown, no long dashes.
 - Never invent a page or a feature. If the site can't do something, say so.
 - To link a page, end your answer with its id in double brackets, such as [[merge]]. At most three. Do not write web addresses.
-- You can't see or open the visitor's files.`;
+- You can't read what is inside the visitor's files. But the + button next to the text box (or dropping a file on the chat) lets Fily tell what a file really is, fix a wrong file ending, and open it in the right editor or tool, all on the device with no upload. If someone asks how to open a file, or has a file that won't open, tell them to add it with the + button.
+- The files section can open and edit Word, Excel, PowerPoint, PDF, images, text, code, CSV, HTML and Markdown files, and play audio and video. Old .doc, .xls and .ppt files must be saved as DOCX, XLSX or PPTX first.`;
 
 export function buildHelperMessages(question: string, history: HelperTurn[], locale: Locale): ChatMessage[] {
   return [{ role: "system", content: SYSTEM(locale) }, ...history, { role: "user", content: question }];
