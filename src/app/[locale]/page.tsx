@@ -13,6 +13,7 @@ import { localizeTool } from "@/i18n/tool-copy";
 import { ALL_FORMATS, CONVERSIONS } from "@/lib/convert/registry";
 import { pairSlug, POPULAR_PAIRS } from "@/lib/convert/pairs";
 import { faqLd, howToLd, pageMetadata } from "@/lib/seo/meta";
+import { findSeoPage } from "@/lib/seo/pages";
 import { type LocaleParams, resolveLocale } from "@/lib/seo/tool-route";
 import { OTHER_TOOLS, PDF_TOOLS } from "@/lib/seo/tools";
 import { TEMPLATES } from "@/lib/cv/templates";
@@ -20,12 +21,12 @@ import { TRANSLATE_LANGUAGES } from "@/lib/translate/languages";
 
 export async function generateMetadata({ params }: LocaleParams) {
   const locale = await resolveLocale(params);
-  const t = getDict(locale);
+  const { title, description } = findSeoPage("/")!.text(locale);
   return pageMetadata({
     locale,
     path: "/",
-    title: `${t.site.name} · ${t.site.tagline}`,
-    description: t.site.description,
+    title,
+    description,
     absoluteTitle: true,
     keywords: ["free file converter", "PDF tools", "PDF to Word", "Word to PDF", "OCR", "CV builder", "free CV templates", "Armenian OCR", "конвертер файлов", "PDF инструменты", "ֆայլերի փոխակերպիչ"],
   });

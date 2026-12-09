@@ -5,14 +5,15 @@ import { GlassCard } from "@/components/ui/primitives";
 import { absoluteUrl } from "@/config/site";
 import { LOCALES, localePath, type Locale } from "@/i18n/config";
 import { DEV_SECTIONS, devStrings, type DevSection, type DevStrings } from "@/i18n/developers";
-import { fmt } from "@/i18n/dictionaries";
+import { fmt, getDict } from "@/i18n/dictionaries";
 import { LocalLink } from "@/i18n/provider";
 import { localizeTool } from "@/i18n/tool-copy";
 import { codeSamples, sampleResponse } from "@/lib/api/examples";
 import { paramsSchema } from "@/lib/api/execute";
 import { OPERATIONS, type Operation } from "@/lib/api/operations";
 import { EMBED_TOOLS } from "@/lib/embed/tools";
-import { pageMetadata } from "@/lib/seo/meta";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumbLd, pageMetadata } from "@/lib/seo/meta";
 import { resolveLocale } from "@/lib/seo/tool-route";
 import { Icon } from "@/components/ui/icon";
 
@@ -39,6 +40,13 @@ export default async function DeveloperSectionPage({ params }: Params) {
 
   return (
     <div className="space-y-6">
+      <JsonLd
+        data={breadcrumbLd([
+          { name: getDict(locale).toolPage.breadcrumbHome, path: `/${locale}` },
+          { name: s.title, path: `/${locale}/developers` },
+          { name: s.sections[section].title, path: `/${locale}/developers/${section}` },
+        ])}
+      />
       <header className="space-y-3">
         <LocalLink href="/developers" className="inline-flex items-center gap-1.5 text-sm text-subtle hover:text-fg">
           <Icon name="arrow-left" className="size-4" /> {s.back}
