@@ -165,6 +165,10 @@ export function CvBuilder({ initialTemplate }: { initialTemplate?: CvTemplate })
               ))}
             </Select>
           </div>
+          <label className="flex items-center gap-2 text-xs">
+            <input type="checkbox" checked={cv.credit} onChange={(e) => set("credit", e.target.checked)} className="size-4 accent-[var(--accent)]" />
+            {tx("Show “Made with SmartFileTools” at the bottom")}
+          </label>
           <Button size="sm" icon="download" loading={saving} onClick={() => void download()}>
             {tx("Download")}
           </Button>
@@ -223,10 +227,6 @@ export function CvBuilder({ initialTemplate }: { initialTemplate?: CvTemplate })
             }}
           />
         </div>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={cv.credit} onChange={(e) => set("credit", e.target.checked)} className="size-4 accent-[var(--accent)]" />
-          {tx("Show “Made with SmartFileTools” at the bottom")}
-        </label>
       </GlassCard>
 
       <div className="no-print lg:hidden">
