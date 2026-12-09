@@ -2,11 +2,11 @@
  * CV data model, localisation and helpers. Framework-free.
  */
 export type CvLocale = "en" | "hy" | "ru";
-export type CvTemplate = "classic" | "modern" | "compact" | "minimal" | "elegant" | "executive" | "aurora" | "sidebar" | "midnight" | "paper" | "timeline" | "split";
 export type CvFont = "sans" | "serif" | "mono";
 
-export const CV_TEMPLATE_IDS: readonly CvTemplate[] = ["classic", "modern", "compact", "minimal", "elegant", "executive", "aurora", "sidebar", "midnight", "paper", "timeline", "split"];
-export const CV_ACCENTS = ["#4f46e5", "#0ea5e9", "#14b8a6", "#16a34a", "#f59e0b", "#ef4444", "#ec4899", "#7c3aed", "#334155"] as const;
+export const CV_TEMPLATE_IDS = ["classic", "modern", "compact", "minimal", "elegant", "executive", "aurora", "sidebar", "midnight", "paper", "timeline", "split", "nordic", "bold", "mono", "ribbon", "prime", "pastel", "metro", "studio", "journal", "slate", "coral", "ocean", "graphite", "mint", "corporate", "spotlight", "roadmap", "sunrise", "scholar", "starter", "blocks"] as const;
+export type CvTemplate = (typeof CV_TEMPLATE_IDS)[number];
+export const CV_ACCENTS = ["#4f46e5", "#0ea5e9", "#14b8a6", "#16a34a", "#f59e0b", "#ef4444", "#ec4899", "#7c3aed", "#334155", "#0f766e", "#be123c", "#1e3a8a"] as const;
 
 export interface CvExperience {
   id: string;

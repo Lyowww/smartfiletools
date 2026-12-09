@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Icon } from "@/components/ui/icon";
-import { Textarea } from "@/components/ui/primitives";
 import { useTx } from "@/i18n/editor-strings";
 import { cn } from "@/lib/core/cn";
 import { checkAts, jobVerdict, matchJob, PASS_KEYWORDS, PASS_READABILITY, type Verdict } from "@/lib/cv/ats";
@@ -26,10 +25,9 @@ function Ring({ score }: { score: number }) {
   );
 }
 
-export function CvAts({ cv }: { cv: CvData }) {
+export function CvAts({ cv, advert }: { cv: CvData; advert: string }) {
   const tx = useTx();
   const [open, setOpen] = useState(false);
-  const [advert, setAdvert] = useState("");
   const [all, setAll] = useState(false);
   const { score, checks } = checkAts(cv, { atsTemplate: Boolean(getTemplate(cv.template)?.atsSafe) });
   const failed = checks.filter((c) => !c.ok).sort((a, b) => b.weight - a.weight);
@@ -51,7 +49,7 @@ export function CvAts({ cv }: { cv: CvData }) {
       <div className="space-y-4">
         <div className="space-y-2">
           <p className="text-sm font-medium">{tx("Will you pass for this job?")}</p>
-          <Textarea value={advert} onChange={(e) => setAdvert(e.target.value)} aria-label={tx("Job description")} placeholder={tx("Paste the job description here.")} className="max-h-60 min-h-24" maxLength={12000} />
+          {!advert.trim() && <p className="text-xs text-subtle">{tx("Add the job description in the box above.")}</p>}
           {advert.trim() && !judged && <p className="text-xs text-subtle">{tx("Paste more of the job description to get a result.")}</p>}
           {judged && verdict && (
             <div className="space-y-3 text-sm">

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { runAi } from "@/lib/ai/service";
 import { parseCvAnswer } from "@/lib/cv/ai-changes";
+import { parseTailorAnswer } from "@/lib/cv/tailor";
 import { hasMixedScript } from "@/lib/translate/prompt";
 import { ASSISTANT_TASKS, buildAssistantMessages, buildCvImproveMessages, buildCvMessages, buildEditMessages, buildExamExplainMessages, OUTPUT_LANGUAGES } from "@/lib/ai/prompts";
 import { EDIT_KINDS, isUsableAnswer } from "@/lib/ai/edit";
@@ -28,9 +29,10 @@ const schema = z.discriminatedUnion("feature", [
   }),
   z.object({
     feature: z.literal("cv"),
-    mode: z.enum(["import", "edit"]),
+    mode: z.enum(["import", "edit", "tailor"]),
     content: z.string().trim().min(1).max(30_000),
     instruction: z.string().trim().max(1_000).default(""),
+    job: z.string().trim().max(8_000).default(""),
   }),
   z.object({
     feature: z.literal("exam_explain"),
@@ -71,9 +73,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "bad_request", message: "Say what to change." }, { status: 400 });
   }
 
+  if (input.feature === "cv" && input.mode === "tailor" && input.job.length < 40) {
+    return NextResponse.json({ error: "bad_request", message: "Paste more of the job description." }, { status: 400 });
+  }
+
   const call =
     input.feature === "cv"
-      ? { messages: buildCvMessages(input), chars: input.content.length + input.instruction.length, tokens: Math.min(12_000, input.content.length + 2_000) }
+      ? input.mode === "tailor"
+        ? // A short answer: a handful of suggestions.
+          { messages: buildCvMessages(input), chars: input.content.length + input.job.length, tokens: 1_800 }
+        : { messages: buildCvMessages(input), chars: input.content.length + input.instruction.length, tokens: Math.min(12_000, input.content.length + 2_000) }
       : input.feature === "edit"
       ? // Room for a full rewrite of the file; operations are much shorter.
         { messages: buildEditMessages(input), chars: input.content.length + input.instruction.length, tokens: Math.min(16_000, input.content.length + 2_000) }
@@ -87,6 +96,8 @@ export async function POST(req: Request) {
   const options =
     input.feature === "edit"
       ? { temperature: 0.2, accept: (answer: string) => isUsableAnswer(input.kind, answer, input.content) }
+      : input.feature === "cv" && input.mode === "tailor"
+        ? { temperature: 0.2, accept: (answer: string) => parseTailorAnswer(answer) !== null && !(hasMixedScript(answer.replace(/\\[nrt]/g, " "), "Armenian") && !hasMixedScript(input.content, "Armenian")) }
       : input.feature === "cv"
         ? // Reading a CV copies it, so it is kept literal; an unreadable answer goes to the next model.
           { temperature: 0.1, accept: (answer: string) => parseCvAnswer(answer) !== null && !(hasMixedScript(answer.replace(/\\[nrt]/g, " "), "Armenian") && !hasMixedScript(input.content, "Armenian")) }

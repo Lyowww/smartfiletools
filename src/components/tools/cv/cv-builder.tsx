@@ -14,6 +14,7 @@ import { useLocale, useT } from "@/i18n/provider";
 import { useAi } from "../ai/use-ai";
 import { CV_FORMATS, exportCv, type CvFormat } from "@/lib/cv/export";
 import { CvAts } from "./cv-ats";
+import { CvTailor } from "./cv-tailor";
 import { CvAssistant, CvImport } from "./cv-assistant";
 import { CvForm } from "./cv-form";
 import { CvPreview } from "./cv-preview";
@@ -50,6 +51,7 @@ export function CvBuilder({ initialTemplate }: { initialTemplate?: CvTemplate })
   const [gallery, setGallery] = useState(true);
   const [copied, setCopied] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
+  const [advert, setAdvert] = useState("");
   const [format, setFormat] = useState<CvFormat>("pdf");
   const [saving, setSaving] = useState(false);
   const [confirmNew, setConfirmNew] = useState(false);
@@ -97,6 +99,7 @@ export function CvBuilder({ initialTemplate }: { initialTemplate?: CvTemplate })
   function startNew() {
     setCv(emptyCv(cv.locale));
     setDraft((n) => n + 1);
+    setAdvert("");
     setConfirmNew(false);
     setGallery(true);
     setTab("edit");
@@ -233,7 +236,8 @@ export function CvBuilder({ initialTemplate }: { initialTemplate?: CvTemplate })
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <div className={tab === "edit" ? "no-print min-w-0 space-y-4" : "no-print hidden min-w-0 space-y-4 lg:block"}>
           <CvForm key={`form-${draft}`} cv={cv} set={set} setCv={setCv} />
-          <CvAts key={`ats-${draft}`} cv={cv} />
+          <CvTailor key={`tailor-${draft}`} cv={cv} ai={ai} advert={advert} setAdvert={setAdvert} onApply={setCv} />
+          <CvAts key={`ats-${draft}`} cv={cv} advert={advert} />
         </div>
         <div className={cn("min-w-0 space-y-3 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto", tab === "preview" ? "block" : "hidden lg:block")}>
           <CvAssistant key={`assistant-${draft}`} cv={cv} ai={ai} onApply={setCv} />

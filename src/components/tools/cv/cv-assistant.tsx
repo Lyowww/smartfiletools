@@ -18,7 +18,7 @@ import { Ic } from "@/components/tools/shared/editors/doc-icons";
 type Ai = ReturnType<typeof useAi>;
 
 /** One AI request, returning the answer directly instead of through hook state. */
-async function ask(body: Record<string, unknown>): Promise<{ text: string } | { error: string }> {
+export async function askAi(body: Record<string, unknown>): Promise<{ text: string } | { error: string }> {
   try {
     const res = await fetch("/api/ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const json = (await res.json().catch(() => ({}))) as { text?: string; message?: string };
@@ -57,7 +57,7 @@ export function CvImport({ cv, ai, onImport }: { cv: CvData; ai: Ai; onImport: (
       let why = "";
       if (smart && aiReady) {
         setBusy(tx("The AI is understanding your CV… this can take up to a minute."));
-        const answer = await ask({ feature: "cv", mode: "import", content: text.slice(0, Math.min(30_000, (ai.status?.maxInputChars ?? 6_000) * 4)) });
+        const answer = await askAi({ feature: "cv", mode: "import", content: text.slice(0, Math.min(30_000, (ai.status?.maxInputChars ?? 6_000) * 4)) });
         if ("text" in answer) changes = parseCvAnswer(answer.text)?.changes ?? null;
         else why = tx(answer.error);
         void ai.refresh();
@@ -148,7 +148,7 @@ export function CvAssistant({ cv, ai, onApply }: { cv: CvData; ai: Ai; onApply: 
     if (instruction.trim().length < 2 || busy) return;
     setBusy(true);
     setError("");
-    const answer = await ask({ feature: "cv", mode: "edit", content: cvForAi(cv), instruction: instruction.trim() });
+    const answer = await askAi({ feature: "cv", mode: "edit", content: cvForAi(cv), instruction: instruction.trim() });
     setBusy(false);
     void ai.refresh();
     if ("error" in answer) return setError(tx(answer.error));
