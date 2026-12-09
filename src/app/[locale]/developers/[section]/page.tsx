@@ -12,6 +12,7 @@ import { codeSamples, sampleResponse } from "@/lib/api/examples";
 import { paramsSchema } from "@/lib/api/execute";
 import { OPERATIONS, type Operation } from "@/lib/api/operations";
 import { EMBED_TOOLS } from "@/lib/embed/tools";
+import { DocsViewed } from "@/components/developers/docs-viewed";
 import { JsonLd } from "@/components/seo/json-ld";
 import { breadcrumbLd, pageMetadata } from "@/lib/seo/meta";
 import { resolveLocale } from "@/lib/seo/tool-route";
@@ -40,6 +41,7 @@ export default async function DeveloperSectionPage({ params }: Params) {
 
   return (
     <div className="space-y-6">
+      <DocsViewed />
       <JsonLd
         data={breadcrumbLd([
           { name: getDict(locale).toolPage.breadcrumbHome, path: `/${locale}` },

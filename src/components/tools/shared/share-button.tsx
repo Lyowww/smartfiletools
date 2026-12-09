@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { trackEvent } from "@/components/layout/analytics";
 import { Button } from "@/components/ui/primitives";
 import { copyText } from "@/lib/core/download";
 import { useT } from "@/i18n/provider";
@@ -10,6 +11,7 @@ export function ShareButton() {
   const t = useT();
   const [copied, setCopied] = useState(false);
   async function share() {
+    trackEvent("share_clicked", { page: location.pathname });
     const url = `${location.origin}${location.pathname}`;
     try {
       if (typeof navigator.share === "function") {
