@@ -23,4 +23,3 @@ SmartFileTools brings the free tools of smartfiletools.app into your browser.
 
 Available in English, Armenian and Russian. Made in Yerevan, Armenia.
 
-Keywords: OCR, image to text, Armenian OCR, extract text from image, screenshot to text, PDF tools, PDF to Word, compress PDF, merge PDF, AI translate, AI rewrite, save page as PDF.
