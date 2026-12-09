@@ -1,13 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { Badge, Button, GlassCard } from "@/components/ui/primitives";
 import { useTx } from "@/i18n/editor-strings";
 import { SITE_LIMIT } from "@/lib/sites/config";
 import { PLAN_ENTITLEMENTS } from "@/lib/plans/entitlements";
 import { getSupabaseBrowser } from "@/lib/supabase/browser";
+import { useLocale } from "@/i18n/provider";
 import { useAccount } from "./account";
+
+interface Sub {
+  status: string;
+  current_period_end: string | null;
+  cancel_at_period_end: boolean;
+}
 
 export const PRO_PRICE_AMD = 799;
 
@@ -37,6 +44,10 @@ const FREE_KEEPS = ["Every converter, PDF, OCR, CV and website tool", "Publishin
 export function PlansPage() {
   const tx = useTx();
   const acc = useAccount();
+  const locale = useLocale();
+  const [billing, setBilling] = useState<{ enabled: boolean; price: string } | null>(null);
+  const [sub, setSub] = useState<Sub | null>(null);
+  const [notice, setNotice] = useState<"paid" | null>(null);
   const [waiting, setWaiting] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
@@ -50,6 +61,50 @@ export function PlansPage() {
       off = true;
     };
   }, [acc.userId]);
+
+  const loadSub = useCallback(async () => {
+    const sb = getSupabaseBrowser();
+    if (!sb) return;
+    const { data } = await sb.from("subscriptions").select("status, current_period_end, cancel_at_period_end").eq("user_id", acc.userId).maybeSingle();
+    setSub(data as Sub | null);
+  }, [acc.userId]);
+
+  useEffect(() => {
+    let off = false;
+    fetch("/api/billing/config", { cache: "no-store" }).then((r) => r.json()).then((j) => !off && setBilling(j)).catch(() => !off && setBilling({ enabled: false, price: "" }));
+    Promise.resolve().then(loadSub);
+    return () => {
+      off = true;
+    };
+  }, [loadSub]);
+
+  // Coming back from the payment page: the plan switches a few seconds later, when Polar's confirmation arrives.
+  useEffect(() => {
+    if (!new URLSearchParams(window.location.search).has("upgraded") || acc.plan === "pro") return;
+    Promise.resolve().then(() => setNotice("paid"));
+    let tries = 0;
+    const t = setInterval(() => {
+      acc.refresh();
+      void loadSub();
+      if (++tries >= 20) clearInterval(t);
+    }, 3000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [acc.plan]);
+
+  const go = async (path: "checkout" | "portal") => {
+    setBusy(true);
+    setError(false);
+    try {
+      const r = await fetch(`/api/billing/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ locale }) });
+      const j = (await r.json()) as { url?: string };
+      if (!r.ok || !j.url) throw new Error();
+      window.location.assign(j.url);
+    } catch {
+      setBusy(false);
+      setError(true);
+    }
+  };
 
   const toggle = async () => {
     const sb = getSupabaseBrowser();
@@ -68,6 +123,17 @@ export function PlansPage() {
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{tx("Plans")}</h1>
         <p className="text-muted">{tx("Free stays free. Pro is for people who want more of the AI tools and bigger limits.")}</p>
       </header>
+
+      {notice === "paid" && acc.plan !== "pro" && (
+        <p role="status" className="rounded-2xl bg-accent-soft p-4 text-sm">{tx("Thank you! Your payment is being confirmed. Pro switches on in a few seconds.")}</p>
+      )}
+      {acc.plan === "pro" && (
+        <p role="status" className="rounded-2xl bg-emerald-500/10 p-4 text-sm text-emerald-300">
+          {sub?.current_period_end
+            ? tx(sub.cancel_at_period_end ? "You have Pro until {date}. It will not renew." : "You have Pro. Next payment on {date}.", { date: new Date(sub.current_period_end).toLocaleDateString(locale) })
+            : tx("You have Pro.")}
+        </p>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <GlassCard className="flex flex-col space-y-4 p-6">
@@ -92,11 +158,11 @@ export function PlansPage() {
         <GlassCard strong className="relative flex flex-col space-y-4 overflow-hidden p-6 ring-1 ring-fuchsia-400/40">
           <div aria-hidden className="pointer-events-none absolute -top-20 -right-16 size-64 rounded-full bg-fuchsia-500/25 blur-3xl" />
           <div className="relative flex items-center justify-between">
-            <h2 className="text-xl font-semibold">Pro</h2>
-            <span className="rounded-full bg-gradient-to-r from-accent to-fuchsia-500 px-3 py-1 text-xs font-bold text-white uppercase">{tx("Coming soon")}</span>
+            <h2 className="flex items-center gap-2 text-xl font-semibold">Pro {acc.plan === "pro" && <Badge tone="success">{tx("Your plan")}</Badge>}</h2>
+            <span className="rounded-full bg-gradient-to-r from-accent to-fuchsia-500 px-3 py-1 text-xs font-bold text-white uppercase">{tx(billing?.enabled ? "Available" : "Coming soon")}</span>
           </div>
           <p className="relative">
-            <span className="text-4xl font-bold">{PRO_PRICE_AMD} ֏</span> <span className="text-muted">{tx("per month")}</span>
+            <span className="text-4xl font-bold">{billing?.enabled && billing.price ? billing.price : `${PRO_PRICE_AMD} ֏`}</span> <span className="text-muted">{tx("per month")}</span>
           </p>
           <ul className="relative space-y-2.5 text-sm">
             {["Up to 13 times more AI requests per day", "Files up to 150 MB and 100 files per job", "200 OCR pages per job", "Up to 25 published websites", "Every new AI tool below, first"].map((f) => (
@@ -107,11 +173,23 @@ export function PlansPage() {
             ))}
           </ul>
           <div className="relative mt-auto space-y-2">
-            <Button className="w-full" variant={waiting ? "secondary" : "primary"} loading={busy} disabled={waiting === null} onClick={() => void toggle()}>
-              {waiting ? tx("You're on the list. Tap to leave") : tx("Tell me when Pro launches")}
-            </Button>
-            {error && <p role="alert" className="text-xs text-red-400">{tx("Could not save that. Try again in a moment.")}</p>}
-            <p className="text-center text-xs text-subtle">{tx("No payment is taken now. We will email you once.")}</p>
+            {acc.plan === "pro" ? (
+              billing?.enabled && (
+                <Button className="w-full" variant="secondary" loading={busy} onClick={() => void go("portal")}>
+                  {tx("Manage subscription")}
+                </Button>
+              )
+            ) : billing?.enabled ? (
+              <Button className="w-full" loading={busy} onClick={() => void go("checkout")}>
+                {tx("Upgrade to Pro")}
+              </Button>
+            ) : (
+              <Button className="w-full" variant={waiting ? "secondary" : "primary"} loading={busy} disabled={waiting === null} onClick={() => void toggle()}>
+                {waiting ? tx("You're on the list. Tap to leave") : tx("Tell me when Pro launches")}
+              </Button>
+            )}
+            {error && <p role="alert" className="text-xs text-red-400">{tx("Could not open that. Try again in a moment.")}</p>}
+            <p className="text-center text-xs text-subtle">{billing?.enabled ? tx("Cancel any time. Payments are handled securely by Polar; we never see your card.") : tx("No payment is taken now. We will email you once.")}</p>
           </div>
         </GlassCard>
       </div>

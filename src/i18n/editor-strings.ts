@@ -900,6 +900,15 @@ export const EDITOR_STRINGS: Record<string, [string, string]> = {
   "forever": ["навсегда", "ընդմիշտ"],
   "per month": ["в месяц", "ամսական"],
   "Pro": ["Pro", "Pro"],
+  "Available": ["Доступно", "Հասանելի է"],
+  "Upgrade to Pro": ["Перейти на Pro", "Անցնել Pro-ին"],
+  "Manage subscription": ["Управлять подпиской", "Կառավարել բաժանորդագրությունը"],
+  "Cancel any time. Payments are handled securely by Polar; we never see your card.": ["Отмена в любой момент. Платежи безопасно обрабатывает Polar, мы не видим вашу карту.", "Չեղարկեք ցանկացած պահի։ Վճարումները ապահով մշակում է Polar-ը, մենք չենք տեսնում ձեր քարտը։"],
+  "Could not open that. Try again in a moment.": ["Не удалось открыть. Попробуйте ещё раз.", "Չհաջողվեց բացել։ Փորձեք կրկին։"],
+  "Thank you! Your payment is being confirmed. Pro switches on in a few seconds.": ["Спасибо! Платёж подтверждается. Pro включится через несколько секунд.", "Շնորհակալություն։ Վճարումը հաստատվում է։ Pro-ն կմիանա մի քանի վայրկյանից։"],
+  "You have Pro until {date}. It will not renew.": ["У вас Pro до {date}. Он не продлится.", "Դուք ունեք Pro մինչև {date}։ Այն չի երկարաձգվի։"],
+  "You have Pro. Next payment on {date}.": ["У вас Pro. Следующий платёж {date}.", "Դուք ունեք Pro։ Հաջորդ վճարումը՝ {date}։"],
+  "You have Pro.": ["У вас Pro.", "Դուք ունեք Pro։"],
 };
 
 export type Tx = (text: string, vars?: Record<string, string | number>) => string;

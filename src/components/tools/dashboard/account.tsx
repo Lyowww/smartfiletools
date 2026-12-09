@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { effectivePlan, type PlanId } from "@/lib/plans/entitlements";
 import { getSupabaseBrowser } from "@/lib/supabase/browser";
 
@@ -11,6 +11,8 @@ export interface Account {
   plan: PlanId;
   /** False until the profile has loaded (the page shows placeholders, never blocks). */
   ready: boolean;
+  /** Re-read the plan, e.g. right after a payment. */
+  refresh: () => void;
 }
 
 const Ctx = createContext<Account | null>(null);
@@ -25,17 +27,16 @@ export function useAccount(): Account {
 export function AccountProvider({ userId, email, children }: { userId: string; email: string; children: ReactNode }) {
   const [profile, setProfile] = useState<{ name: string | null; plan: PlanId } | null>(null);
 
-  useEffect(() => {
-    let off = false;
+  const load = useCallback(async () => {
     const sb = getSupabaseBrowser();
     if (!sb) return;
-    Promise.resolve(sb.from("profiles").select("display_name, plan, plan_expires_at").eq("id", userId).maybeSingle()).then(({ data }) => {
-      if (!off) setProfile({ name: data?.display_name ?? null, plan: effectivePlan(data ?? { plan: "free" }) });
-    });
-    return () => {
-      off = true;
-    };
+    const { data } = await sb.from("profiles").select("display_name, plan, plan_expires_at").eq("id", userId).maybeSingle();
+    setProfile({ name: data?.display_name ?? null, plan: effectivePlan(data ?? { plan: "free" }) });
   }, [userId]);
 
-  return <Ctx.Provider value={{ userId, email, name: profile?.name ?? null, plan: profile?.plan ?? "free", ready: profile !== null }}>{children}</Ctx.Provider>;
+  useEffect(() => {
+    Promise.resolve().then(load);
+  }, [load]);
+
+  return <Ctx.Provider value={{ userId, email, name: profile?.name ?? null, plan: profile?.plan ?? "free", ready: profile !== null, refresh: () => void load() }}>{children}</Ctx.Provider>;
 }
