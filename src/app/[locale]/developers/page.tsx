@@ -8,6 +8,7 @@ import { LocalLink } from "@/i18n/provider";
 import { API_ERRORS, type ApiErrorCode } from "@/lib/api/errors";
 import { API_LIMITS } from "@/lib/api/limits";
 import { OPERATIONS } from "@/lib/api/operations";
+import { DocsViewed } from "@/components/developers/docs-viewed";
 import { JsonLd } from "@/components/seo/json-ld";
 import { breadcrumbLd, pageMetadata } from "@/lib/seo/meta";
 import { type LocaleParams, resolveLocale } from "@/lib/seo/tool-route";
@@ -30,6 +31,7 @@ export default async function DevelopersPage({ params }: LocaleParams) {
 
   return (
     <div className="space-y-8">
+      <DocsViewed />
       <JsonLd data={breadcrumbLd([{ name: home, path: `/${locale}` }, { name: s.title, path: `/${locale}/developers` }])} />
       <header className="space-y-3">
         <Badge tone="success">{s.beta}</Badge>

@@ -34,6 +34,15 @@ const saved = () => {
   }
 };
 
+/**
+ * Records a named event. It does nothing unless Google Analytics is configured and the visitor agreed,
+ * and it never sends file names, text or anything the visitor typed.
+ */
+export function trackEvent(name: "tool_used" | "file_processed" | "share_clicked" | "api_docs_viewed", params: Record<string, string | number> = {}) {
+  const gtag = (window as unknown as Gtag).gtag;
+  if (gtag) gtag("event", name, params);
+}
+
 /** Google Analytics, only when configured and only after the visitor agrees. */
 export function Analytics() {
   const tx = useTx();
