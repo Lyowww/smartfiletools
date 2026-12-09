@@ -13,6 +13,7 @@ export function languageAlternates(path: string): Record<string, string> {
 /** Complete, consistent metadata for a localized page (canonical, hreflang, Open Graph, Twitter). */
 export function pageMetadata(opts: { locale: Locale; path: string; title: string; description: string; noindex?: boolean; keywords?: string[]; absoluteTitle?: boolean }): Metadata {
   const url = absoluteUrl(localePath(opts.locale, opts.path));
+  const image = absoluteUrl(`/og/${opts.locale}${opts.path === "/" ? "/index" : opts.path}.png`);
   return {
     title: opts.absoluteTitle ? { absolute: opts.title } : opts.title,
     description: opts.description,
@@ -26,8 +27,9 @@ export function pageMetadata(opts: { locale: Locale; path: string; title: string
       url,
       locale: LOCALE_META[opts.locale].og,
       alternateLocale: LOCALES.filter((l) => l !== opts.locale).map((l) => LOCALE_META[l].og),
+      images: [{ url: image, width: 1200, height: 630, alt: opts.title }],
     },
-    twitter: { card: "summary_large_image", title: opts.title, description: opts.description },
+    twitter: { card: "summary_large_image", title: opts.title, description: opts.description, images: [image] },
     robots: opts.noindex ? { index: false, follow: false } : { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
   };
 }

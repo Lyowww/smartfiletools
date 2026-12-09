@@ -35,6 +35,13 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // The public API reads PDF text with pdf.js, which has to load its own files at run time.
   serverExternalPackages: ["pdfjs-dist"],
+  async redirects() {
+    return [
+      // The public API documentation lives at /developers.
+      { source: "/:locale(en|hy|ru)/api-docs", destination: "/:locale/developers", permanent: true },
+      { source: "/api-docs", destination: "/en/developers", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {
