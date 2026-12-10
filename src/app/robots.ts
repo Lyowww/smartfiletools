@@ -19,6 +19,7 @@ export default function robots(): MetadataRoute.Robots {
       // AI search crawlers are welcome: the whole site is public, free information.
       {
         userAgent: [
+          "Googlebot",
           "GPTBot",
           "OAI-SearchBot",
           "ChatGPT-User",

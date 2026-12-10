@@ -2,14 +2,16 @@ import { appEn } from "./app-en";
 const en = {
   site: {
     name: "SmartFileTools",
+    /** The one-line description used on the home page, in metadata, structured data and the footer. */
+    oneLiner: "SmartFileTools — free online PDF tools, converter, Armenian OCR and AI CV builder. No sign-up, no watermark.",
     tagline:
       "Free online file tools: convert, edit and read popular document formats in your browser.",
     description:
-      "100% free online file converter and PDF tools: convert PDF, Word, Excel, PowerPoint, images, HTML and more. OCR with Armenian support, free CV builder with 12+ templates and AI help. No sign-up, no upload, no watermark.",
+      "100% free online file converter and PDF tools: convert PDF, Word, Excel, PowerPoint, images, HTML and more. OCR with Armenian support, free CV builder with 33 templates and AI help. No sign-up, no upload, no watermark.",
   },
   seo: {
     homeTitle: "SmartFileTools · Free PDF Tools, Converter, OCR & CV",
-    homeDescription: "Free online PDF tools, file converter, OCR with Armenian and a CV builder. No sign-up, no watermark. PDF, Word and image tools run in your browser.",
+    homeDescription: "SmartFileTools — free online PDF tools, converter, Armenian OCR and AI CV builder. No sign-up, no watermark.",
   },
   nav: {
     files: "Files",
@@ -530,7 +532,7 @@ const en = {
     freeTitle: "Free, forever",
     bullets: [
       "All PDF tools, OCR and file conversions in your browser",
-      "CV Studio with 12 templates and PDF export",
+      "CV Studio with 33 templates and PDF export",
       "Exam & Study AI answers and AI writing help",
       "No sign-up, no watermark, no file upload for core tools",
     ],

@@ -15,7 +15,7 @@ const TAGLINE: Record<Locale, string> = {
 };
 
 /** Tools that run on the device may say so; AI, API and info pages only say they are free. */
-const ON_DEVICE = /^\/(pdf|convert|cv-builder|image-to-text|armenian-ocr)(\/|$)/;
+const ON_DEVICE = /^\/(pdf|convert|cv-builder|armenian-cv-builder|cv|image-to-text|armenian-ocr)(\/|$)/;
 const FREE: Record<Locale, string> = { en: "Free to use", hy: "Անվճար", ru: "Бесплатно" };
 
 async function font(origin: string, file: string) {

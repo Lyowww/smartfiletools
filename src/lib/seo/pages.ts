@@ -12,6 +12,12 @@ import { ALL_PAIRS, pairSlug } from "@/lib/convert/pairs";
 import { FORMAT_INFO } from "@/lib/convert/registry";
 import { TEMPLATES } from "@/lib/cv/templates";
 import { ABOUT } from "@/content/about";
+import { compareCopy } from "@/content/cv/compare";
+import { CV_EXAMPLES, exampleCopy } from "@/content/cv/examples";
+import { CV_GUIDES, guideCopy } from "@/content/cv/guides";
+import { cvLanding } from "@/content/cv/landing";
+import { cvUi } from "@/content/cv/ui";
+import { ARMENIAN_CV_ALTERNATES, ARMENIAN_CV_PATH, CV_BUILDER_PATH, CV_COMPARE_PATH, CV_HUB_PATH, CV_MODIFIED, cvBuilderAlternates, cvExamplePath, cvGuidePath } from "@/lib/cv/routes";
 import { COMPARE_STRINGS, COMPETITORS, fill } from "@/content/compare";
 import { EXTENSION } from "@/content/extension";
 import { pairTitle } from "./pair-title";
@@ -35,6 +41,10 @@ export interface SeoPage {
   /** When the page's content last changed in a way worth telling search engines (YYYY-MM-DD). */
   updated: string;
   text(locale: Locale): PageText;
+  /** Languages the page exists in; all of them when left out. */
+  locales?: readonly Locale[];
+  /** hreflang group (paths with their language prefix) when it isn't the same path in every language. */
+  alternates?(locale: Locale): Record<string, string>;
 }
 
 /**
@@ -45,7 +55,7 @@ export const UPDATED = {
   home: "2026-12-09",
   tools: "2026-12-09",
   converter: "2026-12-10",
-  cv: "2026-12-09",
+  cv: "2026-12-10",
   developers: "2026-12-08",
   info: "2026-12-09",
 } as const;
@@ -84,6 +94,8 @@ function build(): SeoPage[] {
   for (const base of ALL_TOOLS) {
     if (!base.indexable || (base.flag && !FLAGS[base.flag]) || hrefs.has(base.href)) continue;
     hrefs.add(base.href);
+    // The CV landing page has its own copy; it is added with the other CV pages below.
+    if (base.href === CV_BUILDER_PATH) continue;
     list.push({
       path: base.href,
       kind: "tool",
@@ -96,6 +108,8 @@ function build(): SeoPage[] {
       },
     });
   }
+
+  addCvPages(list);
 
   for (const def of TEMPLATES) {
     list.push({
@@ -190,6 +204,33 @@ function build(): SeoPage[] {
   });
 
   return list;
+}
+
+function addCvPages(list: SeoPage[]) {
+  const add = (page: Pick<SeoPage, "path" | "priority" | "text"> & Partial<SeoPage>) => list.push({ kind: "info", freq: "monthly", updated: CV_MODIFIED, ...page });
+  const landing = (locale: Locale, variant: "general" | "armenian"): PageText => {
+    const c = cvLanding(locale, variant);
+    return { title: c.metaTitle, description: c.metaDescription, heading: c.h1 };
+  };
+  add({ path: CV_BUILDER_PATH, kind: "tool", priority: 0.9, alternates: cvBuilderAlternates, text: (l) => landing(l, l === "en" ? "general" : "armenian") });
+  add({ path: ARMENIAN_CV_PATH, kind: "tool", priority: 0.9, locales: ["en"], alternates: () => ARMENIAN_CV_ALTERNATES, text: () => landing("en", "armenian") });
+  add({ path: CV_HUB_PATH, kind: "hub", priority: 0.8, text: (l) => ({ title: cvUi(l).hubMetaTitle, description: cvUi(l).hubMetaDescription, heading: cvUi(l).hub }) });
+  for (const e of CV_EXAMPLES) {
+    add({ path: cvExamplePath(e.slug), priority: 0.7, text: (l) => {
+      const c = exampleCopy(l, e.slug);
+      return { title: c.metaTitle, description: c.metaDescription, heading: c.h1 };
+    } });
+  }
+  for (const slug of CV_GUIDES) {
+    add({ path: cvGuidePath(slug), priority: 0.7, text: (l) => {
+      const c = guideCopy(l, slug);
+      return { title: c.metaTitle, description: c.metaDescription, heading: c.h1 };
+    } });
+  }
+  add({ path: CV_COMPARE_PATH, priority: 0.7, text: (l) => {
+    const c = compareCopy(l);
+    return { title: c.metaTitle, description: c.metaDescription, heading: c.h1 };
+  } });
 }
 
 let cached: SeoPage[] | null = null;

@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
   return {
     metadataBase: new URL(SITE.url),
     title: { default: `${t.site.name} · ${t.site.tagline}`, template: `%s · ${t.site.name}` },
-    description: t.site.description,
+    description: t.site.oneLiner,
     applicationName: t.site.name,
     authors: [{ name: t.site.name }],
     creator: t.site.name,
@@ -82,7 +82,7 @@ export default async function LocaleLayout({ children, params }: Props) {
           <HelperRobot />
           <Analytics />
         </I18nProvider>
-        <JsonLd data={siteLd(locale, dict.site.description)} />
+        <JsonLd data={siteLd(locale, dict.site.oneLiner)} />
       </body>
     </html>
   );

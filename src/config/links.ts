@@ -8,6 +8,7 @@ const env = (v: string | undefined) => (v ?? "").trim();
 export const CHROME_STORE_URL =
   env(process.env.NEXT_PUBLIC_CHROME_STORE_URL) || "https://chromewebstore.google.com/detail/smartfiletools-ocr-pdf-ai/godpfllbmjdjakimajhfbdlamipdjibp";
 
+// TODO: set NEXT_PUBLIC_SAMEAS_GITHUB, NEXT_PUBLIC_SAMEAS_LINKEDIN and NEXT_PUBLIC_SAMEAS_PRODUCTHUNT in Vercel.
 /** Profiles that belong to SmartFileTools, used as Organization "sameAs" in structured data. */
 export const SAME_AS: string[] = [
   process.env.NEXT_PUBLIC_SAMEAS_LINKEDIN,

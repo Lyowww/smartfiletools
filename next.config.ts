@@ -65,6 +65,8 @@ const nextConfig: NextConfig = {
       // The public API documentation lives at /developers.
       { source: "/:locale(en|hy|ru)/api-docs", destination: "/:locale/developers", permanent: true },
       { source: "/api-docs", destination: "/en/developers", permanent: true },
+      // The "Armenian CV builder" page is English only; in Armenian and Russian it is the CV builder itself.
+      { source: "/:locale(hy|ru)/armenian-cv-builder", destination: "/:locale/cv-builder", permanent: true },
     ];
   },
   async headers() {
