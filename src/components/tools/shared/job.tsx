@@ -17,6 +17,7 @@ import {
 import { downloadBlob } from "@/lib/core/download";
 import { formatBytes } from "@/lib/core/files";
 import { recordActivity } from "@/lib/core/history";
+import { trackFileProcessed } from "@/lib/gtag";
 import { fmt } from "@/i18n/dictionaries";
 import { localizeMessage } from "@/i18n/errors";
 import { useT } from "@/i18n/provider";
@@ -52,6 +53,7 @@ export function useJob(tool: string) {
         );
         setState({ status: "done", ...res });
         recordActivity({ tool, label, fileName });
+        if (res.outputs.length) trackFileProcessed(tool);
       } catch (err) {
         setState({
           status: "error",

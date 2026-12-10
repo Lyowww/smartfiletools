@@ -7,6 +7,7 @@ import { Button, Field, GlassCard, Input, Notice, Progress, Select } from "@/com
 import { downloadBlob } from "@/lib/core/download";
 import { extensionOf, formatBytes } from "@/lib/core/files";
 import { recordActivity } from "@/lib/core/history";
+import { trackFileProcessed } from "@/lib/gtag";
 import { fmt } from "@/i18n/dictionaries";
 import { localizeMessage } from "@/i18n/errors";
 import { useLocale, useT } from "@/i18n/provider";
@@ -109,6 +110,7 @@ export function TranslateTool() {
         });
         set(f, { state: "done", result });
         recordActivity({ tool: "translate", label: `Translate: ${target}`, fileName: f.name });
+        trackFileProcessed("translate");
       } catch (err) {
         if ((err as Error).name === "AbortError") break;
         const raw = err instanceof Error ? err.message : "Something went wrong.";

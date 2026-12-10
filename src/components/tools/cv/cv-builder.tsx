@@ -6,6 +6,7 @@ import { Button, GlassCard, Notice, Segmented } from "@/components/ui/primitives
 import { Select } from "@/components/ui/select";
 import { copyText, downloadBlob } from "@/lib/core/download";
 import { recordActivity } from "@/lib/core/history";
+import { trackFileProcessed } from "@/lib/gtag";
 import { cn } from "@/lib/core/cn";
 import { CV_ACCENTS, cvToPlainText, emptyCv, parseCvJson, sampleCv, type CvData, type CvFont, type CvLocale, type CvTemplate } from "@/lib/cv/model";
 import { TEMPLATES } from "@/lib/cv/templates";
@@ -116,6 +117,7 @@ export function CvBuilder({ initialTemplate }: { initialTemplate?: CvTemplate })
       const sheet = sheetRef.current.querySelector<HTMLElement>(".cv-sheet")!;
       for (const file of await exportCv(cv, format, sheet)) downloadBlob(file.blob, file.name);
       recordActivity({ tool: "cv", label: `CV downloaded as ${format.toUpperCase()}` });
+      trackFileProcessed("cv-export");
     } catch {
       setImportError(tx("Couldn't create the file. Please try again."));
     } finally {

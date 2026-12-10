@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { localizeMessage } from "@/i18n/errors";
 import { useT } from "@/i18n/provider";
+import { trackFileProcessed } from "@/lib/gtag";
 
 export interface AiStatus {
   configured: boolean;
@@ -59,6 +60,7 @@ export function useAi() {
         setState({ status: "error", code: json.error ?? String(res.status), message: localizeMessage(json.message ?? "AI is temporarily unavailable.", t) });
       } else {
         setState({ status: "done", text: json.text, model: json.model ?? "" });
+        trackFileProcessed(`ai-${String(body.feature)}`);
         if (typeof json.remaining === "number") setStatus((s) => (s ? { ...s, remaining: json.remaining! } : s));
       }
     } catch {

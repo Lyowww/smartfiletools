@@ -7,6 +7,7 @@ import { Badge, Button, GlassCard, Notice, Progress, Textarea } from "@/componen
 import { cn } from "@/lib/core/cn";
 import { copyText, downloadBlob } from "@/lib/core/download";
 import { recordActivity } from "@/lib/core/history";
+import { trackFileProcessed } from "@/lib/gtag";
 import { OCR_LANGUAGES, type OcrLanguageCode } from "@/lib/ocr/languages";
 import { confidenceLabel, TesseractOcrEngine, type OcrResult } from "@/lib/ocr/tesseract";
 import { fmt } from "@/i18n/dictionaries";
@@ -63,6 +64,7 @@ export function OcrTool({ defaultLangs = ["eng"], onText }: { defaultLangs?: Ocr
           setNote(o.nativeNote);
           setStatus(null);
           recordActivity({ tool: "ocr", label: "PDF text extracted", fileName: target.name });
+          if (txt) trackFileProcessed("ocr");
           return;
         }
         const limit = CLIENT_LIMITS.ocrPagesPerJob;
@@ -86,6 +88,7 @@ export function OcrTool({ defaultLangs = ["eng"], onText }: { defaultLangs?: Ocr
       setText(joined);
       if (!joined.trim()) setError(o.noText);
       recordActivity({ tool: "ocr", label: `OCR (${langs.join("+")})`, fileName: target.name });
+      if (joined.trim()) trackFileProcessed("ocr");
     } catch (err) {
       const msg = err instanceof Error ? err.message : "";
       setError(/fetch|network|load/i.test(msg) ? o.modelFail : msg ? localizeMessage(msg, t) : o.failed);

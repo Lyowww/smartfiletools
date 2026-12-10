@@ -9,6 +9,7 @@ import { useFileDrop } from "@/components/ui/use-file-drop";
 import { fmt } from "@/i18n/dictionaries";
 import { useT } from "@/i18n/provider";
 import { recordActivity } from "@/lib/core/history";
+import { trackFileProcessed } from "@/lib/gtag";
 import { applyCvChanges, cvForAi, parseCvAnswer } from "@/lib/cv/ai-changes";
 import { emptyCv, type CvData, type CvLocale } from "@/lib/cv/model";
 import { parseCvText } from "@/lib/cv/parse-text";
@@ -23,7 +24,10 @@ export async function askAi(body: Record<string, unknown>): Promise<{ text: stri
   try {
     const res = await fetch("/api/ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const json = (await res.json().catch(() => ({}))) as { text?: string; message?: string };
-    return res.ok && json.text ? { text: json.text } : { error: json.message ?? "AI is temporarily unavailable." };
+    if (!res.ok || !json.text) return { error: json.message ?? "AI is temporarily unavailable." };
+    // An import only fills in the form; the result comes when the CV is downloaded.
+    if (body.mode !== "import") trackFileProcessed("ai-cv");
+    return { text: json.text };
   } catch {
     return { error: "Couldn't reach the server. Check your connection." };
   }

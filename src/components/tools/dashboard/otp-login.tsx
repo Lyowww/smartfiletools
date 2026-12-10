@@ -1,9 +1,11 @@
 "use client";
 
+import type { User, VerifyOtpParams } from "@supabase/supabase-js";
 import { useEffect, useId, useState } from "react";
 import { Button, Field, Input, Notice } from "@/components/ui/primitives";
 import { useTx } from "@/i18n/editor-strings";
 import { useLocale, useT } from "@/i18n/provider";
+import { isNewUser, trackSignup } from "@/lib/gtag";
 import { getSupabaseBrowser } from "@/lib/supabase/browser";
 
 type Step = "email" | "code";
@@ -68,15 +70,24 @@ export function OtpLogin({ onSignedIn, mode = "signup", onSwitch }: { onSignedIn
     setError(null);
     let failure = tx("That code is wrong or has expired. Check the email, or send a new code.");
     let ok = false;
+    let user: User | null = null;
+    const redeem = async (params: VerifyOtpParams) => {
+      const { data, error: e } = await sb.auth.verifyOtp(params);
+      user = e ? null : data.user;
+      return !e;
+    };
     if (own) {
       // Our own 4-digit code: the server checks it, then Supabase turns its one-time token into a session.
       const r = await fetch("/api/auth/otp/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: email.trim(), code }) }).catch(() => null);
       const j = (await r?.json().catch(() => ({}))) as { token_hash?: string; error?: { message?: string } } | undefined;
-      if (r?.ok && j?.token_hash) ok = !(await sb.auth.verifyOtp({ token_hash: j.token_hash, type: "email" })).error;
+      if (r?.ok && j?.token_hash) ok = await redeem({ token_hash: j.token_hash, type: "email" });
       else if (j?.error?.message) failure = tx(j.error.message);
     } else {
-      ok = !(await sb.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" })).error;
+      ok = await redeem({ email: email.trim(), token: code.trim(), type: "email" });
     }
+    // Only for the sign-in that created the account. Awaited, because onSignedIn may leave the page.
+    const created = user as User | null; // assigned inside redeem, which TypeScript can't follow
+    if (created && isNewUser(created)) await trackSignup(created.id);
     setBusy(false);
     if (!ok) return setError(failure);
     const given = name.trim().slice(0, 120);

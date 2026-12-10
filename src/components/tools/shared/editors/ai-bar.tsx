@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button, Input } from "@/components/ui/primitives";
 import { useTx } from "@/i18n/editor-strings";
 import type { EditKindAi } from "@/lib/ai/edit";
+import { trackFileProcessed } from "@/lib/gtag";
 
 /** How an editor shows the AI its content and takes the changes back. */
 export interface AiAdapter {
@@ -34,6 +35,7 @@ export function AiBar({ adapter, onChange }: { adapter: AiAdapter; onChange: () 
       const body = (await res.json().catch(() => ({}))) as { text?: string; message?: string; remaining?: number };
       if (!res.ok || !body.text) throw new Error(body.message ?? tx("AI is unavailable right now. Please try again."));
       const done = await adapter.apply(body.text);
+      trackFileProcessed("ai-edit");
       setUndo(done.undo ? { run: done.undo } : null);
       setStatus({ text: done.note || tx("Done."), left: body.remaining });
       setInstruction("");

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTx } from "@/i18n/editor-strings";
 import { moveItems } from "@/lib/core/reorder";
+import { trackFileProcessed } from "@/lib/gtag";
 import { useSortable } from "../shared/use-sortable";
 import { fmt } from "@/i18n/dictionaries";
 import { LocalLink, useT } from "@/i18n/provider";
@@ -233,6 +234,7 @@ function PdfToTextOptions({ pdf }: { pdf: LoadedPdf }) {
       .then((r) => {
         setText(r.pages.map((pg, i) => `[${fmt(p.pageWord, { n: i + 1 })}]\n${pg}`).join("\n\n"));
         setScanned(r.likelyScanned);
+        if (r.pages.join("").trim()) trackFileProcessed("pdf-to-text");
       })
       .catch(() => setError(p.textFail));
   }, [pdf.bytes, p.pageWord, p.textFail]);
