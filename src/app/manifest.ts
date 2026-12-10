@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "SmartFileTools — free online PDF tools, converter, Armenian OCR and AI CV builder. No sign-up, no watermark.",
     start_url: "/",
     display: "standalone",
-    background_color: "#0b0b14",
-    theme_color: "#6366f1",
+    background_color: "#030304",
+    theme_color: "#0b0b0e",
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
       { src: "/icons/192.png", sizes: "192x192", type: "image/png", purpose: "any" },

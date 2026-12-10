@@ -22,7 +22,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ fil
   const logo = icon.maskable ? Math.round(icon.size * 0.62) : icon.size;
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: icon.maskable ? "#5b6cf0" : "transparent" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: icon.maskable ? "#0b0b0e" : "transparent" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={src} width={logo} height={logo} alt="" />
       </div>

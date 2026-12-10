@@ -3,20 +3,18 @@ import { InstallButton } from "./install-button";
 import { LocalLink } from "@/i18n/provider";
 import { LOCALE_META, LOCALES, localePath, type Locale } from "@/i18n/config";
 import { getDict } from "@/i18n/dictionaries";
-import { localizeTool } from "@/i18n/tool-copy";
 import { PAGE_LABELS } from "@/content/labels";
-import { cvUi } from "@/content/cv/ui";
-import { PDF_TOOLS } from "@/lib/seo/tools";
-import { pairSlug, POPULAR_PAIRS } from "@/lib/convert/pairs";
-import { Icon, ArrowTo } from "@/components/ui/icon";
+import { sections } from "@/config/sections";
+import { sectionStrings } from "@/i18n/sections";
+import { Icon } from "@/components/ui/icon";
 
 export function SiteFooter({ locale }: { locale: Locale }) {
   const t = getDict(locale);
   const link = "text-muted transition hover:text-fg hover:translate-x-0.5 inline-block";
   return (
     <footer className="no-print mx-auto mt-28 max-w-6xl px-4 pb-28 sm:pb-12">
-      <div className="glass-strong snow-roof rounded-[32px] p-8 sm:p-10">
-        <div className="grid gap-10 lg:grid-cols-[1.3fr_1fr_1fr_1.2fr]">
+      <div className="glass-strong snow-roof rounded-[28px] p-8 sm:p-10">
+        <div className="grid gap-10 lg:grid-cols-[1fr_2.6fr]">
           <div className="space-y-4">
             <Logo />
             <p className="max-w-xs text-sm leading-relaxed text-muted">{t.site.oneLiner}</p>
@@ -34,50 +32,34 @@ export function SiteFooter({ locale }: { locale: Locale }) {
               ))}
             </ul>
           </div>
-          <FooterCol title={t.footer.colPdf}>
-            {PDF_TOOLS.slice(0, 8).map((tool) => (
-              <li key={tool.id}>
-                <LocalLink href={tool.href} className={link}>
-                  {localizeTool(tool, locale).name}
-                </LocalLink>
-              </li>
+          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
+            {sections(locale).map((section) => (
+              <FooterCol key={section.id} title={section.name} color={section.color}>
+                {section.items.slice(0, 7).map((item) => (
+                  <li key={item.href}>
+                    <LocalLink href={item.href} className={link}>
+                      {item.label}
+                    </LocalLink>
+                  </li>
+                ))}
+              </FooterCol>
             ))}
-          </FooterCol>
-          <FooterCol title={t.footer.colTools}>
-            {[
-              ["/convert", t.nav.convert],
-              ["/image-to-text", t.nav.ocr],
-              ["/armenian-ocr", "Armenian OCR"],
-              ["/cv-builder", t.nav.cv],
-              ["/cv", cvUi(locale).hub],
-              ["/translate", t.nav.translate],
-              ["/ai", t.nav.ai],
-              ["/exam-ai", t.nav.exam],
-              ["/chrome-extension", PAGE_LABELS[locale].extension],
-              ["/compare", PAGE_LABELS[locale].compare],
-              ["/about", PAGE_LABELS[locale].about],
-              ["/developers", "API & MCP"],
-              ["/pricing", t.footer.pricing],
-              ["/privacy", t.footer.privacy],
-            ].map(([href, label]) => (
-              <li key={href}>
-                <LocalLink href={href!} className={link}>
-                  {label}
-                </LocalLink>
-              </li>
-            ))}
-          </FooterCol>
-          <FooterCol title={t.footer.colConvert}>
-            {POPULAR_PAIRS.slice(0, 10).map(([a, b]) => (
-              <li key={pairSlug(a, b)}>
-                <LocalLink href={`/convert/${pairSlug(a, b)}`} className={link}>
-                  {t.formats[a].name}
-                  <ArrowTo />
-                  {t.formats[b].name}
-                </LocalLink>
-              </li>
-            ))}
-          </FooterCol>
+            <FooterCol title={t.footer.colTools}>
+              {[
+                ["/tools", sectionStrings(locale).ui.allTools],
+                ["/compare", PAGE_LABELS[locale].compare],
+                ["/about", PAGE_LABELS[locale].about],
+                ["/pricing", t.footer.pricing],
+                ["/privacy", t.footer.privacy],
+              ].map(([href, label]) => (
+                <li key={href}>
+                  <LocalLink href={href!} className={link}>
+                    {label}
+                  </LocalLink>
+                </li>
+              ))}
+            </FooterCol>
+          </div>
         </div>
       </div>
       <div aria-hidden className="snow-icicles relative h-0" />
@@ -88,10 +70,13 @@ export function SiteFooter({ locale }: { locale: Locale }) {
   );
 }
 
-function FooterCol({ title, children }: { title: string; children: React.ReactNode }) {
+function FooterCol({ title, color, children }: { title: string; color?: string; children: React.ReactNode }) {
   return (
     <nav aria-label={title}>
-      <p className="mb-3 text-xs font-bold tracking-[0.16em] text-subtle uppercase">{title}</p>
+      <p className="mb-3 flex items-center gap-2 text-xs font-bold tracking-[0.14em] text-subtle uppercase">
+        {color && <span className="size-2 rounded-full" style={{ background: color }} aria-hidden />}
+        {title}
+      </p>
       <ul className="space-y-2 text-sm">{children}</ul>
     </nav>
   );

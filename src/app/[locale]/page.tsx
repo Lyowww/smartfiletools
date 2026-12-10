@@ -1,6 +1,6 @@
 import { JsonLd } from "@/components/seo/json-ld";
 import { ExtensionPromo } from "@/components/marketing/extension-promo";
-import { HeroVisual } from "@/components/marketing/hero-visual";
+import { HeroStage } from "@/components/marketing/hero-stage";
 import { HomeHighlights } from "@/components/marketing/home-highlights";
 import { ToolCard } from "@/components/marketing/tool-card";
 import { LiveStats } from "@/components/marketing/live-stats";
@@ -9,6 +9,8 @@ import { Icon } from "@/components/ui/icon";
 import { GlassCard, LinkButton, SectionHeading } from "@/components/ui/primitives";
 import { Reveal } from "@/components/ui/reveal";
 import { FLAGS } from "@/config/flags";
+import { sections as siteSections } from "@/config/sections";
+import { sectionStrings } from "@/i18n/sections";
 import { fmt, getDict } from "@/i18n/dictionaries";
 import { LocalLink } from "@/i18n/provider";
 import { localizeTool } from "@/i18n/tool-copy";
@@ -44,6 +46,8 @@ export default async function HomePage({ params }: LocaleParams) {
   const featured = OTHER_TOOLS.filter((x) => x.id !== "office" && (!x.flag || FLAGS[x.flag])).map((x) => localizeTool(x, locale));
   const pdf = PDF_TOOLS.slice(0, 4).map((x) => localizeTool(x, locale));
   const faq = h.faq.map((f) => ({ q: f.q, a: fmt(f.a, { n }) }));
+  const secs = siteSections(locale);
+  const ui = sectionStrings(locale).ui;
 
   return (
     <div className="space-y-28">
@@ -60,8 +64,32 @@ export default async function HomePage({ params }: LocaleParams) {
           <LinkButton href="/convert" size="lg">{h.ctaConvert}</LinkButton>
           <LinkButton href="/pdf" size="lg" variant="secondary">{h.ctaPdf}</LinkButton>
         </div>
-        <HeroVisual />
+        <HeroStage sections={secs} searchLabel={ui.search} />
       </section>
+
+      <Reveal as="section" className="space-y-6">
+        <SectionHeading title={ui.toolsTitle} description={ui.toolsIntro} />
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {secs.map((sec) => (
+            <li key={sec.id}>
+              <LocalLink href={sec.href} className="glass snow-roof group flex h-full flex-col gap-3 rounded-[var(--radius)] p-5 transition hover:-translate-y-1">
+                <span className="grid size-10 place-items-center rounded-xl text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3)]" style={{ background: sec.color }}>
+                  <Icon name={sec.icon} className="size-5" />
+                </span>
+                <span className="font-semibold">{sec.name}</span>
+                <span className="text-sm leading-relaxed text-muted">{sec.purpose}</span>
+                <span className="mt-auto text-xs text-subtle">{sec.items.length} · {sec.items.slice(0, 3).map((i) => i.label).join(", ")}</span>
+              </LocalLink>
+            </li>
+          ))}
+          <li>
+            <LocalLink href="/tools" className="bg-grad flex h-full flex-col justify-between gap-3 rounded-[var(--radius)] p-5 font-semibold">
+              <Icon name="grid" className="size-6" />
+              <span className="flex items-center gap-1">{ui.allTools} <Icon name="arrow-right" className="size-4" /></span>
+            </LocalLink>
+          </li>
+        </ul>
+      </Reveal>
 
       <HomeHighlights locale={locale} />
 

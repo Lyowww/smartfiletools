@@ -1,0 +1,127 @@
+import type { Locale } from "./config";
+
+/** Words for the seven site sections, the All tools page and the menus (en / hy / ru). */
+export interface SectionStrings {
+  names: Record<SectionId, string>;
+  purposes: Record<SectionId, string>;
+  items: Record<ExtraItem, { label: string; short: string }>;
+  ui: {
+    allTools: string;
+    seeAll: string;
+    search: string;
+    all: string;
+    noMatch: string;
+    toolsTitle: string;
+    toolsIntro: string;
+    seoTitle: string;
+    seoDescription: string;
+  };
+}
+
+export type SectionId = "workspace" | "pdf" | "convert" | "ocr" | "ai" | "create" | "developers";
+export type ExtraItem = "files" | "dashboard" | "allConversions" | "cvGuides" | "armenianCv" | "websites" | "api" | "extension";
+
+const EN: SectionStrings = {
+  names: { workspace: "Workspace", pdf: "PDF", convert: "Convert", ocr: "OCR & Translate", ai: "AI", create: "Create", developers: "Developers" },
+  purposes: {
+    workspace: "Open, edit and keep every file in one place.",
+    pdf: "Organize, shrink and change PDFs in your browser.",
+    convert: "Change any file into the format you need.",
+    ocr: "Read text from images and translate files.",
+    ai: "Write, summarize and study with AI.",
+    create: "Build a CV or a website from a template.",
+    developers: "Use SmartFileTools inside your own product.",
+  },
+  items: {
+    files: { label: "My files", short: "Browse, edit and restore your files." },
+    dashboard: { label: "Dashboard", short: "Activity, usage and your plan." },
+    allConversions: { label: "All conversions", short: "Every supported format pair." },
+    cvGuides: { label: "CV examples & guides", short: "Examples and step-by-step guides." },
+    armenianCv: { label: "Armenian CV", short: "Build your CV in Armenian." },
+    websites: { label: "Website builder", short: "Make a simple site from a template." },
+    api: { label: "Public API", short: "Call any tool from your own code." },
+    extension: { label: "Chrome extension", short: "Use the tools right in your browser." },
+  },
+  ui: {
+    allTools: "All tools",
+    seeAll: "See all",
+    search: "Search tools",
+    all: "All",
+    noMatch: "No tool matches that search.",
+    toolsTitle: "All tools, in seven clear places",
+    toolsIntro: "Pick what you want to do. Each section holds one kind of job, so you always know where a tool lives.",
+    seoTitle: "All tools: PDF, OCR, convert, AI and CV",
+    seoDescription: "Every SmartFileTools tool in one place, grouped into seven sections: workspace, PDF, convert, OCR and translate, AI, create and developers.",
+  },
+};
+
+const HY: SectionStrings = {
+  names: { workspace: "Աշխատանքային տարածք", pdf: "PDF", convert: "Փոխարկել", ocr: "OCR և թարգմանություն", ai: "AI", create: "Ստեղծել", developers: "Ծրագրավորողներին" },
+  purposes: {
+    workspace: "Բացեք, խմբագրեք և պահեք բոլոր ֆայլերը մեկ տեղում։",
+    pdf: "Կազմակերպեք, փոքրացրեք և փոխեք PDF-ները ձեր բրաուզերում։",
+    convert: "Փոխեք ցանկացած ֆայլ ձեզ անհրաժեշտ ձևաչափի։",
+    ocr: "Կարդացեք տեքստը նկարներից և թարգմանեք ֆայլերը։",
+    ai: "Գրեք, ամփոփեք և սովորեք AI-ի օգնությամբ։",
+    create: "Ստեղծեք CV կամ կայք՝ պատրաստի ձևանմուշից։",
+    developers: "Օգտագործեք SmartFileTools-ը ձեր սեփական արտադրանքում։",
+  },
+  items: {
+    files: { label: "Իմ ֆայլերը", short: "Դիտեք, խմբագրեք և վերականգնեք ֆայլերը։" },
+    dashboard: { label: "Վահանակ", short: "Գործողություններ, օգտագործում և ձեր պլանը։" },
+    allConversions: { label: "Բոլոր փոխարկումները", short: "Աջակցվող բոլոր ձևաչափերը։" },
+    cvGuides: { label: "CV օրինակներ և ուղեցույցներ", short: "Օրինակներ և քայլ առ քայլ ուղեցույցներ։" },
+    armenianCv: { label: "Հայերեն CV", short: "Կազմեք ձեր CV-ն հայերենով։" },
+    websites: { label: "Կայքերի կառուցիչ", short: "Պարզ կայք՝ պատրաստի ձևանմուշից։" },
+    api: { label: "Հանրային API", short: "Կանչեք ցանկացած գործիք ձեր կոդից։" },
+    extension: { label: "Chrome ընդլայնում", short: "Գործիքները անմիջապես ձեր բրաուզերում։" },
+  },
+  ui: {
+    allTools: "Բոլոր գործիքները",
+    seeAll: "Տեսնել բոլորը",
+    search: "Որոնել գործիքներ",
+    all: "Բոլորը",
+    noMatch: "Այս որոնմանը համապատասխան գործիք չկա։",
+    toolsTitle: "Բոլոր գործիքները՝ յոթ պարզ բաժնում",
+    toolsIntro: "Ընտրեք, թե ինչ եք ուզում անել։ Յուրաքանչյուր բաժին մեկ տեսակի գործի համար է, այնպես որ միշտ կիմանաք, թե որտեղ է գործիքը։",
+    seoTitle: "Բոլոր գործիքները՝ PDF, OCR, AI և CV",
+    seoDescription: "SmartFileTools-ի բոլոր գործիքները մեկ տեղում՝ յոթ բաժնով. աշխատանքային տարածք, PDF, փոխարկում, OCR և թարգմանություն, AI, ստեղծում, API։",
+  },
+};
+
+const RU: SectionStrings = {
+  names: { workspace: "Рабочая область", pdf: "PDF", convert: "Конвертация", ocr: "OCR и перевод", ai: "ИИ", create: "Создать", developers: "Разработчикам" },
+  purposes: {
+    workspace: "Открывайте, редактируйте и храните все файлы в одном месте.",
+    pdf: "Упорядочивайте, сжимайте и меняйте PDF прямо в браузере.",
+    convert: "Превратите любой файл в нужный формат.",
+    ocr: "Распознавайте текст на изображениях и переводите файлы.",
+    ai: "Пишите, сокращайте тексты и учитесь вместе с ИИ.",
+    create: "Создайте резюме или сайт по готовому шаблону.",
+    developers: "Используйте SmartFileTools в своём продукте.",
+  },
+  items: {
+    files: { label: "Мои файлы", short: "Просматривайте, редактируйте и восстанавливайте файлы." },
+    dashboard: { label: "Панель", short: "Активность, лимиты и ваш тариф." },
+    allConversions: { label: "Все конвертации", short: "Все поддерживаемые пары форматов." },
+    cvGuides: { label: "Примеры и советы по резюме", short: "Примеры и пошаговые руководства." },
+    armenianCv: { label: "Резюме на армянском", short: "Составьте резюме на армянском языке." },
+    websites: { label: "Конструктор сайтов", short: "Простой сайт по готовому шаблону." },
+    api: { label: "Публичный API", short: "Вызывайте любой инструмент из своего кода." },
+    extension: { label: "Расширение для Chrome", short: "Инструменты прямо в вашем браузере." },
+  },
+  ui: {
+    allTools: "Все инструменты",
+    seeAll: "Смотреть все",
+    search: "Поиск инструментов",
+    all: "Все",
+    noMatch: "Ничего не найдено.",
+    toolsTitle: "Все инструменты в семи понятных разделах",
+    toolsIntro: "Выберите, что нужно сделать. Каждый раздел отвечает за один вид задач, поэтому инструмент всегда легко найти.",
+    seoTitle: "Все инструменты: PDF, OCR, конвертация, ИИ",
+    seoDescription: "Все инструменты SmartFileTools в одном месте, в семи разделах: рабочая область, PDF, конвертация, OCR и перевод, ИИ, создание и API.",
+  },
+};
+
+const ALL: Record<Locale, SectionStrings> = { en: EN, hy: HY, ru: RU };
+export const sectionStrings = (locale: Locale): SectionStrings => ALL[locale];

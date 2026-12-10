@@ -5,15 +5,18 @@ import type { ReactNode } from "react";
 import { HelperRobot } from "@/components/helper/helper-robot";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Analytics } from "@/components/layout/analytics";
+import { Backdrop } from "@/components/layout/backdrop";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { NavProgress } from "@/components/layout/nav-progress";
 import { MobileTabBar, SiteHeader } from "@/components/layout/site-header";
 import { Snow } from "@/components/layout/snow";
 import { THEME_SCRIPT } from "@/components/layout/theme";
+import { sections } from "@/config/sections";
 import { SITE } from "@/config/site";
 import { isLocale, LOCALE_META, LOCALES, type Locale } from "@/i18n/config";
 import { getDict } from "@/i18n/dictionaries";
 import { I18nProvider } from "@/i18n/provider";
+import { sectionStrings } from "@/i18n/sections";
 import { languageAlternates, siteLd } from "@/lib/seo/meta";
 import "../globals.css";
 
@@ -48,8 +51,8 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#eef0fb" },
-    { media: "(prefers-color-scheme: dark)", color: "#05060f" },
+    { media: "(prefers-color-scheme: light)", color: "#e9e9ec" },
+    { media: "(prefers-color-scheme: dark)", color: "#030304" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -61,18 +64,20 @@ export default async function LocaleLayout({ children, params }: Props) {
   if (!isLocale(raw)) notFound();
   const locale: Locale = raw;
   const dict = getDict(locale);
+  const ui = sectionStrings(locale).ui;
   return (
     <html lang={LOCALE_META[locale].htmlLang} suppressHydrationWarning className={`${inter.variable} ${armenian.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="min-h-dvh font-sans">
+        <Backdrop />
         <I18nProvider locale={locale} dict={dict}>
           <NavProgress />
           <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-accent focus:px-4 focus:py-2 focus:text-accent-fg">
             {dict.nav.skip}
           </a>
-          <SiteHeader />
+          <SiteHeader sections={sections(locale)} labels={{ allTools: ui.allTools, seeAll: ui.seeAll }} />
           <main id="main" className="mx-auto max-w-6xl px-4 pt-8 sm:pt-12">
             {children}
           </main>

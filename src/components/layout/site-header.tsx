@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/core/cn";
 import { Icon } from "@/components/ui/icon";
 import { Logo } from "@/components/ui/logo";
@@ -9,7 +9,8 @@ import { splitLocale } from "@/i18n/config";
 import { LocalLink, useT } from "@/i18n/provider";
 import { AccountButton } from "./account-button";
 import { LanguageChips, LanguageSwitcher } from "./language-switcher";
-import { mobileTabs, primaryNav } from "./nav-data";
+import type { Section } from "@/config/sections";
+import { mobileTabs } from "./nav-data";
 import { SnowToggle } from "./snow";
 import { ThemeToggle } from "./theme";
 
@@ -20,12 +21,30 @@ function useActive() {
   return (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
 }
 
-export function SiteHeader() {
+export interface HeaderProps {
+  sections: Section[];
+  labels: { allTools: string; seeAll: string };
+}
+
+function ItemTile({ color, icon }: { color: string; icon: Section["icon"] }) {
+  return (
+    <span className="grid size-9 shrink-0 place-items-center rounded-[10px] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3)]" style={{ background: color }}>
+      <Icon name={icon} className="size-[18px]" />
+    </span>
+  );
+}
+
+export function SiteHeader({ sections, labels }: HeaderProps) {
   const t = useT();
+  const pathname = usePathname();
   const isActive = useActive();
   const [open, setOpen] = useState(false);
+  const [menu, setMenu] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
-  const nav = primaryNav(t);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const main = sections.filter((s) => s.id !== "developers");
+  const sectionActive = (s: Section) => s.items.some((i) => isActive(i.href)) || isActive(s.href);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -34,33 +53,107 @@ export function SiteHeader() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // A new page closes every menu (adjusting state while rendering, as React recommends over an effect).
+  const [seenPath, setSeenPath] = useState(pathname);
+  if (seenPath !== pathname) {
+    setSeenPath(pathname);
+    setMenu(null);
+    setOpen(false);
+  }
+
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    if (!open && !menu) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        setMenu(null);
+      }
+    };
+    const onDown = (e: PointerEvent) => {
+      if (menu && navRef.current && !navRef.current.contains(e.target as Node)) setMenu(null);
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+    window.addEventListener("pointerdown", onDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onDown);
+    };
+  }, [open, menu]);
+
+  const hoverOpen = (id: string) => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    setMenu(id);
+  };
+  const hoverClose = () => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    closeTimer.current = setTimeout(() => setMenu(null), 160);
+  };
+  const current = main.find((s) => s.id === menu);
 
   return (
     <header className="no-print sticky top-0 z-40 px-3 pt-3 sm:px-4">
-      <div className={cn("glass-bar snow-roof mx-auto flex h-14 max-w-6xl items-center gap-1 rounded-full px-2 transition-shadow duration-300 sm:gap-2 sm:px-3", scrolled && "shadow-[0_16px_40px_-22px_rgb(20_30_80/0.45)]")}>
+      <div className={cn("glass-bar snow-roof relative mx-auto flex h-14 max-w-6xl items-center gap-1 rounded-2xl px-2 transition-shadow duration-300 sm:gap-2 sm:px-3", scrolled && "shadow-[0_16px_40px_-22px_rgb(0_0_0/0.5)]")}>
         <Logo className="shrink-0 pr-1" />
-        <nav aria-label="Main" className="ml-1 hidden min-w-0 items-center lg:flex xl:ml-3">
-          {nav.map((item) => (
-            <LocalLink
-              key={item.href}
-              href={item.href}
-              aria-current={isActive(item.href) ? "page" : undefined}
-              className={cn("rounded-full px-2 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors xl:px-2.5 xl:text-sm", isActive(item.href) ? "bg-accent-soft text-fg" : "text-muted hover:bg-accent-soft hover:text-fg")}
+        <nav ref={navRef} aria-label="Main" className="ml-2 hidden min-w-0 items-center gap-0.5 xl:flex" onMouseLeave={hoverClose}>
+          {main.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              aria-expanded={menu === s.id}
+              aria-controls="section-menu"
+              onClick={() => setMenu((m) => (m === s.id ? null : s.id))}
+              onMouseEnter={() => hoverOpen(s.id)}
+              className={cn(
+                "flex items-center gap-1 rounded-xl px-2.5 py-2 text-[13px] font-medium whitespace-nowrap transition-colors",
+                menu === s.id || sectionActive(s) ? "bg-accent-soft text-fg" : "text-muted hover:bg-accent-soft hover:text-fg",
+              )}
             >
-              {item.label}
-            </LocalLink>
+              {s.name}
+              <Icon name="chevron-down" className={cn("size-3.5 opacity-60 transition", menu === s.id && "rotate-180")} />
+            </button>
           ))}
+          <LocalLink
+            href="/tools"
+            aria-current={isActive("/tools") ? "page" : undefined}
+            onMouseEnter={hoverClose}
+            className={cn("rounded-xl px-2.5 py-2 text-[13px] font-medium whitespace-nowrap transition-colors", isActive("/tools") ? "bg-accent-soft text-fg" : "text-muted hover:bg-accent-soft hover:text-fg")}
+          >
+            {labels.allTools}
+          </LocalLink>
+          {current && (
+            <div
+              id="section-menu"
+              onMouseEnter={() => hoverOpen(current.id)}
+              className="menu-surface animate-pop absolute top-[calc(100%+8px)] left-1/2 grid w-[min(760px,calc(100vw-2rem))] -translate-x-1/2 grid-cols-[1fr_220px] gap-2 rounded-3xl p-2"
+            >
+              <ul className="grid grid-cols-2 gap-0.5 p-1">
+                {current.items.map((item) => (
+                  <li key={item.href}>
+                    <LocalLink href={item.href} className="flex items-start gap-3 rounded-2xl p-2.5 transition hover:bg-accent-soft">
+                      <ItemTile color={current.color} icon={item.icon} />
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold">{item.label}</span>
+                        {item.short && <span className="line-clamp-2 block text-xs leading-snug text-muted">{item.short}</span>}
+                      </span>
+                    </LocalLink>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex flex-col gap-3 rounded-2xl bg-[var(--line)] p-4">
+                <ItemTile color={current.color} icon={current.icon} />
+                <p className="font-semibold">{current.name}</p>
+                <p className="text-sm leading-relaxed text-muted">{current.purpose}</p>
+                <LocalLink href={current.href} className="mt-auto inline-flex items-center gap-1 text-sm font-semibold text-fg hover:underline">
+                  {labels.seeAll} <Icon name="arrow-right" className="size-4" />
+                </LocalLink>
+              </div>
+            </div>
+          )}
         </nav>
         <div className="ml-auto flex shrink-0 items-center sm:gap-1">
-          <span className="free-pill hidden items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap xl:inline-flex">
-            <span className="size-1.5 rounded-full bg-success" aria-hidden /> {t.free.pill}
-          </span>
+          <LocalLink href="/developers" className="hidden rounded-xl px-2.5 py-2 text-[13px] font-medium text-muted transition hover:bg-accent-soft hover:text-fg 2xl:inline-flex">
+            {sections.find((s) => s.id === "developers")?.name}
+          </LocalLink>
           {/* Phones have no room for every button: snow and account live in the menu, and so does language on the narrowest. */}
           <span className="max-[359px]:hidden">
             <LanguageSwitcher />
@@ -74,7 +167,7 @@ export function SiteHeader() {
           </span>
           <button
             type="button"
-            className="grid size-9 place-items-center rounded-full text-muted transition hover:bg-accent-soft hover:text-fg sm:size-10 lg:hidden"
+            className="grid size-9 place-items-center rounded-xl text-muted transition hover:bg-accent-soft hover:text-fg sm:size-10 xl:hidden"
             aria-expanded={open}
             aria-controls="mobile-menu"
             aria-label={open ? t.nav.closeMenu : t.nav.openMenu}
@@ -87,26 +180,33 @@ export function SiteHeader() {
       {/* Icicles hang from their own strip: drawn on the frosted bar they leave a seam. */}
       <div aria-hidden className="snow-icicles relative mx-auto h-0 max-w-6xl" />
       {open && (
-        <div id="mobile-menu" className="glass-bar animate-pop mx-auto mt-2 max-h-[calc(100dvh-11rem)] max-w-6xl space-y-2 overflow-y-auto overscroll-contain rounded-[28px] p-2 lg:hidden">
-          <nav aria-label="Mobile" className="grid grid-cols-2 gap-0.5">
-            {nav.map((item) => (
-              <LocalLink
-                key={item.href}
-                href={item.href}
-                onClick={() => setOpen(false)}
-                aria-current={isActive(item.href) ? "page" : undefined}
-                className={cn("flex min-h-12 items-center gap-3 rounded-xl px-3 text-[15px] font-medium", isActive(item.href) ? "bg-accent-soft" : "hover:bg-accent-soft")}
-              >
-                <Icon name={item.icon} className="size-5 shrink-0 text-accent" />
-                <span className="min-w-0 truncate">{item.label}</span>
-              </LocalLink>
-            ))}
-            <LocalLink href="/dashboard" onClick={() => setOpen(false)} className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-[15px] font-medium hover:bg-accent-soft">
-              <Icon name="user" className="size-5 shrink-0 text-accent" />
-              <span className="min-w-0 truncate">{t.nav.dashboard}</span>
-            </LocalLink>
-          </nav>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-1 pt-2">
+        <div id="mobile-menu" className="glass-bar animate-pop mx-auto mt-2 max-h-[calc(100dvh-11rem)] max-w-6xl space-y-3 overflow-y-auto overscroll-contain rounded-3xl p-3 xl:hidden">
+          <LocalLink href="/tools" className="flex min-h-12 items-center justify-between rounded-2xl bg-[var(--line)] px-4 font-semibold">
+            {labels.allTools} <Icon name="arrow-right" className="size-4" />
+          </LocalLink>
+          {sections.map((s) => (
+            <section key={s.id} aria-label={s.name} className="space-y-1">
+              <p className="flex items-center gap-2 px-2 pt-1 text-xs font-bold tracking-[0.14em] text-subtle uppercase">
+                <span className="size-2 rounded-full" style={{ background: s.color }} aria-hidden />
+                {s.name}
+              </p>
+              <ul className="grid grid-cols-1 gap-0.5 sm:grid-cols-2">
+                {s.items.map((item) => (
+                  <li key={item.href}>
+                    <LocalLink
+                      href={item.href}
+                      aria-current={isActive(item.href) ? "page" : undefined}
+                      className={cn("flex min-h-12 items-center gap-3 rounded-xl px-2 text-[15px] font-medium", isActive(item.href) ? "bg-accent-soft" : "hover:bg-accent-soft")}
+                    >
+                      <ItemTile color={s.color} icon={item.icon} />
+                      <span className="min-w-0 truncate">{item.label}</span>
+                    </LocalLink>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-1 pt-3">
             <LanguageChips />
             <span className="sm:hidden">
               <SnowToggle />

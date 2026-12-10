@@ -4,7 +4,8 @@ import type { IconName } from "@/lib/seo/tools";
 type UiIcon =
   | IconName
   | "upload" | "download" | "x" | "check" | "chevron-left" | "chevron-right" | "chevron-down" | "arrow-left" | "arrow-right" | "arrow-up" | "arrow-down" | "grip" | "menu" | "sun" | "moon"
-  | "copy" | "alert" | "lock" | "shield" | "home" | "grid" | "user" | "plus" | "trash" | "camera" | "spinner" | "external" | "eye" | "edit" | "calendar" | "share";
+  | "copy" | "alert" | "lock" | "shield" | "home" | "grid" | "user" | "plus" | "trash" | "camera" | "spinner" | "external" | "eye" | "edit" | "calendar" | "share"
+  | "code" | "globe" | "folder" | "layout" | "search" | "puzzle" | "book" | "browser";
 
 const PAGE = "M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z";
 const FOLD = "M14 3v4a1 1 0 0 0 1 1h4";
@@ -14,6 +15,14 @@ const FOLD = "M14 3v4a1 1 0 0 0 1 1h4";
  * pictures of things, a soft fill behind it so it reads as an object rather than a few strokes.
  */
 const PATHS: Record<UiIcon, string> = {
+  code: "M16 18l6-6-6-6M8 6l-6 6 6 6M14 4l-4 16",
+  globe: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18",
+  folder: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+  layout: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM3 9h18M9 21V9",
+  search: "M4 11a7 7 0 1 0 14 0a7 7 0 1 0 -14 0zM20 20l-4-4",
+  puzzle: "M4 4h6v3a2 2 0 1 0 4 0V4h6v6h-3a2 2 0 1 0 0 4h3v6H4z",
+  book: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5",
+  browser: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM3 9h18M7 6h.01M10 6h.01",
   pdf: PAGE + FOLD + "M8.5 12.5h7v5h-7z",
   merge: "M9 3h8a2 2 0 0 1 2 2v11M6 7h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM9.5 11.5v5M7 14h5",
   split: "M3.2 6.5a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0 -5.6 0zM3.2 17.5a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0 -5.6 0zM8.3 8.2 20 17M8.3 15.8 20 7",

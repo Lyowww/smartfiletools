@@ -10,15 +10,15 @@ type Size = "sm" | "md" | "lg";
 
 const VARIANTS: Record<Variant, string> = {
   primary:
-    "bg-grad shadow-[0_10px_26px_-10px_var(--accent),inset_0_1px_0_rgb(255_255_255/0.28)] hover:-translate-y-px hover:shadow-[0_16px_34px_-12px_var(--accent),inset_0_1px_0_rgb(255_255_255/0.35)] hover:brightness-110 active:translate-y-0 active:brightness-95",
+    "bg-grad font-semibold shadow-[0_10px_24px_-12px_rgb(0_0_0/0.5),inset_0_1px_0_rgb(255_255_255/0.2)] hover:-translate-y-px hover:brightness-105 active:translate-y-0 active:brightness-95",
   secondary: "glass text-fg hover:-translate-y-px hover:bg-[var(--glass-strong)]",
   ghost: "text-muted hover:text-fg hover:bg-accent-soft",
   danger: "bg-danger text-white hover:brightness-110",
 };
 const SIZES: Record<Size, string> = {
-  sm: "h-9 px-3.5 text-sm gap-1.5 rounded-full",
-  md: "h-11 px-5 text-sm gap-2 rounded-full",
-  lg: "h-12 px-7 text-base gap-2 rounded-full",
+  sm: "h-9 px-3.5 text-sm gap-1.5 rounded-[10px]",
+  md: "h-11 px-5 text-sm gap-2 rounded-xl",
+  lg: "h-12 px-7 text-base gap-2 rounded-[13px]",
 };
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", extra?: string) {

@@ -8,6 +8,7 @@ import { LOCALES, type Locale } from "@/i18n/config";
 import { DEV_SECTIONS, devStrings } from "@/i18n/developers";
 import { fmt, getDict } from "@/i18n/dictionaries";
 import { localizeTool } from "@/i18n/tool-copy";
+import { sectionStrings } from "@/i18n/sections";
 import { ALL_PAIRS, pairSlug } from "@/lib/convert/pairs";
 import { FORMAT_INFO } from "@/lib/convert/registry";
 import { TEMPLATES } from "@/lib/cv/templates";
@@ -90,7 +91,19 @@ function build(): SeoPage[] {
     },
   });
 
-  const hrefs = new Set<string>(["/", "/pdf"]);
+  list.push({
+    path: "/tools",
+    kind: "hub",
+    priority: 0.9,
+    freq: "weekly",
+    updated: UPDATED.tools,
+    text: (locale) => {
+      const s = sectionStrings(locale).ui;
+      return { title: s.seoTitle + TITLE_SUFFIX, description: s.seoDescription, heading: s.toolsTitle };
+    },
+  });
+
+  const hrefs = new Set<string>(["/", "/pdf", "/tools"]);
   for (const base of ALL_TOOLS) {
     if (!base.indexable || (base.flag && !FLAGS[base.flag]) || hrefs.has(base.href)) continue;
     hrefs.add(base.href);
