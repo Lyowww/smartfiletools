@@ -5,6 +5,7 @@ import { ConverterTool } from "@/components/tools/converter-tool";
 import { FormatChip } from "@/components/ui/format-chip";
 import { Icon, ArrowTo } from "@/components/ui/icon";
 import { Reveal } from "@/components/ui/reveal";
+import { pairContent } from "@/content/pairs";
 import { LOCALES } from "@/i18n/config";
 import { fmt, getDict } from "@/i18n/dictionaries";
 import { LocalLink } from "@/i18n/provider";
@@ -49,8 +50,8 @@ export default async function PairPage({ params }: Params) {
   const a = FORMAT_INFO[conv.from].label;
   const b = FORMAT_INFO[conv.to].label;
   const v = { a, b };
-  const note = conv.note ? t.convert.notes[conv.note] : t.pair.noteDefault;
-  const faqs = t.pair.faq.map((f) => ({ q: fmt(f.q, v), a: fmt(f.a, { ...v, note }) }));
+  const content = pairContent(locale, conv.from, conv.to);
+  const faqs = [...content.faq, ...t.pair.faq.map((f) => ({ q: fmt(f.q, v), a: fmt(f.a, v) }))];
   const steps = t.pair.steps.map((s) => fmt(s, v));
   const path = `/convert/${pair}`;
   const { same, target } = relatedPairs(conv.from, conv.to);
@@ -91,12 +92,20 @@ export default async function PairPage({ params }: Params) {
         <ConverterTool fixedFrom={conv.from} fixedTo={conv.to} />
       </section>
 
+      <Reveal as="section" className="space-y-4">
+        <h2 className="text-xl font-semibold tracking-tight">{content.useTitle}</h2>
+        <p className="max-w-3xl leading-relaxed text-muted">{content.use}</p>
+        <div className="grid gap-4 md:grid-cols-2">
+          <FactList title={content.keptTitle} icon="check" tone="text-accent" items={content.kept} />
+          <FactList title={content.lostTitle} icon="info" tone="text-subtle" items={content.lost} />
+        </div>
+      </Reveal>
+
       <Reveal as="section" className="grid gap-6 lg:grid-cols-5">
         <div className="space-y-4 lg:col-span-3">
           <h2 className="text-xl font-semibold tracking-tight">{fmt(t.pair.whatIs, v)}</h2>
           <p className="leading-relaxed text-muted"><strong className="text-fg">{a}</strong>: {t.formats[conv.from].full}. {t.formats[conv.from].about}</p>
           <p className="leading-relaxed text-muted"><strong className="text-fg">{b}</strong>: {t.formats[conv.to].full}. {t.formats[conv.to].about}</p>
-          {conv.note && <p className="text-sm text-subtle">{note}</p>}
         </div>
         <div className="glass-strong snow-roof space-y-3 rounded-[28px] p-6 lg:col-span-2">
           <h2 className="font-semibold">{fmt(t.pair.howTitle, v)}</h2>
@@ -132,6 +141,22 @@ export default async function PairPage({ params }: Params) {
       </Reveal>
 
       <JsonLd data={ld} />
+    </div>
+  );
+}
+
+function FactList({ title, icon, tone, items }: { title: string; icon: "check" | "info"; tone: string; items: string[] }) {
+  return (
+    <div className="glass rounded-2xl p-5">
+      <h3 className="mb-3 text-sm font-bold">{title}</h3>
+      <ul className="space-y-2.5">
+        {items.map((item) => (
+          <li key={item} className="flex gap-2.5 text-sm leading-relaxed text-muted">
+            <Icon name={icon} className={`mt-1 size-4 shrink-0 ${tone}`} />
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

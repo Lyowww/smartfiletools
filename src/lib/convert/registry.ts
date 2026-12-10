@@ -42,6 +42,9 @@ export const FORMAT_INFO: Record<Format, { label: string; group: FormatGroup; bl
   svg: { label: "SVG", group: "image", blurb: "Vector image" },
 };
 
+/** Most files the converter takes in one go. */
+export const MAX_BATCH = 10;
+
 export const ALL_FORMATS = Object.keys(FORMAT_INFO) as Format[];
 
 export const GROUP_LABEL: Record<FormatGroup, string> = {
