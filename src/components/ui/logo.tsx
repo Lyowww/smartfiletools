@@ -15,7 +15,6 @@ export function LogoMark({ className }: { className?: string }) {
       <rect x=".25" y=".25" width="23.5" height="23.5" rx="6.25" fill="none" className="stroke-white/15 dark:stroke-black/10" strokeWidth=".5" />
       <path transform="translate(3.37 18.04) scale(0.00825)" d={SF_PATH} className="fill-[#f4f4f6] dark:fill-[#0b0b0e]" />
       <rect x="17.55" y="15.44" width="2.6" height="2.6" rx=".65" className="fill-[#7b7bff] dark:fill-[#5b5bf0]" />
-      <path className="sft-logo-snow" fill="#fff" d="M.6 5.4C.2 2.2 2.6-.4 6-.3h12c3.4-.1 5.8 2.5 5.4 5.7-1.4.9-2.4-.7-3.9-.3-1.5.4-1.4 1.8-3.1 1.6-1.7-.2-1.6-2.4-4.4-2.4S8.9 6.5 7.3 6.6C5.7 6.7 5.9 4.8 4.4 4.7 2.900 4.600 2.200 6.200.6 5.4z" />
     </svg>
   );
 }

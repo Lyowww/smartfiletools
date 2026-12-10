@@ -62,7 +62,6 @@ export function SiteFooter({ locale }: { locale: Locale }) {
           </div>
         </div>
       </div>
-      <div aria-hidden className="snow-icicles relative h-0" />
       <p className="mt-6 text-center text-xs text-subtle">
         © {new Date().getFullYear()} {t.site.name}. {t.footer.rights}
       </p>

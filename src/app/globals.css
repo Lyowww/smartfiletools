@@ -10,10 +10,10 @@
   --fg: #111116;
   --fg-muted: #55555f;
   --fg-subtle: #686872;
-  --glass-a: rgb(255 255 255 / 0.66);
-  --glass-b: rgb(255 255 255 / 0.5);
-  --glass-strong: rgb(255 255 255 / 0.8);
-  --header-bg: rgb(255 255 255 / 0.68);
+  --glass-a: rgb(255 255 255 / 0.86);
+  --glass-b: rgb(255 255 255 / 0.78);
+  --glass-strong: rgb(255 255 255 / 0.92);
+  --header-bg: rgb(255 255 255 / 0.84);
   --glass-border: transparent;
   --line: rgb(10 10 20 / 0.08);
   --glass-highlight: rgb(255 255 255 / 0.95);
@@ -47,10 +47,10 @@
   --fg: #f2f2f4;
   --fg-muted: #a0a0aa;
   --fg-subtle: #8a8a94;
-  --glass-a: rgb(30 30 36 / 0.64);
-  --glass-b: rgb(20 20 25 / 0.52);
-  --glass-strong: rgb(26 26 31 / 0.76);
-  --header-bg: rgb(22 22 27 / 0.64);
+  --glass-a: rgb(34 34 41 / 0.86);
+  --glass-b: rgb(25 25 31 / 0.8);
+  --glass-strong: rgb(30 30 36 / 0.92);
+  --header-bg: rgb(26 26 32 / 0.84);
   --glass-border: transparent;
   --line: rgb(255 255 255 / 0.08);
   --glass-highlight: rgb(255 255 255 / 0.09);
@@ -127,7 +127,9 @@ body {
   position: relative;
   background: linear-gradient(155deg, var(--glass-a), var(--glass-b));
   border: 0;
-  /* Glass look without live blur (too costly with many cards): bright top rim, faint bottom rim, soft shadow. */
+  /* Frosted: mostly solid so text stays readable, with the backdrop softly blurred through. */
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
     inset 0 0 0 1px var(--glass-edge),
@@ -148,8 +150,10 @@ body {
 
 @utility glass-strong {
   position: relative;
-  background: linear-gradient(155deg, var(--glass-strong), color-mix(in oklab, var(--glass-strong) 72%, transparent));
+  background: var(--glass-strong);
   border: 0;
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(28px) saturate(160%);
   box-shadow:
     inset 0 1px 0.5px var(--glass-highlight),
     inset 0 -1px 0.5px var(--glass-edge),
@@ -167,8 +171,20 @@ body {
     inset 0 -1px 0.5px var(--glass-edge),
     inset 0 0 0 0.5px var(--glass-edge),
     var(--shadow);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+}
+
+/* Blur makes each card its own layer. Lift the card with an open dropdown above its neighbours, and
+   drop the blur around full-screen overlays, which would otherwise be trapped inside the card. */
+.glass:has([aria-expanded="true"]),
+.glass-strong:has([aria-expanded="true"]) {
+  z-index: 30;
+}
+.glass:has(.fixed),
+.glass-strong:has(.fixed) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

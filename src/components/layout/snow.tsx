@@ -316,7 +316,7 @@ function SnowLayers() {
   }, []);
 
   return (
-    <div ref={ref} aria-hidden="true" className="sft-weather no-print pointer-events-none fixed inset-0 z-[45] overflow-hidden">
+    <div ref={ref} aria-hidden="true" className="sft-weather no-print pointer-events-none fixed inset-0 -z-[1] overflow-hidden">
       {LAYERS.map((layer, i) => (
         <div key={i} className="sft-sway absolute inset-0" style={{ animationDuration: `${9 + i * 4}s`, opacity: layer.alpha }}>
           <div className="sft-fall absolute inset-x-0" style={{ animationDuration: `${layer.seconds}s` }} />

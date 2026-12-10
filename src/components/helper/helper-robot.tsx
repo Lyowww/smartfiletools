@@ -235,7 +235,7 @@ export function HelperRobot() {
 
       <div className="flex items-center gap-2">
         {teaser && !open && (
-          <button type="button" onClick={() => toggle(true)} className="menu-surface animate-fade-up rounded-2xl rounded-br-md px-3.5 py-2.5 text-sm font-medium shadow-lg">
+          <button type="button" onClick={() => toggle(true)} className="menu-surface animate-fade-up rounded-2xl rounded-br-md px-3.5 py-2.5 text-sm font-medium shadow-lg max-sm:hidden">
             {s.teaser}
           </button>
         )}

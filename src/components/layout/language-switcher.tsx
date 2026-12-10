@@ -49,7 +49,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
         {LOCALE_META[locale].short}
       </button>
       {open && (
-        <ul role="listbox" aria-label={t.nav.language} className="glass-strong animate-pop absolute right-0 z-50 mt-2 w-48 overflow-hidden rounded-2xl p-1">
+        <ul role="listbox" aria-label={t.nav.language} className="menu-surface animate-pop absolute right-0 z-50 mt-2 w-48 overflow-hidden rounded-2xl p-1">
           {LOCALES.map((l) => (
             <li key={l} role="option" aria-selected={l === locale}>
               {/* Plain anchors: each language is a real, crawlable URL. */}

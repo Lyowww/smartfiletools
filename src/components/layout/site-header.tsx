@@ -92,7 +92,7 @@ export function SiteHeader({ sections, labels }: HeaderProps) {
 
   return (
     <header className="no-print sticky top-0 z-40 px-3 pt-3 sm:px-4">
-      <div className={cn("glass-bar snow-roof relative mx-auto flex h-14 max-w-6xl items-center gap-1 rounded-2xl px-2 transition-shadow duration-300 sm:gap-2 sm:px-3", scrolled && "shadow-[0_16px_40px_-22px_rgb(0_0_0/0.5)]")}>
+      <div className={cn("glass-bar relative mx-auto flex h-14 max-w-6xl items-center gap-1 rounded-2xl px-2 transition-shadow duration-300 sm:gap-2 sm:px-3", scrolled && "shadow-[0_16px_40px_-22px_rgb(0_0_0/0.5)]")}>
         <Logo className="shrink-0 pr-1" />
         <nav ref={navRef} aria-label="Main" className="ml-2 hidden min-w-0 items-center gap-0.5 xl:flex" onMouseLeave={hoverClose}>
           {main.map((s) => (
@@ -177,8 +177,6 @@ export function SiteHeader({ sections, labels }: HeaderProps) {
           </button>
         </div>
       </div>
-      {/* Icicles hang from their own strip: drawn on the frosted bar they leave a seam. */}
-      <div aria-hidden className="snow-icicles relative mx-auto h-0 max-w-6xl" />
       {open && (
         <div id="mobile-menu" className="glass-bar animate-pop mx-auto mt-2 max-h-[calc(100dvh-11rem)] max-w-6xl space-y-3 overflow-y-auto overscroll-contain rounded-3xl p-3 xl:hidden">
           <LocalLink href="/tools" className="flex min-h-12 items-center justify-between rounded-2xl bg-[var(--line)] px-4 font-semibold">

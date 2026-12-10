@@ -3,7 +3,7 @@ import type { Section } from "@/config/sections";
 import { LocalLink } from "@/i18n/provider";
 
 /**
- * The home page's hero picture: floating glass windows over the animated backdrop. In the middle a
+ * The home page's hero picture: glass windows side by side over the animated backdrop, never covering each other. In the middle a
  * command palette lists real tools (they are links); around it a recent-files window, an AI card and a
  * progress pill hint at the rest of the product.
  */
@@ -30,9 +30,10 @@ export function HeroStage({ sections, searchLabel }: { sections: Section[]; sear
   const win = "glass-strong rounded-2xl";
 
   return (
-    <div className="relative mx-auto mt-14 max-w-5xl text-left md:h-[560px]">
-      {/* Recent files */}
-      <div aria-hidden className={`${win} absolute top-6 left-0 hidden w-[31%] p-3 md:block`}>
+    <div className="mx-auto mt-14 grid max-w-5xl items-start gap-4 text-left md:grid-cols-[1fr_1.7fr] lg:grid-cols-[1fr_1.8fr_1fr]">
+      {/* Recent files, with the progress pill under them */}
+      <div aria-hidden className="mt-6 hidden min-w-0 space-y-4 md:block">
+      <div className={`${win} p-3`}>
         <div className="flex items-center justify-between px-1 pb-2">
           <span className="flex gap-1.5"><i className="size-2.5 rounded-full bg-[var(--line)]" /><i className="size-2.5 rounded-full bg-[var(--line)]" /><i className="size-2.5 rounded-full bg-[var(--line)]" /></span>
           <span className="text-xs text-subtle">{files?.items[0]?.label}</span>
@@ -47,9 +48,17 @@ export function HeroStage({ sections, searchLabel }: { sections: Section[]; sear
           ))}
         </ul>
       </div>
+      {ocr?.items[1] && (
+        <div className={`${win} flex h-12 items-center gap-3 overflow-hidden px-2`}>
+          <span className="absolute inset-y-0 left-0 w-[38%] bg-[color-mix(in_oklab,var(--success)_14%,transparent)]" />
+          <span className="relative shrink-0 rounded-lg bg-[var(--line)] px-2 py-1 text-xs font-semibold text-success tabular-nums">3 / 8</span>
+          <span className="relative truncate text-[13px] font-semibold">{ocr.items[1].label}</span>
+        </div>
+      )}
+      </div>
 
       {/* Command palette (real links) */}
-      <div className="relative z-10 rounded-2xl md:absolute md:top-24 md:left-[22%] md:w-[56%]">
+      <div className="min-w-0 rounded-2xl">
         <div className="menu-surface overflow-hidden rounded-2xl">
           <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-4">
             <span className="flex items-center gap-2.5 text-[15px] text-subtle"><Icon name="search" className="size-4" />{searchLabel}</span>
@@ -82,7 +91,7 @@ export function HeroStage({ sections, searchLabel }: { sections: Section[]; sear
 
       {/* AI card */}
       {ai?.items[0] && (
-        <div aria-hidden className={`${win} absolute top-10 right-0 hidden w-[24%] space-y-3 p-4 lg:block`}>
+        <div aria-hidden className={`${win} mt-10 hidden min-w-0 space-y-3 p-4 lg:block`}>
           <span className="grid size-9 place-items-center rounded-[10px] text-white" style={{ background: ai.color }}><Icon name="sparkles" className="size-[18px]" /></span>
           <p className="font-semibold">{ai.items[0].label}</p>
           <p className="text-[13px] leading-relaxed text-muted">{ai.items[0].short}</p>
@@ -94,14 +103,6 @@ export function HeroStage({ sections, searchLabel }: { sections: Section[]; sear
         </div>
       )}
 
-      {/* Progress pill */}
-      {ocr?.items[1] && (
-        <div aria-hidden className={`${win} absolute bottom-6 left-[30%] hidden h-12 w-[34%] items-center gap-3 overflow-hidden px-2 md:flex`}>
-          <span className="absolute inset-y-0 left-0 w-[38%] bg-[color-mix(in_oklab,var(--success)_14%,transparent)]" />
-          <span className="relative rounded-lg bg-[var(--line)] px-2 py-1 text-xs font-semibold text-success tabular-nums">3 / 8</span>
-          <span className="relative truncate text-[13px] font-semibold">{ocr.items[1].label}</span>
-        </div>
-      )}
     </div>
   );
 }
