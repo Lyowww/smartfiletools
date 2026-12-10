@@ -80,9 +80,9 @@ function Menu() {
 const SHORTCUTS: { id: SectionId; href: string }[] = [
   { id: "pdf", href: "/pdf" },
   { id: "convert", href: "/convert" },
-  { id: "ocr", href: "/tools#ocr" },
+  { id: "ocr", href: "/ocr" },
   { id: "ai", href: "/ai" },
-  { id: "create", href: "/tools#create" },
+  { id: "create", href: "/create" },
   { id: "developers", href: "/developers" },
 ];
 

@@ -7,6 +7,8 @@ export interface SectionStrings {
   nav: Record<SectionId, string>;
   purposes: Record<SectionId, string>;
   items: Record<ExtraItem, { label: string; short: string }>;
+  /** Search titles and descriptions for the section hub pages. */
+  hubs: Record<"ocr" | "create", { title: string; description: string }>;
   ui: {
     allTools: string;
     allToolsNav: string;
@@ -35,6 +37,10 @@ const EN: SectionStrings = {
     ai: "Write, summarize and study with AI.",
     create: "Build a CV or a website from a template.",
     developers: "Use SmartFileTools inside your own product.",
+  },
+  hubs: {
+    ocr: { title: "OCR and file translation: free tools", description: "Free OCR for photos, scans and PDFs in English, Russian and Armenian, plus whole-document translation. No sign-up needed." },
+    create: { title: "Create a CV or a website for free", description: "Build a ready-to-send CV from free templates in English, Armenian or Russian, read CV guides, or make a simple website from a template." },
   },
   items: {
     files: { label: "My files", short: "Browse, edit and restore your files." },
@@ -72,6 +78,10 @@ const HY: SectionStrings = {
     create: "Ստեղծեք CV կամ կայք՝ պատրաստի ձևանմուշից։",
     developers: "Օգտագործեք SmartFileTools-ը ձեր սեփական արտադրանքում։",
   },
+  hubs: {
+    ocr: { title: "OCR և ֆայլերի թարգմանություն՝ անվճար", description: "Անվճար OCR լուսանկարների, սկաների և PDF-ների համար՝ անգլերեն, ռուսերեն և հայերեն, ինչպես նաև ամբողջական փաստաթղթերի թարգմանություն։" },
+    create: { title: "Ստեղծեք CV կամ կայք՝ անվճար", description: "Կազմեք պատրաստի CV անվճար ձևանմուշներով՝ հայերեն, անգլերեն կամ ռուսերեն, կարդացեք ուղեցույցներ կամ ստեղծեք պարզ կայք ձևանմուշից։" },
+  },
   items: {
     files: { label: "Իմ ֆայլերը", short: "Դիտեք, խմբագրեք և վերականգնեք ֆայլերը։" },
     dashboard: { label: "Վահանակ", short: "Գործողություններ, օգտագործում և ձեր պլանը։" },
@@ -107,6 +117,10 @@ const RU: SectionStrings = {
     ai: "Пишите, сокращайте тексты и учитесь вместе с ИИ.",
     create: "Создайте резюме или сайт по готовому шаблону.",
     developers: "Используйте SmartFileTools в своём продукте.",
+  },
+  hubs: {
+    ocr: { title: "OCR и перевод файлов бесплатно", description: "Бесплатное распознавание текста на фото, сканах и PDF на английском, русском и армянском, а также перевод документов целиком." },
+    create: { title: "Создайте резюме или сайт бесплатно", description: "Составьте готовое резюме по бесплатным шаблонам на русском, армянском или английском, прочитайте советы или сделайте простой сайт." },
   },
   items: {
     files: { label: "Мои файлы", short: "Просматривайте, редактируйте и восстанавливайте файлы." },

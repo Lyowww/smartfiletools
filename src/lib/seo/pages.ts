@@ -103,7 +103,21 @@ function build(): SeoPage[] {
     },
   });
 
-  const hrefs = new Set<string>(["/", "/pdf", "/tools"]);
+  for (const id of ["ocr", "create"] as const) {
+    list.push({
+      path: `/${id}`,
+      kind: "hub",
+      priority: 0.85,
+      freq: "weekly",
+      updated: UPDATED.tools,
+      text: (locale) => {
+        const s = sectionStrings(locale);
+        return { title: s.hubs[id].title + TITLE_SUFFIX, description: s.hubs[id].description, heading: s.names[id] };
+      },
+    });
+  }
+
+  const hrefs = new Set<string>(["/", "/pdf", "/tools", "/ocr", "/create"]);
   for (const base of ALL_TOOLS) {
     if (!base.indexable || (base.flag && !FLAGS[base.flag]) || hrefs.has(base.href)) continue;
     hrefs.add(base.href);

@@ -102,12 +102,20 @@ export function Snow() {
   }, [on]);
   return on ? (
     <>
-      <Drift side="left" />
-      <Drift side="right" />
+      {SCENERY && (
+        <>
+          <Drift side="left" />
+          <Drift side="right" />
+        </>
+      )}
+      <div aria-hidden className="sft-weather sft-frost no-print pointer-events-none fixed inset-x-0 bottom-0 z-[1] h-64" />
       <SnowLayers />
     </>
   ) : null;
 }
+
+/** The snow drifts with a snowman and fir trees. Off for the calmer, minimal winter look; set to true to bring them back. */
+const SCENERY = false;
 
 /** A snowman standing waist-deep behind the front of the drift. */
 function Snowman({ fill }: { fill: string }) {

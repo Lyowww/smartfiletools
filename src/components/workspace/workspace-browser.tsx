@@ -12,6 +12,7 @@ import { makeNew, type NewType } from "@/lib/workspace/templates";
 import * as store from "@/lib/workspace/store";
 import type { WsFile } from "@/lib/workspace/store";
 import { FileBadge } from "./file-badge";
+import { Icon } from "@/components/ui/icon";
 import { useFileDrop } from "@/components/ui/use-file-drop";
 import { useWs } from "./strings";
 
@@ -140,56 +141,92 @@ export function WorkspaceBrowser() {
       className="space-y-5"
       ref={root}
     >
-      <header className="space-y-1">
-        <h1 className="text-3xl font-semibold tracking-tight">{w.title}</h1>
-        <p className="text-muted">{w.sub}</p>
-      </header>
-
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <header className="space-y-1">
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{w.title}</h1>
+          <p className="text-muted">{w.sub}</p>
+        </header>
+        <div className="flex flex-wrap items-center gap-2">
         <div className="relative">
-          <Button
-            icon="plus"
-            onClick={() => setMenu((m) => !m)}
-            aria-expanded={menu}
-            aria-haspopup="menu"
-          >
-            {w.newFile}
-          </Button>
-          {menu && (
-            <div
-              role="menu"
-              className="menu-surface absolute left-0 top-full z-30 mt-2 w-56 rounded-2xl p-1.5"
+            <Button
+              icon="plus"
+              onClick={() => setMenu((m) => !m)}
+              aria-expanded={menu}
+              aria-haspopup="menu"
             >
-              {newItems.map((n) => (
-                <button
-                  key={n.type}
-                  role="menuitem"
-                  onClick={() => create(n.type)}
-                  className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-sm hover:bg-accent-soft"
-                >
-                  <FileBadge ext={n.type} className="size-8" /> {n.label}
-                </button>
-              ))}
-            </div>
-          )}
+              {w.newFile}
+            </Button>
+            {menu && (
+              <div
+                role="menu"
+                className="menu-surface absolute right-0 top-full z-30 mt-2 w-56 rounded-2xl p-1.5"
+              >
+                {newItems.map((n) => (
+                  <button
+                    key={n.type}
+                    role="menuitem"
+                    onClick={() => create(n.type)}
+                    className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-sm hover:bg-accent-soft"
+                  >
+                    <FileBadge ext={n.type} className="size-8" /> {n.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <Button
+            variant="secondary"
+            icon="upload"
+            onClick={() => input.current?.click()}
+          >
+            {w.upload}
+          </Button>
+          <input
+            ref={input}
+            type="file"
+            multiple
+            hidden
+            onChange={(e) => {
+              void add([...(e.target.files ?? [])]);
+              e.target.value = "";
+            }}
+          />
         </div>
-        <Button
-          variant="secondary"
-          icon="upload"
-          onClick={() => input.current?.click()}
-        >
-          {w.upload}
-        </Button>
-        <input
-          ref={input}
-          type="file"
-          multiple
-          hidden
-          onChange={(e) => {
-            void add([...(e.target.files ?? [])]);
-            e.target.value = "";
-          }}
-        />
+      </div>
+
+      <ul className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
+        {newItems.slice(0, 4).map((n) => (
+          <li key={n.type}>
+            <button
+              type="button"
+              onClick={() => create(n.type)}
+              className="glass flex w-full items-center gap-3 rounded-2xl p-3.5 text-left transition hover:-translate-y-0.5"
+            >
+              <FileBadge ext={n.type} className="size-10" />
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-semibold">{n.label}</span>
+                <span className="block text-xs text-subtle uppercase">.{n.type}</span>
+              </span>
+              <Icon name="plus" className="ml-auto size-4 shrink-0 text-subtle" />
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      <div className="glass-strong flex flex-wrap items-center gap-2 rounded-2xl p-2">
+        <div className="flex flex-wrap gap-1 rounded-xl bg-[var(--line)] p-1" role="tablist">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={view === t.id}
+              onClick={() => setView(t.id)}
+              className={`min-h-9 rounded-lg px-4 text-sm font-medium transition ${view === t.id ? "bg-grad" : "text-muted hover:text-fg"}`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <Input
             value={q}
@@ -210,7 +247,7 @@ export function WorkspaceBrowser() {
             <option value="type">{w.sortType}</option>
           </Select>
           <div
-            className="inline-flex rounded-full bg-[var(--line)] p-1"
+            className="inline-flex rounded-xl bg-[var(--line)] p-1"
             role="group"
           >
             {(["grid", "list"] as const).map((l) => (
@@ -218,27 +255,13 @@ export function WorkspaceBrowser() {
                 key={l}
                 aria-pressed={layout === l}
                 onClick={() => setLayout(l)}
-                className={`min-h-8 rounded-full px-3 text-sm ${layout === l ? "bg-grad" : "text-muted"}`}
+                className={`min-h-8 rounded-lg px-3 text-sm ${layout === l ? "bg-grad" : "text-muted"}`}
               >
                 {l === "grid" ? w.grid : w.list}
               </button>
             ))}
           </div>
         </div>
-      </div>
-
-      <div className="flex flex-wrap gap-1" role="tablist">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={view === t.id}
-            onClick={() => setView(t.id)}
-            className={`min-h-9 rounded-full px-4 text-sm font-medium transition ${view === t.id ? "bg-grad" : "bg-[var(--line)] text-muted hover:text-fg"}`}
-          >
-            {t.label}
-          </button>
-        ))}
       </div>
 
       {error && <Notice tone="error">{error}</Notice>}

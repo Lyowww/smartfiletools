@@ -72,9 +72,9 @@ export function sections(locale: Locale): Section[] {
       })),
       { href: "/convert", label: s.items.allConversions.label, short: s.items.allConversions.short, icon: "grid" },
     ]),
-    make("ocr", "scan", "/tools#ocr", [toolItem("image-to-text", locale), toolItem("armenian-ocr", locale), toolItem("file-translator", locale)]),
+    make("ocr", "scan", "/ocr", [toolItem("image-to-text", locale), toolItem("armenian-ocr", locale), toolItem("file-translator", locale)]),
     make("ai", "sparkles", "/ai", [toolItem("ai-assistant", locale), toolItem("document-summarizer", locale), toolItem("exam-ai", locale)]),
-    make("create", "layout", "/tools#create", [
+    make("create", "layout", "/create", [
       toolItem("cv-builder", locale),
       { href: ARMENIAN_CV_PATH, label: s.items.armenianCv.label, short: s.items.armenianCv.short, icon: "cv" },
       { href: CV_HUB_PATH, label: cvUi(locale).hub, short: s.items.cvGuides.short, icon: "book" },

@@ -15,9 +15,9 @@ export const SECTION_COLORS: Record<SectionId, string> = {
 export function sectionOfHref(href: string): SectionId {
   if (href.startsWith("/pdf")) return "pdf";
   if (href.startsWith("/convert")) return "convert";
-  if (href.startsWith("/image-to-text") || href.startsWith("/armenian-ocr") || href.startsWith("/translate")) return "ocr";
+  if (href.startsWith("/ocr") || href.startsWith("/image-to-text") || href.startsWith("/armenian-ocr") || href.startsWith("/translate")) return "ocr";
   if (href.startsWith("/ai") || href.startsWith("/exam-ai")) return "ai";
-  if (href.startsWith("/cv") || href.startsWith("/armenian-cv") || href.startsWith("/dashboard/websites")) return "create";
+  if (href.startsWith("/create") || href.startsWith("/cv") || href.startsWith("/armenian-cv") || href.startsWith("/dashboard/websites")) return "create";
   if (href.startsWith("/developers") || href.startsWith("/chrome-extension")) return "developers";
   return "workspace";
 }
