@@ -3,7 +3,7 @@ const en = {
   site: {
     name: "SmartFileTools",
     tagline:
-      "Free file tools for everyone: convert, edit and read any document, in your browser.",
+      "Free online file tools: convert, edit and read popular document formats in your browser.",
     description:
       "100% free online file converter and PDF tools: convert PDF, Word, Excel, PowerPoint, images, HTML and more. OCR with Armenian support, free CV builder with 12+ templates and AI help. No sign-up, no upload, no watermark.",
   },
@@ -140,9 +140,9 @@ const en = {
     },
   },
   home: {
-    h1a: "Turn any file into",
-    h1b: "any other.",
-    sub: "PDF, Word, Excel, PowerPoint, images, HTML, Markdown, CSV and more. Convert, edit and read them with OCR and AI. Completely free, right in your browser.",
+    h1a: "SmartFileTools:",
+    h1b: "online file converter.",
+    sub: "SmartFileTools is an online, browser-based web tool: convert, edit and read PDF, Word, Excel, PowerPoint, images and other popular formats with OCR and AI. Completely free, no installation needed.",
     ctaConvert: "Convert a file for free",
     ctaPdf: "Explore PDF tools",
     stats: [
@@ -256,7 +256,7 @@ const en = {
       "Pick the conversion you need. Every one is free and runs in your browser.",
   },
   convert: {
-    dropTitle: "Drop any file here to convert it",
+    dropTitle: "Drop a file here to convert it",
     dropHint:
       "PDF · Word · Excel · PowerPoint · images · HTML · Markdown · CSV · JSON · TXT and more",
     convertTo: "Convert to",

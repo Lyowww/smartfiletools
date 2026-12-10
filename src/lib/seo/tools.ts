@@ -190,7 +190,7 @@ export const OTHER_TOOLS: ToolEntry[] = [
   },
   {
     id: "convert", href: "/convert", category: "convert", icon: "convert", indexable: true,
-    name: "File converter", short: "Turn any file into any other: PDF, Word, Excel, PowerPoint, images, HTML and more.",
+    name: "File converter", short: "Convert popular file formats online: PDF, Word, Excel, PowerPoint, images, HTML and more.",
     metaTitle: "Free File Converter: PDF, Word, Excel, Images",
     metaDescription: "Convert PDF, Word, Excel, PowerPoint, HTML, Markdown, CSV, JSON and images into each other. 150+ conversions, all in your browser.",
     intro: [

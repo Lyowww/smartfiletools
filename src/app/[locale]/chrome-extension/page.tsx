@@ -24,18 +24,16 @@ export default async function ChromeExtensionPage({ params }: LocaleParams) {
   const ld = [
     {
       "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
+      "@type": "WebApplication",
       name: "SmartFileTools",
       description: c.metaDescription,
       url: absoluteUrl(path),
       applicationCategory: "UtilitiesApplication",
-      operatingSystem: "Chrome",
+      operatingSystem: "Any (web browser)",
       isAccessibleForFree: true,
       inLanguage: LOCALES.map((l) => LOCALE_META[l].htmlLang),
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
       publisher: { "@type": "Organization", name: SITE.name, url: SITE.url },
-      downloadUrl: CHROME_STORE_URL,
-      installUrl: CHROME_STORE_URL,
     },
     breadcrumbLd([
       { name: t.toolPage.breadcrumbHome, path: `/${locale}` },

@@ -16,7 +16,7 @@ type IconName = React.ComponentProps<typeof Icon>["name"];
 
 const ACTIONS: { href: string; icon: IconName; label: string; hint: string }[] = [
   { href: "/workspace", icon: "grid", label: "Build a website", hint: "Templates, 3D, publish" },
-  { href: "/convert", icon: "convert", label: "Convert files", hint: "Any format to any" },
+  { href: "/convert", icon: "convert", label: "Convert files", hint: "Popular file formats" },
   { href: "/pdf", icon: "pdf", label: "PDF tools", hint: "Merge, split, compress" },
   { href: "/cv-builder", icon: "cv", label: "CV Studio", hint: "33 templates, ATS check" },
   { href: "/translate", icon: "translate", label: "Translate", hint: "Text and documents" },

@@ -45,7 +45,7 @@ export const EXTENSION: Record<Locale, ExtensionCopy> = {
       },
       {
         h: "How to use it",
-        paras: ["Install the extension, pin its icon and press “Open side panel”. Drop a file into the panel, or right-click an image or selected text on any page."],
+        paras: ["Add the extension to Chrome, pin its icon and press “Open side panel”. Drop a file into the panel, or right-click an image or selected text on any page."],
       },
     ],
     faqTitle: "Questions",
@@ -57,7 +57,7 @@ export const EXTENSION: Record<Locale, ExtensionCopy> = {
       { q: "Which browsers does it work in?", a: "Google Chrome and other Chromium-based browsers that support Chrome extensions." },
     ],
     ctaTitle: "Prefer the website?",
-    ctaText: "Everything works there too, with no install.",
+    ctaText: "Everything works there too, online in your browser, with no installation needed.",
     ctaButton: "Open the tools",
   },
   hy: {
@@ -86,7 +86,7 @@ export const EXTENSION: Record<Locale, ExtensionCopy> = {
       },
       {
         h: "Ինչպես օգտագործել",
-        paras: ["Տեղադրեք ընդլայնումը, ամրացրեք պատկերակը և սեղմեք «Բացել կողային վահանակը»։ Գցեք ֆայլը վահանակի մեջ կամ աջ սեղմեք էջի նկարի կամ ընտրած տեքստի վրա։"],
+        paras: ["Ավելացրեք ընդլայնումը Chrome-ում, ամրացրեք պատկերակը և սեղմեք «Բացել կողային վահանակը»։ Գցեք ֆայլը վահանակի մեջ կամ աջ սեղմեք էջի նկարի կամ ընտրած տեքստի վրա։"],
       },
     ],
     faqTitle: "Հարցեր",
@@ -98,7 +98,7 @@ export const EXTENSION: Record<Locale, ExtensionCopy> = {
       { q: "Ո՞ր դիտարկիչներում է աշխատում։", a: "Google Chrome և Chrome ընդլայնումներ աջակցող այլ Chromium դիտարկիչներ։" },
     ],
     ctaTitle: "Նախընտրո՞ւմ եք կայքը",
-    ctaText: "Այնտեղ ամեն ինչ աշխատում է առանց տեղադրման։",
+    ctaText: "Այնտեղ ամեն ինչ աշխատում է առցանց՝ ձեր բրաուզերում, տեղադրում պետք չէ։",
     ctaButton: "Բացել գործիքները",
   },
   ru: {
@@ -127,7 +127,7 @@ export const EXTENSION: Record<Locale, ExtensionCopy> = {
       },
       {
         h: "Как пользоваться",
-        paras: ["Установите расширение, закрепите значок и нажмите «Открыть боковую панель». Перетащите файл в панель или нажмите правой кнопкой на картинку или выделенный текст на любой странице."],
+        paras: ["Добавьте расширение в Chrome, закрепите значок и нажмите «Открыть боковую панель». Перетащите файл в панель или нажмите правой кнопкой на картинку или выделенный текст на любой странице."],
       },
     ],
     faqTitle: "Вопросы",
@@ -139,7 +139,7 @@ export const EXTENSION: Record<Locale, ExtensionCopy> = {
       { q: "В каких браузерах работает?", a: "Google Chrome и другие браузеры на Chromium с поддержкой расширений Chrome." },
     ],
     ctaTitle: "Больше нравится сайт?",
-    ctaText: "Там всё работает и без установки.",
+    ctaText: "Там всё работает онлайн, прямо в браузере, установка не нужна.",
     ctaButton: "Открыть инструменты",
   },
 };

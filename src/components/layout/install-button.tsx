@@ -6,7 +6,7 @@ import { useTx } from "@/i18n/editor-strings";
 
 type InstallEvent = Event & { prompt: () => Promise<void> };
 
-/** Shows "Install app" only in browsers that offer to install the site (Chrome, Edge, Android). */
+/** A shortcut to the website, shown only in browsers that offer one (Chrome, Edge, Android). */
 export function InstallButton() {
   const tx = useTx();
   const [event, setEvent] = useState<InstallEvent | null>(null);
@@ -28,13 +28,13 @@ export function InstallButton() {
     <Button
       size="sm"
       variant="secondary"
-      icon="download"
+      icon="plus"
       onClick={async () => {
         await event.prompt();
         setEvent(null);
       }}
     >
-      {tx("Install the app")}
+      {tx("Add to home screen")}
     </Button>
   );
 }
