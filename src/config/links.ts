@@ -4,8 +4,9 @@
  */
 const env = (v: string | undefined) => (v ?? "").trim();
 
-/** Chrome Web Store page of the extension. Empty until the extension is published. */
-export const CHROME_STORE_URL = env(process.env.NEXT_PUBLIC_CHROME_STORE_URL);
+/** Chrome Web Store page of the extension. The variable overrides it, for example for a test listing. */
+export const CHROME_STORE_URL =
+  env(process.env.NEXT_PUBLIC_CHROME_STORE_URL) || "https://chromewebstore.google.com/detail/smartfiletools-ocr-pdf-ai/godpfllbmjdjakimajhfbdlamipdjibp";
 
 /** Profiles that belong to SmartFileTools, used as Organization "sameAs" in structured data. */
 export const SAME_AS: string[] = [

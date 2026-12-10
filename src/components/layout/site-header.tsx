@@ -61,10 +61,17 @@ export function SiteHeader() {
           <span className="free-pill hidden items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap xl:inline-flex">
             <span className="size-1.5 rounded-full bg-success" aria-hidden /> {t.free.pill}
           </span>
-          <LanguageSwitcher />
-          <SnowToggle />
+          {/* Phones have no room for every button: snow and account live in the menu, and so does language on the narrowest. */}
+          <span className="max-[359px]:hidden">
+            <LanguageSwitcher />
+          </span>
+          <span className="hidden sm:contents">
+            <SnowToggle />
+          </span>
           <ThemeToggle />
-          <AccountButton />
+          <span className="hidden sm:contents">
+            <AccountButton />
+          </span>
           <button
             type="button"
             className="grid size-9 place-items-center rounded-full text-muted transition hover:bg-accent-soft hover:text-fg sm:size-10 lg:hidden"
@@ -80,8 +87,8 @@ export function SiteHeader() {
       {/* Icicles hang from their own strip: drawn on the frosted bar they leave a seam. */}
       <div aria-hidden className="snow-icicles relative mx-auto h-0 max-w-6xl" />
       {open && (
-        <div id="mobile-menu" className="glass-bar animate-pop mx-auto mt-2 max-w-6xl space-y-2 rounded-[28px] p-2 lg:hidden">
-          <nav aria-label="Mobile" className="grid grid-cols-1 gap-0.5 sm:grid-cols-2">
+        <div id="mobile-menu" className="glass-bar animate-pop mx-auto mt-2 max-h-[calc(100dvh-11rem)] max-w-6xl space-y-2 overflow-y-auto overscroll-contain rounded-[28px] p-2 lg:hidden">
+          <nav aria-label="Mobile" className="grid grid-cols-2 gap-0.5">
             {nav.map((item) => (
               <LocalLink
                 key={item.href}
@@ -101,6 +108,9 @@ export function SiteHeader() {
           </nav>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-1 pt-2">
             <LanguageChips />
+            <span className="sm:hidden">
+              <SnowToggle />
+            </span>
             <span className="free-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap">
               <span className="size-1.5 rounded-full bg-success" aria-hidden /> {t.free.pill}
             </span>

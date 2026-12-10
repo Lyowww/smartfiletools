@@ -1,4 +1,5 @@
 import { JsonLd } from "@/components/seo/json-ld";
+import { ExtensionPromo } from "@/components/marketing/extension-promo";
 import { HeroVisual } from "@/components/marketing/hero-visual";
 import { ToolCard } from "@/components/marketing/tool-card";
 import { LiveStats } from "@/components/marketing/live-stats";
@@ -112,6 +113,10 @@ export default async function HomePage({ params }: LocaleParams) {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {featured.map((x) => <ToolCard key={x.id} tool={x} />)}
         </div>
+      </Reveal>
+
+      <Reveal as="section">
+        <ExtensionPromo locale={locale} />
       </Reveal>
 
       <section className="grid gap-3 md:grid-cols-3">

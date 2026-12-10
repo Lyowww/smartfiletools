@@ -1,4 +1,5 @@
 import { ContentPage } from "@/components/marketing/content-page";
+import { ExtensionPreview } from "@/components/marketing/extension-promo";
 import { buttonClass } from "@/components/ui/primitives";
 import { absoluteUrl, SITE } from "@/config/site";
 import { CHROME_STORE_URL } from "@/config/links";
@@ -33,7 +34,8 @@ export default async function ChromeExtensionPage({ params }: LocaleParams) {
       inLanguage: LOCALES.map((l) => LOCALE_META[l].htmlLang),
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
       publisher: { "@type": "Organization", name: SITE.name, url: SITE.url },
-      ...(CHROME_STORE_URL ? { downloadUrl: CHROME_STORE_URL, installUrl: CHROME_STORE_URL } : {}),
+      downloadUrl: CHROME_STORE_URL,
+      installUrl: CHROME_STORE_URL,
     },
     breadcrumbLd([
       { name: t.toolPage.breadcrumbHome, path: `/${locale}` },
@@ -52,24 +54,10 @@ export default async function ChromeExtensionPage({ params }: LocaleParams) {
       ]}
       before={
         <div className="space-y-6">
-          <div className="flex flex-wrap items-center gap-3">
-            {CHROME_STORE_URL ? (
-              <a href={CHROME_STORE_URL} className={buttonClass("primary", "lg")} rel="noopener">
-                {c.addToChrome}
-              </a>
-            ) : (
-              <>
-                <span aria-disabled="true" className={buttonClass("secondary", "lg", "cursor-not-allowed opacity-70")}>
-                  {c.comingSoon}
-                </span>
-                <p className="text-sm text-subtle">{c.comingSoonNote}</p>
-              </>
-            )}
-          </div>
-          {/* TODO: replace with a real screenshot or GIF of the extension (public/extension/demo.gif). */}
-          <div role="img" aria-label={c.screenshotAlt} className="glass grid h-56 place-items-center rounded-[28px] border border-dashed border-[var(--line)] text-sm text-subtle">
-            {c.screenshotNote}
-          </div>
+          <a href={CHROME_STORE_URL} className={buttonClass("primary", "lg")} target="_blank" rel="noopener">
+            {c.addToChrome}
+          </a>
+          <ExtensionPreview locale={locale} />
         </div>
       }
       sections={c.sections}

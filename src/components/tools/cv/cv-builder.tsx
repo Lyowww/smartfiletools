@@ -198,7 +198,7 @@ export function CvBuilder({ initialTemplate }: { initialTemplate?: CvTemplate })
       {gallery && <TemplateGallery cv={cv} sampleSource={hasContent ? cv : null} onPick={(id) => set("template", id)} />}
 
       <GlassCard className="no-print flex flex-wrap items-center gap-x-6 gap-y-3 p-3">
-        <div className="flex items-center gap-2" role="radiogroup" aria-label={t.cv.accent}>
+        <div className="flex max-w-full flex-wrap items-center gap-2" role="radiogroup" aria-label={t.cv.accent}>
           <span className="text-xs font-medium text-subtle">{t.cv.accent}</span>
           {CV_ACCENTS.map((c) => (
             <button key={c} type="button" role="radio" aria-checked={cv.accent === c} aria-label={c} onClick={() => set("accent", c)} className={cn("size-6 rounded-full ring-offset-2 ring-offset-transparent transition hover:scale-110", cv.accent === c && "ring-2 ring-[var(--fg)]")} style={{ background: c }} />
