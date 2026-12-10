@@ -5,32 +5,54 @@ const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const office = process.env.ONLYOFFICE_URL ?? "";
 const tessdata = process.env.NEXT_PUBLIC_TESSDATA_URL ? new URL(process.env.NEXT_PUBLIC_TESSDATA_URL).origin : "";
 
-// Google Analytics (when configured) and the Google Ads tag. Neither loads before the visitor agrees.
+// Google Analytics (when configured, only after the visitor agrees) and the Google Ads tag (no cookies before that).
 const ga = Boolean(process.env.NEXT_PUBLIC_GA_ID);
 const ads = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID !== "";
-const gaScript = ga || ads ? "https://www.googletagmanager.com" : "";
-const adsHosts = ads ? "https://www.googleadservices.com https://googleads.g.doubleclick.net https://ad.doubleclick.net https://www.google.com https://google.com https://www.google.am https://pagead2.googlesyndication.com" : "";
-const gaSend = `${ga ? "https://*.google-analytics.com https://*.analytics.google.com" : ""} ${gaScript} ${adsHosts}`;
-const adsScript = ads ? "https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com" : "";
+const google = (sources: string[]) => (ga || ads ? sources : []);
+
+const googleScript = google(["https://*.googletagmanager.com", "https://www.googleadservices.com", "https://googleads.g.doubleclick.net", "https://www.google.com"]);
+
+// Hosts the Google tag sends its hits to, as images or as requests.
+const googleHits = google([
+  "https://*.google-analytics.com",
+  "https://*.analytics.google.com",
+  "https://*.googletagmanager.com",
+  "https://*.g.doubleclick.net",
+  "https://ad.doubleclick.net",
+  "https://www.google.com",
+  "https://google.com",
+  "https://www.google.am",
+  "https://www.googleadservices.com",
+  "https://pagead2.googlesyndication.com",
+]);
+
+const googleFrames = google(["https://td.doubleclick.net", "https://www.googletagmanager.com"]);
 
 // Tesseract.js loads its worker, WASM core and language data from jsDelivr by default.
 const cdn = "https://cdn.jsdelivr.net";
 
-const csp = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' ${cdn} ${office} ${gaScript} ${adsScript}${isDev ? " 'unsafe-eval'" : ""}`,
-  "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' blob: data: ${gaSend}`,
-  "font-src 'self' data:",
-  `connect-src 'self' blob: data: ${gaSend} ${cdn} ${tessdata} ${supabase} ${supabase.replace("https://", "wss://")}`,
-  "worker-src 'self' blob:",
-  `frame-src ${[office, ads ? "https://www.googletagmanager.com" : ""].filter(Boolean).join(" ") || "'none'"}`,
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-]
-  .map((d) => d.replace(/\s+/g, " ").trim())
+const scripts = ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'", cdn, office, ...googleScript, isDev ? "'unsafe-eval'" : ""];
+const frames = [office, ...googleFrames].filter(Boolean);
+
+// One entry per directive. Empty strings (unset settings) are dropped.
+const policy: Record<string, string[]> = {
+  "default-src": ["'self'"],
+  "script-src": scripts,
+  "script-src-elem": scripts,
+  "style-src": ["'self'", "'unsafe-inline'"],
+  "img-src": ["'self'", "blob:", "data:", ...googleHits],
+  "font-src": ["'self'", "data:"],
+  "connect-src": ["'self'", "blob:", "data:", ...googleHits, cdn, tessdata, supabase, supabase.replace("https://", "wss://")],
+  "worker-src": ["'self'", "blob:"],
+  "frame-src": frames.length ? frames : ["'none'"],
+  "object-src": ["'none'"],
+  "base-uri": ["'self'"],
+  "form-action": ["'self'"],
+  "frame-ancestors": ["'none'"],
+};
+
+const csp = Object.entries(policy)
+  .map(([directive, sources]) => [directive, ...new Set(sources.filter(Boolean))].join(" "))
   .join("; ");
 
 const nextConfig: NextConfig = {
