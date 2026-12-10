@@ -156,6 +156,20 @@ export function OcrTool({ defaultLangs = ["eng"], onText }: { defaultLangs?: Ocr
         </GlassCard>
       )}
 
+      {file && !status && (
+        <Dropzone
+          variant="hidden"
+          accept={["image", "pdf"]}
+          maxBytes={MAX_BYTES}
+          onFiles={(f) => {
+            if (!f[0]) return;
+            pick(f[0]);
+            setText("");
+            void run(f[0]);
+          }}
+        />
+      )}
+
       {status && (
         <GlassCard className="p-5" aria-live="polite">
           <Progress value={status.progress} label={status.label} />

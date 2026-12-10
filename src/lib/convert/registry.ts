@@ -43,7 +43,7 @@ export const FORMAT_INFO: Record<Format, { label: string; group: FormatGroup; bl
 };
 
 /** Most files the converter takes in one go. */
-export const MAX_BATCH = 10;
+export const MAX_BATCH = 20;
 
 export const ALL_FORMATS = Object.keys(FORMAT_INFO) as Format[];
 

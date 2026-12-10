@@ -6,9 +6,9 @@
  *   pdf    raw bytes
  * Supported pairs are listed in registry.ts.
  */
-import { imagesToPdf } from "../pdf/operations";
-import { withExtension } from "../core/files";
-import { findConversion, type Format } from "./registry";
+import { getPageCount, imagesToPdf, mergePdfs, type PageSize } from "../pdf/operations";
+import { jpegOrientation, withExtension } from "../core/files";
+import { findConversion, FORMAT_INFO, type Format } from "./registry";
 import { csvToJson, parseCsv, rtfToText } from "./text-formats";
 
 export interface ConvertedFile {
@@ -136,12 +136,18 @@ export async function convertImage(file: Blob, to: RasterTarget, quality = 0.9, 
   }
 }
 
-/** Prepare any supported image for pdf-lib (JPEG/PNG only). */
+/** Prepare any supported image for pdf-lib (JPEG/PNG only), the right way up. */
 export async function toEmbeddableImage(file: File): Promise<{ bytes: Uint8Array; type: "jpg" | "png" }> {
-  if (file.type === "image/jpeg") return { bytes: new Uint8Array(await file.arrayBuffer()), type: "jpg" };
-  if (file.type === "image/png") return { bytes: new Uint8Array(await file.arrayBuffer()), type: "png" };
-  const png = await convertImage(file, "png", 0.9, file.type === "image/svg+xml" || /\.svg$/i.test(file.name));
-  return { bytes: new Uint8Array(await png.arrayBuffer()), type: "png" };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  // Decided by content: a ".jpg" is sometimes really a PNG.
+  const isJpg = bytes[0] === 0xff && bytes[1] === 0xd8;
+  const isPng = bytes[0] === 0x89 && bytes[1] === 0x50;
+  if (isPng) return { bytes, type: "png" };
+  if (isJpg && jpegOrientation(bytes) === 1) return { bytes, type: "jpg" };
+  // pdf-lib ignores the "this photo is rotated" tag that phones write, so redraw those upright.
+  const type = isJpg ? "jpg" : "png";
+  const out = await convertImage(file, type, 0.92, file.type === "image/svg+xml" || /\.svg$/i.test(file.name));
+  return { bytes: new Uint8Array(await out.arrayBuffer()), type };
 }
 
 const toDataUrl = (blob: Blob) =>
@@ -281,6 +287,39 @@ async function pdfTextLines(bytes: Uint8Array): Promise<string[][]> {
   const { pages, likelyScanned } = await extractPdfText(bytes);
   if (likelyScanned) throw new Error("This PDF has no selectable text (it looks scanned). Use Image to Text OCR instead.");
   return pages.map((p) => p.split("\n"));
+}
+
+/**
+ * Join several files into one PDF, in the order given. Pictures get a page each; other files are
+ * converted first and PDFs are added as they are. Files that can't be read are listed in `failed`.
+ */
+export async function combineToPdf(
+  items: { file: File; from: Format }[],
+  opts: { pageSize?: PageSize; onProgress?: (done: number, name: string) => void } = {},
+): Promise<{ file: ConvertedFile; failed: string[] }> {
+  const parts: Uint8Array[] = [];
+  const failed: string[] = [];
+  const isImage = (f: Format) => FORMAT_INFO[f].group === "image";
+  for (const [i, { file, from }] of items.entries()) {
+    opts.onProgress?.(i, file.name);
+    try {
+      if (isImage(from)) parts.push(await imagesToPdf([await toEmbeddableImage(file)], { pageSize: opts.pageSize }));
+      else if (from === "pdf") {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        await getPageCount(bytes); // rejects broken and password-protected files
+        parts.push(bytes);
+      } else {
+        const [out] = await convertFile(file, from, "pdf");
+        parts.push(new Uint8Array(await out!.blob.arrayBuffer()));
+      }
+    } catch {
+      failed.push(file.name);
+    }
+  }
+  if (parts.length === 0) throw new Error("Something went wrong.");
+  const bytes = parts.length === 1 ? parts[0]! : await mergePdfs(parts);
+  const name = items.every((x) => isImage(x.from)) ? "images.pdf" : "combined.pdf";
+  return { file: { name, blob: new Blob([bytes as BlobPart], { type: MIME.pdf }) }, failed };
 }
 
 export async function convertFile(file: File, from: Format, to: Format, onProgress?: Progress): Promise<ConvertedFile[]> {

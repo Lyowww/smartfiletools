@@ -14,6 +14,7 @@ import {
   type CSSProperties,
   type PointerEvent as RPointerEvent,
 } from "react";
+import { FileDropArea } from "@/components/ui/file-drop-area";
 import { Select } from "@/components/ui/select";
 import {
   FONTS,
@@ -654,6 +655,7 @@ export default function SlidesEditor({ name, blob, onDone, onClose }: EditorProp
       clip.current = clone(selEls);
       if (e.key.toLowerCase() === "x") del();
     } else if (mod && e.key.toLowerCase() === "v" && clip.current.length) {
+      e.preventDefault(); // copied slide elements win over whatever is on the system clipboard
       const copies = clip.current.map((x) => ({ ...clone(x), id: uid(), x: x.x + 20, y: x.y + 20 }));
       commit((d) => {
         d.slides[cur]!.els.push(...copies);
@@ -948,6 +950,7 @@ export default function SlidesEditor({ name, blob, onDone, onClose }: EditorProp
         </div>
       </div>
 
+      <FileDropArea onFiles={(files) => files.filter((f) => /^image\/(png|jpeg|gif|webp)$/.test(f.type)).slice(0, 1).forEach((f) => void addImage(f))}>
       <div className="mt-3 flex gap-3" onKeyDown={onKey}>
         <div className="hidden max-h-[66vh] w-44 shrink-0 space-y-2 overflow-auto rounded-2xl border border-[var(--line)] p-2 sm:block" aria-label={tx("Slides")}>
           {deck.slides.map((s, i) => (
@@ -1062,6 +1065,8 @@ export default function SlidesEditor({ name, blob, onDone, onClose }: EditorProp
           </p>
         </div>
       </div>
+
+      </FileDropArea>
 
       <input
         ref={fileRef}

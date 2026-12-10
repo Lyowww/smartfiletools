@@ -11,6 +11,7 @@ import { adviseFile } from "@/lib/helper/file-advice";
 import { inspect, MAX_FILE_BYTES } from "@/lib/workspace/store";
 import { FileCard, type FileText, type HelperFile } from "./file-card";
 import { RobotIcon } from "./robot-icon";
+import { useFileDrop } from "@/components/ui/use-file-drop";
 
 const TEXT: Record<Locale, { name: string; open: string; close: string; teaser: string; hello: string; ask: string; send: string; thinking: string; found: string; fallback: string; note: string; chips: string[]; attach: string; reading: string; dropHere: string; tooBig: string; empty: string; got: string; file: FileText }> = {
   en: {
@@ -76,7 +77,9 @@ export function HelperRobot() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const [dragging, setDragging] = useState(false);
+  const panel = useRef<HTMLElement>(null);
+  // Only files aimed at the chat; the page keeps the rest.
+  const dragging = useFileDrop(panel, (files) => void takeFile(files[0]), { fallback: false });
   const picker = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -164,17 +167,7 @@ export function HelperRobot() {
           role="dialog"
           aria-label={s.name}
           onKeyDown={(e) => e.key === "Escape" && toggle(false)}
-          onDragOver={(e) => {
-            if (!e.dataTransfer.types.includes("Files")) return;
-            e.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setDragging(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setDragging(false);
-            void takeFile(e.dataTransfer.files[0]);
-          }}
+          ref={panel}
           className="menu-surface animate-fade-up relative flex h-[min(32rem,calc(100dvh-13rem))] w-[min(23rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-3xl"
         >
           {dragging && (

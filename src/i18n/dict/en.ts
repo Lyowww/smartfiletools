@@ -55,6 +55,8 @@ const en = {
     chooseFile: "Choose a file or drop it here",
     chooseFiles: "Choose files or drop them here",
     limitHint: "Up to {size} per file · processed on your device",
+    pasteHint: "or drag & drop, or paste with Ctrl+V / ⌘V",
+    dropReplace: "Drop the file to open it instead",
     takePhoto: "Take a photo",
     notAdded: "Some files were not added",
     pageNotFound: "Page not found",

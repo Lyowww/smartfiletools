@@ -206,6 +206,18 @@ export default function DocEditor({ name, blob, onDone, onClose }: EditorProps) 
     };
   }, [blob]);
 
+  const editorRef = useRef<Editor | null>(null);
+  async function insertImage(f: File, at?: number) {
+    const src = await readFile(f);
+    const ed = editorRef.current;
+    if (!ed) return;
+    const chain = ed.chain().focus();
+    if (at !== undefined) chain.setTextSelection(at);
+    chain.setImage({ src }).run();
+    // The new picture stays selected, so the next one would replace it: carry on below instead.
+    if ("node" in ed.state.selection) ed.commands.createParagraphNear();
+  }
+
   const editor = useEditor(
     {
       immediatelyRender: false,
@@ -231,14 +243,20 @@ export default function DocEditor({ name, blob, onDone, onClose }: EditorProps) 
         handlePaste(_v, ev) {
           const f = Array.from(ev.clipboardData?.files ?? []).find((x) => x.type.startsWith("image/"));
           if (!f) return false;
-          void readFile(f).then((src) => editorRef.current?.chain().focus().setImage({ src }).run());
+          void insertImage(f);
+          return true;
+        },
+        handleDrop(view, ev, _slice, moved) {
+          const f = Array.from(ev.dataTransfer?.files ?? []).find((x) => x.type.startsWith("image/"));
+          if (moved || !f) return false;
+          ev.preventDefault();
+          void insertImage(f, view.posAtCoords({ left: ev.clientX, top: ev.clientY })?.pos);
           return true;
         },
       },
     },
     [ready],
   );
-  const editorRef = useRef<Editor | null>(null);
   useEffect(() => {
     editorRef.current = editor;
   });
@@ -711,7 +729,7 @@ export default function DocEditor({ name, blob, onDone, onClose }: EditorProps) 
         onChange={async (e) => {
           const f = e.target.files?.[0];
           e.target.value = "";
-          if (f) c().setImage({ src: await readFile(f) }).run();
+          if (f) await insertImage(f);
         }}
       />
     </EditorFrame>

@@ -12,6 +12,7 @@ import { makeNew, type NewType } from "@/lib/workspace/templates";
 import * as store from "@/lib/workspace/store";
 import type { WsFile } from "@/lib/workspace/store";
 import { FileBadge } from "./file-badge";
+import { useFileDrop } from "@/components/ui/use-file-drop";
 import { useWs } from "./strings";
 
 type View = "all" | "recent" | "starred" | "trash";
@@ -30,7 +31,7 @@ export function WorkspaceBrowser() {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
-  const [dragging, setDragging] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
   const [used, setUsed] = useState(0);
   const input = useRef<HTMLInputElement>(null);
 
@@ -76,6 +77,8 @@ export function WorkspaceBrowser() {
       }
     });
   };
+
+  const dragging = useFileDrop(root, (list) => void add(list));
 
   const create = (type: NewType) =>
     run(async () => {
@@ -135,16 +138,7 @@ export function WorkspaceBrowser() {
   return (
     <div
       className="space-y-5"
-      onDragOver={(e) => {
-        e.preventDefault();
-        setDragging(true);
-      }}
-      onDragLeave={(e) => e.currentTarget === e.target && setDragging(false)}
-      onDrop={(e) => {
-        e.preventDefault();
-        setDragging(false);
-        void add([...e.dataTransfer.files]);
-      }}
+      ref={root}
     >
       <header className="space-y-1">
         <h1 className="text-3xl font-semibold tracking-tight">{w.title}</h1>

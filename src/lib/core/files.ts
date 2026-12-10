@@ -144,6 +144,48 @@ export function withExtension(name: string, ext: string): string {
   return `${stem}.${ext.replace(/^\./, "")}`;
 }
 
+/** Make repeated names distinct: "a.pdf", "a (2).pdf", "a (3).pdf". */
+export function uniqueNames<T extends { name: string }>(items: T[]): T[] {
+  const used = new Set<string>();
+  return items.map((item) => {
+    const dot = item.name.lastIndexOf(".");
+    const stem = dot > 0 ? item.name.slice(0, dot) : item.name;
+    const ext = dot > 0 ? item.name.slice(dot) : "";
+    let name = item.name;
+    for (let n = 2; used.has(name); n++) name = `${stem} (${n})${ext}`;
+    used.add(name);
+    return name === item.name ? item : { ...item, name };
+  });
+}
+
+/** The EXIF orientation of a JPEG (1 = stored upright, which is also the answer when there is none). */
+export function jpegOrientation(b: Uint8Array): number {
+  if (b[0] !== 0xff || b[1] !== 0xd8) return 1;
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  let at = 2;
+  while (at + 4 <= b.length && b[at] === 0xff) {
+    const marker = b[at + 1]!;
+    if (marker === 0xda) break; // picture data starts
+    const length = v.getUint16(at + 2);
+    // APP1 holding "Exif\0\0", then a TIFF header.
+    if (marker === 0xe1 && at + 18 <= b.length && v.getUint32(at + 4) === 0x45786966) {
+      const tiff = at + 10;
+      const little = v.getUint16(tiff) === 0x4949;
+      const dir = tiff + v.getUint32(tiff + 4, little);
+      if (dir + 2 > b.length) break;
+      const count = v.getUint16(dir, little);
+      for (let i = 0; i < count; i++) {
+        const entry = dir + 2 + i * 12;
+        if (entry + 12 > b.length) break;
+        if (v.getUint16(entry, little) === 0x0112) return v.getUint16(entry + 8, little) || 1;
+      }
+      break;
+    }
+    at += 2 + length;
+  }
+  return 1;
+}
+
 export function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes < 0) return "-";
   if (bytes < 1024) return `${bytes} B`;

@@ -138,7 +138,7 @@ const en: PairCopy = {
     toWebp: { q: "Why can't my browser create a WEBP?", a: "Encoding WEBP is a browser feature that Safari doesn't offer. The same page works in Chrome, Edge and Firefox." },
     toBmp: { q: "Why is the BMP so much bigger than my {a}?", a: "BMP stores every pixel without compression. That is expected; use PNG if you want lossless quality in a smaller file." },
     toSvg: { q: "Is my {a} turned into a real vector graphic?", a: "No. The picture is wrapped inside an SVG file. It works where an .svg is required, but enlarging it shows the same pixels." },
-    imgPdf: { q: "Can I convert several {a} images at once?", a: "Yes, up to {n} files in one go. Each picture becomes its own PDF file." },
+    imgPdf: { q: "Can I convert several {a} images at once?", a: "Yes, up to {n} files in one go. You can reorder them and join them into one PDF with a page per picture, or save a separate PDF for each." },
     imgDocx: { q: "Can I edit the text from my {a} in Word?", a: "No, it is inserted as a picture. To get editable text from a photo or scan, use Image to Text OCR." },
     imgPptx: { q: "Will my {a} be stretched on the slide?", a: "No. It is scaled to fit the widescreen slide and centred, keeping its proportions, so a tall picture leaves space at the sides." },
     imgHtml: { q: "Do I need to upload the image separately with the HTML?", a: "No. The picture data is inside the HTML file itself." },
