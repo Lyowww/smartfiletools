@@ -5,23 +5,26 @@ const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const office = process.env.ONLYOFFICE_URL ?? "";
 const tessdata = process.env.NEXT_PUBLIC_TESSDATA_URL ? new URL(process.env.NEXT_PUBLIC_TESSDATA_URL).origin : "";
 
-// Google Analytics is allowed only when it is configured.
+// Google Analytics (when configured) and the Google Ads tag. Neither loads before the visitor agrees.
 const ga = Boolean(process.env.NEXT_PUBLIC_GA_ID);
-const gaScript = ga ? "https://www.googletagmanager.com" : "";
-const gaSend = ga ? "https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com" : "";
+const ads = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID !== "";
+const gaScript = ga || ads ? "https://www.googletagmanager.com" : "";
+const adsHosts = ads ? "https://www.googleadservices.com https://googleads.g.doubleclick.net https://ad.doubleclick.net https://www.google.com https://google.com https://www.google.am https://pagead2.googlesyndication.com" : "";
+const gaSend = `${ga ? "https://*.google-analytics.com https://*.analytics.google.com" : ""} ${gaScript} ${adsHosts}`;
+const adsScript = ads ? "https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com" : "";
 
 // Tesseract.js loads its worker, WASM core and language data from jsDelivr by default.
 const cdn = "https://cdn.jsdelivr.net";
 
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' ${cdn} ${office} ${gaScript}${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' ${cdn} ${office} ${gaScript} ${adsScript}${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' blob: data: ${gaSend}`,
   "font-src 'self' data:",
   `connect-src 'self' blob: data: ${gaSend} ${cdn} ${tessdata} ${supabase} ${supabase.replace("https://", "wss://")}`,
   "worker-src 'self' blob:",
-  `frame-src ${office || "'none'"}`,
+  `frame-src ${[office, ads ? "https://www.googletagmanager.com" : ""].filter(Boolean).join(" ") || "'none'"}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

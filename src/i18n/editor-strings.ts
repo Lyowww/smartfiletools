@@ -87,7 +87,7 @@ export const EDITOR_STRINGS: Record<string, [string, string]> = {
   "No photo (many screening programs prefer none).": ["Без фото (многие программы отбора предпочитают так).", "Առանց լուսանկարի (շատ ծրագրեր այդպես են նախընտրում)։"],
   "No emoji or symbols that programs can't read.": ["Без эмодзи и символов, которые программы не читают.", "Առանց էմոջիների և ծրագրերի համար անընթեռնելի նշանների։"],
   "Cookies": ["Файлы cookie", "Cookie ֆայլեր"],
-  "May we use Google Analytics cookies to see which pages are popular? Your files are never included.": ["Можно использовать cookie Google Analytics, чтобы видеть популярные страницы? Ваши файлы туда не попадают.", "Կարո՞ղ ենք օգտագործել Google Analytics-ի cookie ֆայլեր՝ տեսնելու համար, թե որ էջերն են պահանջված։ Ձեր ֆայլերը երբեք չեն ներառվում։"],
+  "May we use Google cookies to see which pages are popular and whether our ads work? Your files are never included.": ["Можно использовать cookie Google, чтобы видеть популярные страницы и понимать, работает ли наша реклама? Ваши файлы туда не попадают.", "Կարո՞ղ ենք օգտագործել Google-ի cookie ֆայլեր՝ տեսնելու համար, թե որ էջերն են պահանջված և արդյոք մեր գովազդն աշխատում է։ Ձեր ֆայլերը երբեք չեն ներառվում։"],
   "Privacy": ["Конфиденциальность", "Գաղտնիություն"],
   "No thanks": ["Нет, спасибо", "Ոչ, շնորհակալություն"],
   "Allow": ["Разрешить", "Թույլատրել"],
