@@ -78,9 +78,9 @@ export const TOOL_ANSWERS: Record<string, A> = {
     ru: "SmartFileTools «Конвертер файлов» — бесплатный онлайн-конвертер, который превращает PDF, Word, Excel, PowerPoint, изображения, HTML, Markdown, CSV, JSON и другие форматы друг в друга в браузере, без загрузки файла.",
   },
   "cv-builder": {
-    en: "SmartFileTools CV Studio is a free online CV builder with 12 templates, optional AI help and print-ready PDF export, in English, Armenian or Russian, with no sign-up and no watermark.",
-    hy: "SmartFileTools CV ստուդիան անվճար առցանց CV ստեղծող է՝ 12 ձևանմուշով, ընտրովի AI օգնությամբ և տպման համար պատրաստ PDF արտահանմամբ՝ հայերեն, ռուսերեն կամ անգլերեն, առանց գրանցման և ջրանշանի։",
-    ru: "SmartFileTools «Конструктор резюме» — бесплатный онлайн-конструктор с 12 шаблонами, необязательной помощью ИИ и экспортом в PDF для печати на английском, армянском или русском, без регистрации и водяных знаков.",
+    en: "SmartFileTools CV Studio is a free online CV builder with 33 templates, optional AI help and print-ready PDF export, in English, Armenian or Russian, with no sign-up and no watermark.",
+    hy: "SmartFileTools CV ստուդիան անվճար առցանց CV ստեղծող է՝ 33 ձևանմուշով, ընտրովի AI օգնությամբ և տպման համար պատրաստ PDF արտահանմամբ՝ հայերեն, ռուսերեն կամ անգլերեն, առանց գրանցման և ջրանշանի։",
+    ru: "SmartFileTools «Конструктор резюме» — бесплатный онлайн-конструктор с 33 шаблонами, необязательной помощью ИИ и экспортом в PDF для печати на английском, армянском или русском, без регистрации и водяных знаков.",
   },
   "ai-assistant": {
     en: "SmartFileTools AI Assistant is a free online tool that summarises, rewrites, improves, translates and explains the text you paste, with a fair daily limit and no sign-up.",

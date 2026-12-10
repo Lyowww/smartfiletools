@@ -206,12 +206,12 @@ export const OTHER_TOOLS: ToolEntry[] = [
   },
   {
     id: "cv-builder", href: "/cv-builder", category: "write", icon: "cv", indexable: true,
-    name: "CV Studio", short: "Build a CV with 12+ free templates in English, Armenian or Russian.",
-    metaTitle: "Free CV builder: 12+ templates, English, Armenian & Russian",
-    metaDescription: "Create a professional CV with 12+ free templates: pick colours, fonts and a photo. Export a PDF with no watermark.",
+    name: "CV Studio", short: "Build a CV with 33 free templates in English, Armenian or Russian.",
+    metaTitle: "Free CV Builder with AI: 33 Templates, No Sign-Up",
+    metaDescription: "Create a professional CV with 33 free templates: pick colours, fonts and a photo. Export a PDF with no watermark.",
     intro: [
-      "Choose from 12 templates: from a plain, ATS-friendly single column to beautiful sidebar and timeline layouts. Every template is free.",
-      "Your CV is saved in this browser automatically. Export a PDF with your browser's print dialog (choose “Save as PDF”).",
+      "Choose from 33 templates: from a plain, ATS-friendly single column to beautiful sidebar and timeline layouts. Every template is free.",
+      "Your CV is saved in this browser automatically. Download it as a PDF, Word file, picture or plain text.",
     ],
     steps: ["Fill in your details.", "Pick a template and language.", "Review the hints and export to PDF."],
     faqs: [{ q: "Where is my CV stored?", a: "In your browser's local storage. Export a JSON backup to move it to another device." }],
