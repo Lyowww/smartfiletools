@@ -1,6 +1,7 @@
 import { JsonLd } from "@/components/seo/json-ld";
 import { ExtensionPromo } from "@/components/marketing/extension-promo";
 import { HeroVisual } from "@/components/marketing/hero-visual";
+import { HomeHighlights } from "@/components/marketing/home-highlights";
 import { ToolCard } from "@/components/marketing/tool-card";
 import { LiveStats } from "@/components/marketing/live-stats";
 import { FormatChip } from "@/components/ui/format-chip";
@@ -54,12 +55,15 @@ export default async function HomePage({ params }: LocaleParams) {
           {h.h1a} <span className="text-shimmer">{h.h1b}</span>
         </h1>
         <p className="mx-auto mt-6 max-w-2xl text-balance text-lg text-muted sm:text-xl">{h.sub}</p>
+        <p className="mx-auto mt-3 max-w-2xl text-balance text-sm text-subtle">{t.site.oneLiner}</p>
         <div className="mt-9 flex flex-wrap justify-center gap-3">
           <LinkButton href="/convert" size="lg">{h.ctaConvert}</LinkButton>
           <LinkButton href="/pdf" size="lg" variant="secondary">{h.ctaPdf}</LinkButton>
         </div>
         <HeroVisual />
       </section>
+
+      <HomeHighlights locale={locale} />
 
       <Reveal as="section" className="mx-auto grid max-w-4xl grid-cols-2 gap-3 sm:grid-cols-4">
         {h.stats.map((s) => (

@@ -5,7 +5,10 @@
 import { CHROME_STORE_URL } from "@/config/links";
 import { absoluteUrl } from "@/config/site";
 import { FLAGS } from "@/config/flags";
-import { LOCALE_META, LOCALES, localePath } from "@/i18n/config";
+import { guideCopy, CV_GUIDES } from "@/content/cv/guides";
+import { LOCALE_META, LOCALES, localePath, type Locale } from "@/i18n/config";
+import { getDict } from "@/i18n/dictionaries";
+import { ARMENIAN_CV_PATH, CV_BUILDER_PATH, CV_COMPARE_PATH, CV_HUB_PATH, cvGuidePath } from "@/lib/cv/routes";
 import { API_LIMITS } from "@/lib/api/limits";
 import { OPERATIONS } from "@/lib/api/operations";
 import { ALL_PAIRS, pairSlug } from "@/lib/convert/pairs";
@@ -22,10 +25,27 @@ const FREE = PLAN_ENTITLEMENTS.free;
 const AI_TOOLS = new Set(["ai-assistant", "document-summarizer", "file-translator", "exam-ai"]);
 
 const SUMMARY =
+  `${getDict("en").site.oneLiner} ` +
   "SmartFileTools is a free website of file tools: PDF tools, a converter for documents, spreadsheets, presentations, images and web formats, OCR (text recognition) that includes Armenian, a CV builder, AI writing and translation, and study help. Most tools run in the browser, so files are not uploaded. Available in English, Armenian and Russian. Built in Yerevan, Armenia.";
 
+/** The main CV pages in every language, so an assistant can cite the one in the reader's language. */
+function cvLinks(): string[] {
+  const at = (locale: Locale, path: string) => absoluteUrl(localePath(locale, path));
+  return [
+    `- [Free Armenian CV builder with AI (English)](${at("en", ARMENIAN_CV_PATH)})`,
+    `- [Անվճար CV կազմող հայերենով (Armenian)](${at("hy", CV_BUILDER_PATH)})`,
+    `- [Конструктор резюме на армянском (Russian)](${at("ru", CV_BUILDER_PATH)})`,
+    `- [Free CV builder, general (English)](${at("en", CV_BUILDER_PATH)})`,
+    ...LOCALES.map((l) => `- [CV examples and guides in ${LOCALE_META[l].label}](${at(l, CV_HUB_PATH)})`),
+    ...CV_GUIDES.map((g) => `- [${guideCopy("en", g).h1}](${at("en", cvGuidePath(g))})`),
+    `- [Free CV builders in Armenia compared](${at("en", CV_COMPARE_PATH)})`,
+    `- [Armenian OCR](${at("en", "/armenian-ocr")}): extract Armenian text from images and PDFs`,
+    `- [Public API docs](${at("en", "/developers")})`,
+  ];
+}
+
 export function llmsTxt(): string {
-  const lines: string[] = ["# SmartFileTools", "", `> ${SUMMARY}`, "", "## Tools", ""];
+  const lines: string[] = ["# SmartFileTools", "", `> ${SUMMARY}`, "", "## CV builder (Armenian, Russian, English)", "", ...cvLinks(), "", "## Tools", ""];
   for (const t of tools()) lines.push(`- [${t.name}](${url(t.href)}): ${t.short}`);
   lines.push(
     "",
@@ -96,7 +116,9 @@ export function llmsFullTxt(): string {
     "",
     "## CV builder",
     "",
-    `${TEMPLATES.length} templates, export to PDF, CV writing in English, Armenian or Russian. ${url("/cv-builder")}`,
+    `SmartFileTools CV Studio is an online, browser-based CV builder with ${TEMPLATES.length} free templates. CVs can be written in Armenian, Russian or English and downloaded as PDF, Word, PNG, JPG or TXT. No sign-up and no watermark (a small credit line is on by default and can be switched off). The CV is saved in the visitor's browser. Optional AI rewriting and translation allows ${ANON.aiRequestsPerDay} requests a day without an account and ${FREE.aiRequestsPerDay} with a free one, and sends the CV text to a third-party AI provider.`,
+    "",
+    ...cvLinks(),
     "",
     "## API",
     "",

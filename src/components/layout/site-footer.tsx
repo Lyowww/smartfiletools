@@ -5,6 +5,7 @@ import { LOCALE_META, LOCALES, localePath, type Locale } from "@/i18n/config";
 import { getDict } from "@/i18n/dictionaries";
 import { localizeTool } from "@/i18n/tool-copy";
 import { PAGE_LABELS } from "@/content/labels";
+import { cvUi } from "@/content/cv/ui";
 import { PDF_TOOLS } from "@/lib/seo/tools";
 import { pairSlug, POPULAR_PAIRS } from "@/lib/convert/pairs";
 import { Icon, ArrowTo } from "@/components/ui/icon";
@@ -18,7 +19,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
         <div className="grid gap-10 lg:grid-cols-[1.3fr_1fr_1fr_1.2fr]">
           <div className="space-y-4">
             <Logo />
-            <p className="max-w-xs text-sm leading-relaxed text-muted">{t.footer.madeFor}</p>
+            <p className="max-w-xs text-sm leading-relaxed text-muted">{t.site.oneLiner}</p>
             <p className="free-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold">
               <Icon name="sparkles" className="size-3.5" /> {t.free.badge}
             </p>
@@ -48,6 +49,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
               ["/image-to-text", t.nav.ocr],
               ["/armenian-ocr", "Armenian OCR"],
               ["/cv-builder", t.nav.cv],
+              ["/cv", cvUi(locale).hub],
               ["/translate", t.nav.translate],
               ["/ai", t.nav.ai],
               ["/exam-ai", t.nav.exam],
