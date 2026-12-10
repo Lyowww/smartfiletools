@@ -39,7 +39,7 @@ export function NavProgress() {
   if (state === "idle") return null;
   return (
     <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-[300] h-[3px]">
-      <div className={state === "run" ? "nav-progress-run h-full bg-gradient-to-r from-accent to-fuchsia-500" : "h-full w-full bg-gradient-to-r from-accent to-fuchsia-500 opacity-0 transition-opacity duration-300"} />
+      <div className={state === "run" ? "nav-progress-run h-full bg-accent" : "h-full w-full bg-accent opacity-0 transition-opacity duration-300"} />
     </div>
   );
 }

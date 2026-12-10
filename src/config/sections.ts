@@ -25,6 +25,8 @@ export interface SectionItem {
 export interface Section {
   id: SectionId;
   name: string;
+  /** Short name for the header. */
+  navName: string;
   purpose: string;
   /** Colour of the section's icon tile: the only place colour is used. */
   color: string;
@@ -52,7 +54,7 @@ export function sections(locale: Locale): Section[] {
   const t = getDict(locale);
   const compact = <T,>(list: (T | null)[]) => list.filter((x): x is T => x !== null);
   const make = (id: SectionId, icon: UiIcon, href: string, items: (SectionItem | null)[]): Section => ({
-    id, name: s.names[id], purpose: s.purposes[id], color: SECTION_COLORS[id], icon, href, items: compact(items),
+    id, name: s.names[id], navName: s.nav[id], purpose: s.purposes[id], color: SECTION_COLORS[id], icon, href, items: compact(items),
   });
 
   return [

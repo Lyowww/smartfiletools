@@ -77,7 +77,7 @@ export default async function LocaleLayout({ children, params }: Props) {
           <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-accent focus:px-4 focus:py-2 focus:text-accent-fg">
             {dict.nav.skip}
           </a>
-          <SiteHeader sections={sections(locale)} labels={{ allTools: ui.allTools, seeAll: ui.seeAll }} />
+          <SiteHeader sections={sections(locale)} labels={{ allTools: ui.allTools, allToolsNav: ui.allToolsNav, seeAll: ui.seeAll }} />
           <main id="main" className="mx-auto max-w-6xl px-4 pt-8 sm:pt-12">
             {children}
           </main>

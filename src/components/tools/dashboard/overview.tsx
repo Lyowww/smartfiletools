@@ -11,6 +11,7 @@ import { getSupabaseBrowser } from "@/lib/supabase/browser";
 import { listFiles, type WsFile } from "@/lib/workspace/store";
 import { sitesApi, type SitesList } from "../sites/sites-client";
 import { useAccount } from "./account";
+import { SECTION_COLORS, sectionOfHref } from "@/config/section-colors";
 
 type IconName = React.ComponentProps<typeof Icon>["name"];
 
@@ -97,7 +98,6 @@ export function DashboardOverview() {
   return (
     <>
       <GlassCard strong className="relative overflow-hidden p-6 sm:p-7">
-        <div aria-hidden className="pointer-events-none absolute -top-24 -right-12 size-72 rounded-full bg-accent/25 blur-3xl" />
         <div className="relative flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0">
             <p className="text-sm text-muted">{tx(greeting)}</p>
@@ -105,7 +105,7 @@ export function DashboardOverview() {
             <p className="mt-1 text-sm text-muted">{tx("Here is what is happening in your account.")}</p>
           </div>
           {acc.plan !== "pro" && (
-            <LocalLink href="/dashboard/plans" className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-accent to-fuchsia-500 px-4 py-2 text-sm font-semibold text-white shadow-lg transition hover:brightness-110">
+            <LocalLink href="/dashboard/plans" className="bg-grad inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:brightness-105">
               <Icon name="sparkles" className="size-4" /> {tx("See Pro, coming soon")}
             </LocalLink>
           )}
@@ -122,7 +122,7 @@ export function DashboardOverview() {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {ACTIONS.map((a) => (
           <LocalLink key={a.href} href={a.href} className="group glass snow-roof flex flex-col gap-2 rounded-[var(--radius)] p-4 transition hover:-translate-y-0.5 hover:shadow-lg">
-            <span className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent transition group-hover:bg-accent group-hover:text-white">
+            <span className="grid size-10 place-items-center rounded-xl text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3)] transition group-hover:scale-105" style={{ background: SECTION_COLORS[a.href === "/workspace" ? "create" : sectionOfHref(a.href)] }}>
               <Icon name={a.icon} className="size-5" />
             </span>
             <span className="text-sm leading-tight font-semibold">{tx(a.label)}</span>

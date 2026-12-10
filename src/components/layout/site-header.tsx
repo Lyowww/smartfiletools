@@ -23,7 +23,7 @@ function useActive() {
 
 export interface HeaderProps {
   sections: Section[];
-  labels: { allTools: string; seeAll: string };
+  labels: { allTools: string; allToolsNav: string; seeAll: string };
 }
 
 function ItemTile({ color, icon }: { color: string; icon: Section["icon"] }) {
@@ -108,7 +108,7 @@ export function SiteHeader({ sections, labels }: HeaderProps) {
                 menu === s.id || sectionActive(s) ? "bg-accent-soft text-fg" : "text-muted hover:bg-accent-soft hover:text-fg",
               )}
             >
-              {s.name}
+              {s.navName}
               <Icon name="chevron-down" className={cn("size-3.5 opacity-60 transition", menu === s.id && "rotate-180")} />
             </button>
           ))}
@@ -118,7 +118,7 @@ export function SiteHeader({ sections, labels }: HeaderProps) {
             onMouseEnter={hoverClose}
             className={cn("rounded-xl px-2.5 py-2 text-[13px] font-medium whitespace-nowrap transition-colors", isActive("/tools") ? "bg-accent-soft text-fg" : "text-muted hover:bg-accent-soft hover:text-fg")}
           >
-            {labels.allTools}
+            {labels.allToolsNav}
           </LocalLink>
           {current && (
             <div
@@ -152,7 +152,7 @@ export function SiteHeader({ sections, labels }: HeaderProps) {
         </nav>
         <div className="ml-auto flex shrink-0 items-center sm:gap-1">
           <LocalLink href="/developers" className="hidden rounded-xl px-2.5 py-2 text-[13px] font-medium text-muted transition hover:bg-accent-soft hover:text-fg 2xl:inline-flex">
-            {sections.find((s) => s.id === "developers")?.name}
+            {sections.find((s) => s.id === "developers")?.navName}
           </LocalLink>
           {/* Phones have no room for every button: snow and account live in the menu, and so does language on the narrowest. */}
           <span className="max-[359px]:hidden">

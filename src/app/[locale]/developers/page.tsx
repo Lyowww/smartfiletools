@@ -33,10 +33,23 @@ export default async function DevelopersPage({ params }: LocaleParams) {
     <div className="space-y-8">
       <DocsViewed />
       <JsonLd data={breadcrumbLd([{ name: home, path: `/${locale}` }, { name: s.title, path: `/${locale}/developers` }])} />
-      <header className="space-y-3">
-        <Badge tone="success">{s.beta}</Badge>
-        <h1 className="text-gradient text-balance pb-1 text-3xl font-bold tracking-tight sm:text-5xl">{s.title}</h1>
-        <p className="max-w-2xl text-lg text-muted">{s.lead}</p>
+      <header className="grid items-center gap-8 lg:grid-cols-[1fr_1.1fr]">
+        <div className="space-y-4">
+          <Badge tone="success">{s.beta}</Badge>
+          <h1 className="text-gradient text-balance pb-1 text-3xl font-bold tracking-tight sm:text-5xl">{s.title}</h1>
+          <p className="max-w-2xl text-lg text-muted">{s.lead}</p>
+        </div>
+        <div className="glass-strong overflow-hidden rounded-[var(--radius)]">
+          <div className="flex items-center gap-1.5 border-b border-line px-4 py-3" aria-hidden>
+            <span className="size-2.5 rounded-full bg-[var(--line)]" />
+            <span className="size-2.5 rounded-full bg-[var(--line)]" />
+            <span className="size-2.5 rounded-full bg-[var(--line)]" />
+            <span className="ml-2 font-mono text-xs text-subtle">/api/v1/data/csv-to-json</span>
+          </div>
+          <pre className="overflow-x-auto p-5 font-mono text-[13px] leading-relaxed text-muted">
+            <code>{`curl ${absoluteUrl("/api/v1/data/csv-to-json")} \\\n  -H "Authorization: Bearer $SFT_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{"text":"name,city\\nAnna,Yerevan"}'`}</code>
+          </pre>
+        </div>
       </header>
 
       <section className="space-y-4">
@@ -49,7 +62,7 @@ export default async function DevelopersPage({ params }: LocaleParams) {
             <li key={id}>
               <LocalLink href={`/developers/${id}`} className="block h-full">
                 <GlassCard className="flex h-full flex-col gap-2 p-5 transition hover:-translate-y-0.5">
-                  <span className="grid size-10 place-items-center rounded-2xl bg-accent-soft text-accent">
+                  <span className="grid size-10 place-items-center rounded-xl bg-[#f59e0b] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3)]">
                     <Icon name={SECTION_ICONS[id]} className="size-5" />
                   </span>
                   <h3 className="font-semibold">{s.sections[id].title}</h3>

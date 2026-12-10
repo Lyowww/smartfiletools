@@ -158,11 +158,11 @@ export function PlansPage() {
           <p className="mt-auto rounded-xl bg-accent-soft p-3 text-xs text-muted">{tx("Free will not shrink when Pro launches. Everything above stays free.")}</p>
         </GlassCard>
 
-        <GlassCard strong className="relative flex flex-col space-y-4 overflow-hidden p-6 ring-1 ring-fuchsia-400/40">
-          <div aria-hidden className="pointer-events-none absolute -top-20 -right-16 size-64 rounded-full bg-fuchsia-500/25 blur-3xl" />
+        <GlassCard strong className="relative flex flex-col space-y-4 overflow-hidden p-6 ring-1 ring-[var(--accent)]/40">
+          <div aria-hidden className="pointer-events-none absolute -top-20 -right-16 size-64 rounded-full bg-accent/15 blur-3xl" />
           <div className="relative flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-xl font-semibold">Pro {acc.plan === "pro" && <Badge tone="success">{tx("Your plan")}</Badge>}</h2>
-            <span className="rounded-full bg-gradient-to-r from-accent to-fuchsia-500 px-3 py-1 text-xs font-bold text-white uppercase">{tx(billing?.enabled ? "Available" : "Coming soon")}</span>
+            <span className="bg-grad rounded-full px-3 py-1 text-xs font-bold uppercase">{tx(billing?.enabled ? "Available" : "Coming soon")}</span>
           </div>
           <p className="relative">
             <span className="text-4xl font-bold">{billing?.enabled && billing.price ? billing.price : `${PRO_PRICE_AMD} ֏`}</span> <span className="text-muted">{tx("per month")}</span>
@@ -170,7 +170,7 @@ export function PlansPage() {
           <ul className="relative space-y-2.5 text-sm">
             {["Up to 13 times more AI requests per day", "Files up to 150 MB and 100 files per job", "200 OCR pages per job", "Up to 25 published websites", "Every new AI tool below, first"].map((f) => (
               <li key={f} className="flex gap-2.5">
-                <Icon name="check" className="mt-0.5 size-4 shrink-0 text-fuchsia-300" />
+                <Icon name="check" className="mt-0.5 size-4 shrink-0 text-accent" />
                 <span>{tx(f)}</span>
               </li>
             ))}
@@ -204,7 +204,7 @@ export function PlansPage() {
             <tr className="border-y border-[var(--line)] text-left text-xs text-subtle uppercase">
               <th scope="col" className="px-5 py-2.5 font-medium">{tx("What you get")}</th>
               <th scope="col" className="px-3 py-2.5 font-medium">{tx("Free")}</th>
-              <th scope="col" className="px-3 py-2.5 font-medium text-fuchsia-300">Pro</th>
+              <th scope="col" className="px-3 py-2.5 font-medium text-accent">Pro</th>
             </tr>
           </thead>
           <tbody>
@@ -230,7 +230,7 @@ export function PlansPage() {
           {AI_FEATURES.map((f) => (
             <GlassCard key={f.title} className="space-y-2 p-5">
               <div className="flex items-center justify-between">
-                <span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-accent/25 to-fuchsia-500/25 text-fuchsia-300">
+                <span className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent">
                   <Icon name={f.icon} className="size-5" />
                 </span>
                 <Badge tone="neutral">{tx("Planned")}</Badge>

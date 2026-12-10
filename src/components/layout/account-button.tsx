@@ -38,7 +38,7 @@ export function AccountButton({ onNavigate }: { onNavigate?: () => void }) {
       className="grid size-10 shrink-0 place-items-center rounded-full text-muted transition hover:bg-accent-soft hover:text-fg"
     >
       {who ? (
-        <span className="grid size-8 place-items-center rounded-full bg-gradient-to-br from-accent to-fuchsia-500 text-sm font-semibold text-white">{who.email.slice(0, 1).toUpperCase()}</span>
+        <span className="grid size-8 place-items-center rounded-full bg-grad text-sm font-semibold">{who.email.slice(0, 1).toUpperCase()}</span>
       ) : (
         <Icon name="user" className="size-5" />
       )}

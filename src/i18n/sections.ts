@@ -3,10 +3,13 @@ import type { Locale } from "./config";
 /** Words for the seven site sections, the All tools page and the menus (en / hy / ru). */
 export interface SectionStrings {
   names: Record<SectionId, string>;
+  /** Short names for the header, where space is tight. */
+  nav: Record<SectionId, string>;
   purposes: Record<SectionId, string>;
   items: Record<ExtraItem, { label: string; short: string }>;
   ui: {
     allTools: string;
+    allToolsNav: string;
     seeAll: string;
     search: string;
     all: string;
@@ -23,6 +26,7 @@ export type ExtraItem = "files" | "dashboard" | "allConversions" | "cvGuides" | 
 
 const EN: SectionStrings = {
   names: { workspace: "Workspace", pdf: "PDF", convert: "Convert", ocr: "OCR & Translate", ai: "AI", create: "Create", developers: "Developers" },
+  nav: { workspace: "Workspace", pdf: "PDF", convert: "Convert", ocr: "OCR & Translate", ai: "AI", create: "Create", developers: "Developers" },
   purposes: {
     workspace: "Open, edit and keep every file in one place.",
     pdf: "Organize, shrink and change PDFs in your browser.",
@@ -44,6 +48,7 @@ const EN: SectionStrings = {
   },
   ui: {
     allTools: "All tools",
+    allToolsNav: "All tools",
     seeAll: "See all",
     search: "Search tools",
     all: "All",
@@ -56,6 +61,7 @@ const EN: SectionStrings = {
 };
 
 const HY: SectionStrings = {
+  nav: { workspace: "Ֆայլեր", pdf: "PDF", convert: "Փոխարկել", ocr: "OCR", ai: "AI", create: "Ստեղծել", developers: "API" },
   names: { workspace: "Աշխատանքային տարածք", pdf: "PDF", convert: "Փոխարկել", ocr: "OCR և թարգմանություն", ai: "AI", create: "Ստեղծել", developers: "Ծրագրավորողներին" },
   purposes: {
     workspace: "Բացեք, խմբագրեք և պահեք բոլոր ֆայլերը մեկ տեղում։",
@@ -78,6 +84,7 @@ const HY: SectionStrings = {
   },
   ui: {
     allTools: "Բոլոր գործիքները",
+    allToolsNav: "Գործիքներ",
     seeAll: "Տեսնել բոլորը",
     search: "Որոնել գործիքներ",
     all: "Բոլորը",
@@ -90,6 +97,7 @@ const HY: SectionStrings = {
 };
 
 const RU: SectionStrings = {
+  nav: { workspace: "Файлы", pdf: "PDF", convert: "Конвертация", ocr: "OCR", ai: "ИИ", create: "Создать", developers: "API" },
   names: { workspace: "Рабочая область", pdf: "PDF", convert: "Конвертация", ocr: "OCR и перевод", ai: "ИИ", create: "Создать", developers: "Разработчикам" },
   purposes: {
     workspace: "Открывайте, редактируйте и храните все файлы в одном месте.",
@@ -112,6 +120,7 @@ const RU: SectionStrings = {
   },
   ui: {
     allTools: "Все инструменты",
+    allToolsNav: "Все",
     seeAll: "Смотреть все",
     search: "Поиск инструментов",
     all: "Все",
