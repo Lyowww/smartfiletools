@@ -277,7 +277,7 @@ const en = {
     },
     notes: {
       pdfHtml:
-        "Every page keeps its exact look (layout, images, fonts). The text is real and selectable on top of it.",
+        "Headings, paragraphs, lists and tables become editable HTML. Original fonts and exact layout aren't kept; scanned pages become pictures.",
       pdfText: "Extracts selectable text. Scanned PDFs need OCR.",
       pdfDocx:
         "Text only: page layout and images aren't kept. Scanned PDFs need OCR.",
@@ -425,13 +425,8 @@ const en = {
         q: "Is my {a} file uploaded anywhere?",
         a: "No. The conversion runs inside your browser, so your {a} file stays on your device.",
       },
-      {
-        q: "How good is the {b} result?",
-        a: "We convert the content of your {a} file into a clean {b} file. {note}",
-      },
     ],
     drop: "Drop your {a} file here",
-    noteDefault: "Complex layouts can differ slightly from the original.",
     related: "More conversions",
     fromSame: "Convert {a} to other formats",
     toSame: "Convert other formats to {b}",

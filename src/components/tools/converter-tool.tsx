@@ -15,6 +15,7 @@ import {
   findConversion,
   FORMAT_INFO,
   formatFromName,
+  MAX_BATCH,
   type Format,
 } from "@/lib/convert/registry";
 import { JobStatus, useJob, type OutputFile } from "./shared/job";
@@ -36,8 +37,6 @@ export function kindsForFormat(f: Format): FileKind[] {
 }
 
 const ALL_KINDS: FileKind[] = ["image", "pdf", "text", "csv", "rtf", "docx", "xlsx", "pptx"];
-
-export const MAX_BATCH = 10;
 
 export function ConverterTool({ fixedFrom, fixedTo }: { fixedFrom?: Format; fixedTo?: Format } = {}) {
   const t = useT();

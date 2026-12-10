@@ -44,7 +44,7 @@ export interface SeoPage {
 export const UPDATED = {
   home: "2026-12-09",
   tools: "2026-12-09",
-  converter: "2026-12-09",
+  converter: "2026-12-10",
   cv: "2026-12-09",
   developers: "2026-12-08",
   info: "2026-12-09",
