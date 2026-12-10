@@ -18,10 +18,18 @@ export const POPULAR_PAIRS: [Format, Format][] = [
   ["html", "pdf"], ["md", "pdf"], ["csv", "xlsx"], ["xlsx", "csv"], ["json", "csv"], ["svg", "png"],
 ];
 
+/**
+ * Sibling conversions linked from a pair page. Each page links the ones that follow it in its group
+ * (wrapping around), so every pair gets inbound links — not only the first few of each group.
+ */
 export function relatedPairs(from: Format, to: Format, limit = 6): { same: Conversion[]; target: Conversion[] } {
+  const after = (group: Conversion[]) => {
+    const i = group.findIndex((c) => c.from === from && c.to === to);
+    return [...group.slice(i + 1), ...group.slice(0, Math.max(i, 0))].slice(0, limit);
+  };
   return {
-    same: CONVERSIONS.filter((c) => c.from === from && c.to !== to).slice(0, limit),
-    target: CONVERSIONS.filter((c) => c.to === to && c.from !== from).slice(0, limit),
+    same: after(CONVERSIONS.filter((c) => c.from === from)),
+    target: after(CONVERSIONS.filter((c) => c.to === to)),
   };
 }
 
