@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Dropzone } from "@/components/ui/dropzone";
 import { Icon } from "@/components/ui/icon";
 import { Button, GlassCard, Notice } from "@/components/ui/primitives";
@@ -39,7 +39,9 @@ export function SinglePdfShell({ children }: { children: (pdf: LoadedPdf, clear:
           {t.ui.change}
         </Button>
       </GlassCard>
-      {children(pdf, clear)}
+      {/* A new file starts the tool afresh. */}
+      <Fragment key={`${pdf.file.name}:${pdf.file.size}:${pdf.file.lastModified}`}>{children(pdf, clear)}</Fragment>
+      <Dropzone variant="hidden" accept={["pdf"]} maxBytes={MAX_BYTES} onFiles={(f) => f[0] && void load(f[0])} />
     </div>
   );
 }

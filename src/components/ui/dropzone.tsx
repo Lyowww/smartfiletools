@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState, type DragEvent } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { cn } from "@/lib/core/cn";
 import { formatBytes, validateFile, type FileKind } from "@/lib/core/files";
 import { splitLocale } from "@/i18n/config";
@@ -11,6 +11,7 @@ import { fmt } from "@/i18n/dictionaries";
 import { localizeMessage } from "@/i18n/errors";
 import { Icon } from "./icon";
 import { Notice } from "./primitives";
+import { useFileDrop } from "./use-file-drop";
 
 export interface DropzoneProps {
   accept: FileKind[];
@@ -22,6 +23,11 @@ export interface DropzoneProps {
   hint?: string;
   /** Offer the device camera (mobile) for image tools. */
   capture?: boolean;
+  /**
+   * "compact" is a slim "add more" strip. "hidden" shows nothing until a file is dropped or pasted,
+   * for tools that already hold a file and can take another one in its place.
+   */
+  variant?: "full" | "compact" | "hidden";
 }
 
 const ACCEPT_ATTR: Record<FileKind, string> = {
@@ -37,12 +43,12 @@ const ACCEPT_ATTR: Record<FileKind, string> = {
   unknown: "",
 };
 
-/** File picker + drag-and-drop with validation (extension, size, magic bytes). */
-export function Dropzone({ accept, multiple, maxBytes, maxFiles = 50, onFiles, title, hint, capture }: DropzoneProps) {
+/** File picker, drag-and-drop and paste, with validation (extension, size, magic bytes). */
+export function Dropzone({ accept, multiple, maxBytes, maxFiles = 50, onFiles, title, hint, capture, variant = "full" }: DropzoneProps) {
   const t = useT();
   const inputId = useId();
   const cameraRef = useRef<HTMLInputElement>(null);
-  const [dragging, setDragging] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
   const [errors, setErrors] = useState<string[]>([]);
 
   async function handle(list: FileList | File[] | null) {
@@ -70,34 +76,55 @@ export function Dropzone({ accept, multiple, maxBytes, maxFiles = 50, onFiles, t
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function onDrop(e: DragEvent) {
-    e.preventDefault();
-    setDragging(false);
-    void handle(e.dataTransfer.files);
-  }
+  const dragging = useFileDrop(rootRef, (files) => void handle(files));
 
   const acceptAttr = accept.map((k) => ACCEPT_ATTR[k]).join(",");
 
+  const notAdded = errors.length > 0 && (
+    <Notice tone="error" title={t.ui.notAdded}>
+      <ul className="list-disc pl-4">
+        {errors.map((e) => (
+          <li key={e}>{e}</li>
+        ))}
+      </ul>
+    </Notice>
+  );
+
+  if (variant === "hidden") {
+    return (
+      // Kept in the layout (not display: none) so it counts as a place to drop on.
+      <div ref={rootRef}>
+        {dragging && (
+          <div className="bg-accent-soft pointer-events-none fixed inset-3 z-[90] grid place-items-center rounded-[32px] text-lg font-semibold text-accent ring-4 ring-[var(--accent)] backdrop-blur-sm">
+            {t.ui.dropReplace}
+          </div>
+        )}
+        {notAdded}
+      </div>
+    );
+  }
+  const compact = variant === "compact";
+
   return (
-    <div className="space-y-3">
+    <div ref={rootRef} className="space-y-3">
       <label
         htmlFor={inputId}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDragging(true);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={onDrop}
         className={cn(
-          "glass snow-roof group flex min-h-52 cursor-pointer flex-col items-center justify-center gap-3 rounded-[32px] p-8 text-center transition duration-300",
-          dragging ? "bg-accent-soft scale-[1.01] ring-4 ring-[var(--accent-soft)]" : "hover:shadow-[0_24px_60px_-28px_var(--accent)]",
+          "group flex cursor-pointer items-center justify-center text-center transition duration-300",
+          compact ? "min-h-16 flex-wrap gap-x-3 gap-y-1 rounded-2xl border-2 border-dashed border-[var(--line)] p-3" : "glass snow-roof min-h-52 flex-col gap-3 rounded-[32px] p-8",
+          dragging ? "bg-accent-soft scale-[1.01] ring-4 ring-[var(--accent-soft)]" : compact ? "hover:bg-accent-soft" : "hover:shadow-[0_24px_60px_-28px_var(--accent)]",
         )}
       >
-        <span className="bg-grad grid size-14 place-items-center rounded-2xl shadow-[0_12px_28px_-12px_var(--accent)] transition duration-300 group-hover:-translate-y-1 group-hover:scale-105">
-          <Icon name="upload" className="size-6" />
-        </span>
-        <span className="text-base font-medium">{title ?? (multiple ? t.ui.chooseFiles : t.ui.chooseFile)}</span>
-        <span className="text-sm text-muted">{hint ?? fmt(t.ui.limitHint, { size: formatBytes(maxBytes) })}</span>
+        {compact ? (
+          <Icon name="upload" className="size-5 text-accent" />
+        ) : (
+          <span className="bg-grad grid size-14 place-items-center rounded-2xl shadow-[0_12px_28px_-12px_var(--accent)] transition duration-300 group-hover:-translate-y-1 group-hover:scale-105">
+            <Icon name="upload" className="size-6" />
+          </span>
+        )}
+        <span className={cn("font-medium", compact ? "text-sm" : "text-base")}>{title ?? (multiple ? t.ui.chooseFiles : t.ui.chooseFile)}</span>
+        {!compact && <span className="text-sm text-muted">{hint ?? fmt(t.ui.limitHint, { size: formatBytes(maxBytes) })}</span>}
+        <span className="text-xs text-subtle [@media(pointer:coarse)]:hidden">{t.ui.pasteHint}</span>
         <input
           id={inputId}
           type="file"
@@ -130,15 +157,7 @@ export function Dropzone({ accept, multiple, maxBytes, maxFiles = 50, onFiles, t
           />
         </>
       )}
-      {errors.length > 0 && (
-        <Notice tone="error" title={t.ui.notAdded}>
-          <ul className="list-disc pl-4">
-            {errors.map((e) => (
-              <li key={e}>{e}</li>
-            ))}
-          </ul>
-        </Notice>
-      )}
+      {notAdded}
     </div>
   );
 }

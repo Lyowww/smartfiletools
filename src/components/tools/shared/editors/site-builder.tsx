@@ -303,7 +303,18 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
       mark?.removeAttribute("data-sft-drop");
       mark = null;
     };
+    const picture = (data: DataTransfer | null) => Array.from(data?.files ?? []).find((f) => /^image\/(png|jpeg|gif|webp|svg\+xml)$/.test(f.type));
+    const addPicture = async (f: File, at: Element | null, before: boolean) =>
+      insertHtml(`<img alt="" style="max-width:100%;height:auto;display:block" src="${await readFile(f)}">`, false, at, before);
+    d.addEventListener("paste", (e) => {
+      const f = picture(e.clipboardData);
+      if (!f) return;
+      e.preventDefault();
+      void addPicture(f, selRef.current, false);
+    });
     d.addEventListener("dragover", (e) => {
+      // Files must be accepted here, or the browser opens them inside the editor.
+      if (e.dataTransfer?.types.includes("Files")) return e.preventDefault();
       if (!e.dataTransfer?.types.includes(DRAG)) return;
       e.preventDefault();
       clearMark();
@@ -315,6 +326,13 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
     });
     d.addEventListener("dragleave", (e) => !e.relatedTarget && clearMark());
     d.addEventListener("drop", (e) => {
+      if (e.dataTransfer?.types.includes("Files")) {
+        e.preventDefault();
+        const f = picture(e.dataTransfer);
+        const t = e.target as Element;
+        if (f) void addPicture(f, t === d.body || t === d.documentElement ? null : t, false);
+        return;
+      }
       const block = BLOCKS.find((b) => b.id === e.dataTransfer?.getData(DRAG));
       if (!block) return;
       e.preventDefault();

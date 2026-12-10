@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Dropzone } from "@/components/ui/dropzone";
 import { Icon } from "@/components/ui/icon";
-import { Badge, Button, GlassCard, Notice } from "@/components/ui/primitives";
+import { Badge, Button, GlassCard, Notice, Segmented } from "@/components/ui/primitives";
 import { cn } from "@/lib/core/cn";
-import { formatBytes, type FileKind } from "@/lib/core/files";
+import { formatBytes, uniqueNames, type FileKind } from "@/lib/core/files";
+import type { PageSize } from "@/lib/pdf/operations";
 import { fmt } from "@/i18n/dictionaries";
 import { useT } from "@/i18n/provider";
 import {
@@ -18,7 +19,7 @@ import {
   MAX_BATCH,
   type Format,
 } from "@/lib/convert/registry";
-import { JobStatus, useJob, type OutputFile } from "./shared/job";
+import { FileList, JobStatus, useJob, type OutputFile } from "./shared/job";
 import { FormatChip, GROUP_ORDER, GROUP_STYLE } from "@/components/ui/format-chip";
 import { getEntitlements } from "@/lib/plans/entitlements";
 import { MB } from "@/lib/core/files";
@@ -46,17 +47,24 @@ export function ConverterTool({ fixedFrom, fixedTo }: { fixedFrom?: Format; fixe
   const batch = files.length > 1;
   const [target, setTarget] = useState<Format | null>(null);
   const job = useJob("convert");
+  const [combine, setCombine] = useState(true);
+  const [pageSize, setPageSize] = useState<PageSize>("a4");
+  const [overLimit, setOverLimit] = useState(false);
   const from = file ? formatFromName(file.name) : null;
   const froms = useMemo(() => files.map((f) => formatFromName(f.name)), [files]);
   // With several files, only formats every file can become are offered.
   const targets = useMemo(() => {
     if (files.length === 0 || froms.some((f) => !f)) return [];
-    const lists = froms.map((f) => availableTargets(f as Format));
+    // Among several files, a PDF can join the others in one PDF.
+    const lists = froms.map((f) => (f === "pdf" && froms.some((x) => x !== "pdf") ? [...availableTargets(f), "pdf" as Format] : availableTargets(f as Format)));
     return lists[0]!.filter((x) => lists.every((l) => l.includes(x)));
   }, [files.length, froms]);
   const grouped = useMemo(() => GROUP_ORDER.map((g) => ({ group: g, items: targets.filter((t) => FORMAT_INFO[t].group === g) })).filter((x) => x.items.length), [targets]);
   const noteKey = from && target ? findConversion(from, target)?.note : undefined;
   const note = noteKey ? t.convert.notes[noteKey] : undefined;
+  const canCombine = batch && target === "pdf";
+  const combining = canCombine && combine;
+  const allImages = froms.every((f) => f && FORMAT_INFO[f].group === "image");
   const mismatch = Boolean(file && fixedFrom && from && fixedTo && !targets.includes(fixedTo));
 
   // Dev-only hook so conversions can be exercised from the console / automated checks.
@@ -66,10 +74,56 @@ export function ConverterTool({ fixedFrom, fixedTo }: { fixedFrom?: Format; fixe
   }, []);
 
   function pick(picked: File[]) {
-    setFiles(picked);
+    setFiles(picked.slice(0, MAX_BATCH));
     const detected = picked[0] ? formatFromName(picked[0].name) : null;
     setTarget(fixedTo && detected && availableTargets(detected).includes(fixedTo) ? fixedTo : null);
+    setOverLimit(picked.length > MAX_BATCH);
     job.reset();
+  }
+
+  /** More files, added below the ones already there. */
+  function add(more: File[]) {
+    if (files.length === 0) return pick(more);
+    setOverLimit(files.length + more.length > MAX_BATCH);
+    setFiles([...files, ...more].slice(0, MAX_BATCH));
+    job.reset();
+  }
+
+  function reorder(next: File[]) {
+    if (next.length === 0) return pick([]);
+    setFiles(next);
+    setOverLimit(false);
+    job.reset();
+  }
+
+  const kinds = fixedFrom ? kindsForFormat(fixedFrom) : ALL_KINDS;
+  // A chosen format that no longer suits every file doesn't count.
+  const chosen = target && targets.includes(target) ? target : null;
+
+  async function convert(progress: (p: number, label?: string) => void) {
+    const to = chosen!;
+    const { convertFile, combineToPdf } = await import("@/lib/convert/browser");
+    const step = (i: number, name: string, part = 0) => progress((i + part) / files.length, fmt(t.app.batch.progress, { i: i + 1, n: files.length, name }));
+    const note = (failed: string[]) => (failed.length ? fmt(t.app.batch.failed, { list: failed.join(", ") }) : undefined);
+    if (combining) {
+      const out = await combineToPdf(files.map((f, i) => ({ file: f, from: froms[i] as Format })), { pageSize, onProgress: step });
+      return { outputs: [out.file], message: note(out.failed) };
+    }
+    const all: OutputFile[] = [];
+    const failed: string[] = [];
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i]!;
+      const src = froms[i] as Format;
+      try {
+        if (src === to) all.push({ name: f.name, blob: f }); // a PDF that was only there to be joined
+        else all.push(...(await convertFile(f, src, to, (d, n) => step(i, f.name, d / n))));
+      } catch (err) {
+        if (!batch) throw err;
+        failed.push(f.name);
+      }
+    }
+    if (all.length === 0) throw new Error("Something went wrong.");
+    return { outputs: uniqueNames(all), message: note(failed) };
   }
 
   return (
@@ -77,10 +131,10 @@ export function ConverterTool({ fixedFrom, fixedTo }: { fixedFrom?: Format; fixe
       {!file ? (
         <>
           <Dropzone
-            accept={fixedFrom ? kindsForFormat(fixedFrom) : ALL_KINDS}
+            accept={kinds}
             maxBytes={MAX_BYTES}
             multiple
-            maxFiles={MAX_BATCH}
+            maxFiles={Infinity}
             title={fixedFrom ? fmt(t.pair.drop, { a: FORMAT_INFO[fixedFrom].label }) : t.convert.dropTitle}
             hint={t.convert.dropHint}
             onFiles={pick}
@@ -106,16 +160,9 @@ export function ConverterTool({ fixedFrom, fixedTo }: { fixedFrom?: Format; fixe
             </Button>
           </div>
 
-          {batch && (
-            <ul className="max-h-40 space-y-1 overflow-auto rounded-2xl bg-[var(--line)] p-2 text-sm">
-              {files.map((f) => (
-                <li key={f.name + f.size} className="flex justify-between gap-3">
-                  <span className="truncate">{f.name}</span>
-                  <span className="shrink-0 text-subtle">{formatBytes(f.size)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+          {batch && <FileList files={files} onChange={reorder} />}
+          {files.length < MAX_BATCH && !job.busy && <Dropzone variant="compact" accept={kinds} maxBytes={MAX_BYTES} multiple maxFiles={Infinity} title={t.app.batch.addMore} onFiles={add} />}
+          {overLimit && <Notice tone="warning">{fmt(t.app.batch.max, { n: MAX_BATCH })}</Notice>}
           {targets.length === 0 ? (
             <Notice tone="warning" title={batch ? t.app.batch.noCommon : t.convert.noTargets} />
           ) : (
@@ -133,14 +180,14 @@ export function ConverterTool({ fixedFrom, fixedTo }: { fixedFrom?: Format; fixe
                           key={opt}
                           type="button"
                           role="radio"
-                          aria-checked={target === opt}
+                          aria-checked={chosen === opt}
                           onClick={() => {
                             setTarget(opt);
                             job.reset();
                           }}
                           className={cn(
                             "glass group flex flex-col items-center gap-1 rounded-2xl px-2 py-3 text-center transition hover:-translate-y-0.5",
-                            target === opt && "ring-2 ring-[var(--ring)] shadow-[0_10px_30px_-12px_var(--accent)]",
+                            chosen === opt && "ring-2 ring-[var(--ring)] shadow-[0_10px_30px_-12px_var(--accent)]",
                           )}
                         >
                           <FormatChip format={opt} />
@@ -152,36 +199,23 @@ export function ConverterTool({ fixedFrom, fixedTo }: { fixedFrom?: Format; fixe
                 ))}
               </div>
               {note && <Notice tone="info">{note}</Notice>}
+              {canCombine && (
+                <div className="flex flex-wrap items-end gap-4">
+                  <Segmented label={t.app.batch.result} value={combine ? "one" : "each"} onChange={(v) => (setCombine(v === "one"), job.reset())} options={[{ value: "one", label: t.app.batch.onePdf }, { value: "each", label: t.app.batch.eachPdf }]} />
+                  {combining && allImages && (
+                    <Segmented label={t.app.pdf.pageSize} value={pageSize} onChange={(v) => (setPageSize(v), job.reset())} options={[{ value: "a4", label: "A4" }, { value: "letter", label: "Letter" }, { value: "fit", label: t.app.pdf.fitImage }]} />
+                  )}
+                </div>
+              )}
               <Button
                 size="lg"
                 icon="convert"
-                disabled={!target}
+                disabled={!chosen}
                 loading={job.busy}
                 className="w-full sm:w-auto"
-                onClick={() =>
-                  from &&
-                  target &&
-                  job.run(fmt(t.convert.converting, { fmt: FORMAT_INFO[target].label }), async (progress) => {
-                    const { convertFile } = await import("@/lib/convert/browser");
-                    const all: OutputFile[] = [];
-                    const failed: string[] = [];
-                    for (let i = 0; i < files.length; i++) {
-                      const f = files[i]!;
-                      const src = froms[i] as Format;
-                      try {
-                        const out = await convertFile(f, src, target, (d, n) => progress((i + d / n) / files.length, fmt(t.app.batch.progress, { i: i + 1, n: files.length, name: f.name })));
-                        all.push(...out);
-                      } catch (err) {
-                        if (!batch) throw err;
-                        failed.push(f.name);
-                      }
-                    }
-                    if (all.length === 0) throw new Error("Something went wrong.");
-                    return { outputs: all, message: failed.length ? fmt(t.app.batch.failed, { list: failed.join(", ") }) : undefined };
-                  }, batch ? `${files.length} files` : file.name)
-                }
+                onClick={() => chosen && job.run(fmt(t.convert.converting, { fmt: FORMAT_INFO[chosen].label }), convert, batch ? `${files.length} files` : file.name)}
               >
-                {target ? fmt(t.convert.convertBtn, { fmt: FORMAT_INFO[target].label }) : t.convert.pickFormat}
+                {!chosen ? t.convert.pickFormat : combining ? fmt(t.app.batch.combineBtn, { n: files.length }) : fmt(t.convert.convertBtn, { fmt: FORMAT_INFO[chosen].label })}
               </Button>
             </>
           )}

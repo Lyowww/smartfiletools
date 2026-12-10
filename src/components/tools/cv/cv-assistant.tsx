@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { Button, GlassCard, Notice, Textarea } from "@/components/ui/primitives";
 import { useTx } from "@/i18n/editor-strings";
+import { useFileDrop } from "@/components/ui/use-file-drop";
 import { fmt } from "@/i18n/dictionaries";
 import { useT } from "@/i18n/provider";
 import { recordActivity } from "@/lib/core/history";
@@ -42,7 +43,6 @@ export function CvImport({ cv, ai, onImport }: { cv: CvData; ai: Ai; onImport: (
   const [busy, setBusy] = useState("");
   const [smartRun, setSmartRun] = useState(true);
   const [message, setMessage] = useState<{ tone: "info" | "error"; text: string } | null>(null);
-  const [over, setOver] = useState(false);
   const aiReady = Boolean(ai.status?.configured && ai.status.remaining > 0);
 
   async function read(file: File, smart: boolean) {
@@ -83,23 +83,24 @@ export function CvImport({ cv, ai, onImport }: { cv: CvData; ai: Ai; onImport: (
     }
   }
 
+  const card = useRef<HTMLDivElement>(null);
+  const over = useFileDrop(card, (files, inside) => {
+    const file = files[0];
+    if (!file || busy) return;
+    const filled = cv.name.trim() || cv.summary.trim() || cv.skills.trim() || cv.experience.some((e) => e.role.trim());
+    if (filled && !window.confirm(tx("Replace your CV with the details from this file?"))) return;
+    // Only a file put on this card goes to the AI; one pasted or dropped elsewhere is read on the device.
+    void read(file, inside && aiReady);
+  });
+
   const pick = (smart: boolean) => {
     useSmart.current = smart;
     input.current?.click();
   };
 
   return (
-    <GlassCard
-      className={`no-print space-y-3 p-4 ${over ? "ring-2 ring-[var(--accent)]" : ""}`}
-      onDragOver={(e) => { e.preventDefault(); setOver(true); }}
-      onDragLeave={() => setOver(false)}
-      onDrop={(e) => {
-        e.preventDefault();
-        setOver(false);
-        const file = e.dataTransfer.files[0];
-        if (file && !busy) void read(file, aiReady);
-      }}
-    >
+    <div ref={card} className="no-print">
+    <GlassCard className={`space-y-3 p-4 ${over ? "ring-2 ring-[var(--accent)]" : ""}`}>
       <div className="flex flex-wrap items-center gap-3">
         <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent"><Icon name="upload" className="size-5" /></span>
         <div className="min-w-0 flex-1">
@@ -125,6 +126,7 @@ export function CvImport({ cv, ai, onImport }: { cv: CvData; ai: Ai; onImport: (
       {busy && <p role="status" className="text-sm font-medium text-accent">{busy}</p>}
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
     </GlassCard>
+    </div>
   );
 }
 

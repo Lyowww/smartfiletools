@@ -10,6 +10,7 @@ import { cn } from "@/lib/core/cn";
 import { CV_ACCENTS, cvToPlainText, emptyCv, parseCvJson, sampleCv, type CvData, type CvFont, type CvLocale, type CvTemplate } from "@/lib/cv/model";
 import { TEMPLATES } from "@/lib/cv/templates";
 import { useTx } from "@/i18n/editor-strings";
+import { FileDropArea } from "@/components/ui/file-drop-area";
 import { useLocale, useT } from "@/i18n/provider";
 import { useAi } from "../ai/use-ai";
 import { CV_FORMATS, exportCv, type CvFormat } from "@/lib/cv/export";
@@ -204,7 +205,14 @@ export function CvBuilder({ initialTemplate }: { initialTemplate?: CvTemplate })
           ))}
         </div>
         <Segmented<CvFont> label={t.cv.font} value={cv.font} onChange={(v) => set("font", v)} options={[{ value: "sans", label: t.cv.fonts.sans }, { value: "serif", label: t.cv.fonts.serif }, { value: "mono", label: t.cv.fonts.mono }]} />
-        <div className="flex items-center gap-2">
+        <FileDropArea
+          fallback={false}
+          className="flex items-center gap-2"
+          onFiles={async (files) => {
+            const f = files.find((x) => x.type.startsWith("image/"));
+            if (f) set("photo", await photoToDataUrl(f).catch(() => ""));
+          }}
+        >
           <Button size="sm" variant="secondary" icon="camera" onClick={() => photoRef.current?.click()}>
             {cv.photo ? t.cv.photo : t.cv.addPhoto}
           </Button>
@@ -226,7 +234,7 @@ export function CvBuilder({ initialTemplate }: { initialTemplate?: CvTemplate })
               if (f) set("photo", await photoToDataUrl(f).catch(() => ""));
             }}
           />
-        </div>
+        </FileDropArea>
       </GlassCard>
 
       <div className="no-print lg:hidden">
