@@ -13,7 +13,8 @@ declare global {
 // The tag id is public. Unset uses the built-in one; set empty to turn the tag off.
 export const ADS_ID = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID ?? "AW-18563852724";
 
-const PAGEVIEW_SEND_TO = process.env.NEXT_PUBLIC_GADS_PAGEVIEW_SEND_TO;
+// Unset uses the built-in label of the "Page view" conversion; set empty to turn it off.
+const PAGEVIEW_SEND_TO = process.env.NEXT_PUBLIC_GADS_PAGEVIEW_SEND_TO ?? "AW-18563852724/LzmzCNH9j8gdELTT95NF";
 const SIGNUP_SEND_TO = process.env.NEXT_PUBLIC_GADS_SIGNUP_SEND_TO;
 const FILE_PROCESSED_SEND_TO = process.env.NEXT_PUBLIC_GADS_FILE_PROCESSED_SEND_TO;
 
