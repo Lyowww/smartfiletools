@@ -1,4 +1,5 @@
 import { browser } from "wxt/browser";
+import { PANEL } from "./i18n-panel";
 
 export type Lang = "en" | "hy" | "ru";
 export const LANGS: Lang[] = ["en", "hy", "ru"];
@@ -183,9 +184,10 @@ const hy: Dict = {
   errExpired: "Առաջադրանքի ժամկետն անցել է։ Սկսեք էջից նորից։",
 };
 
-const DICTS: Record<Lang, Dict> = { en, hy, ru };
+const panel = (column: 0 | 1 | 2): Dict => Object.fromEntries(Object.entries(PANEL).map(([key, row]) => [key, row[column]]));
+const DICTS: Record<Lang, Dict> = { en: { ...en, ...panel(0) }, ru: { ...ru, ...panel(1) }, hy: { ...hy, ...panel(2) } };
 
-export type Key = keyof typeof en;
+export type Key = string;
 
 /** The language to use: the saved choice, else the browser's UI language, else English. */
 export async function getLang(): Promise<Lang> {
@@ -203,7 +205,7 @@ export const setLang = (lang: Lang) => browser.storage.local.set({ lang });
 
 export function translator(lang: Lang) {
   return (key: Key, vars?: Record<string, string | number>) => {
-    let text = DICTS[lang][key] ?? en[key] ?? key;
+    let text = DICTS[lang][key] ?? DICTS.en[key] ?? key;
     for (const [k, v] of Object.entries(vars ?? {})) text = text.replace(`{${k}}`, String(v));
     return text;
   };

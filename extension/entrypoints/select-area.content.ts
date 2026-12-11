@@ -14,7 +14,7 @@ export default defineContentScript({
     overlay.setAttribute("aria-label", hint);
     Object.assign(overlay.style, { position: "fixed", inset: "0", zIndex: "2147483647", cursor: "crosshair", background: "rgba(10,12,30,.35)", userSelect: "none" });
     const box = document.createElement("div");
-    Object.assign(box.style, { position: "fixed", border: "2px solid #4f7cff", background: "transparent", display: "none", pointerEvents: "none" });
+    Object.assign(box.style, { position: "fixed", border: "2px solid #8e8cff", background: "transparent", display: "none", pointerEvents: "none" });
     const label = document.createElement("div");
     label.textContent = hint;
     Object.assign(label.style, { position: "fixed", top: "16px", left: "50%", transform: "translateX(-50%)", padding: "8px 14px", borderRadius: "999px", background: "#111827", color: "#fff", font: "14px system-ui,sans-serif", pointerEvents: "none" });

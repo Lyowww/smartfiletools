@@ -4,15 +4,18 @@ Manifest V3 extension for https://www.smartfiletools.app. Built with [WXT](https
 
 ## What it does
 
-| Feature | How to use it | Where it runs |
-|---|---|---|
-| Extract text from an image | Right-click an image → "Extract text with SmartFileTools" | On your device (bundled Tesseract OCR: Armenian, English, Russian) |
-| Screenshot area → text | Toolbar popup → "Screenshot → text", right-click page menu, or `Alt+Shift+S` | On your device |
-| Translate / Improve text with AI | Select text → right-click → "Translate / Improve with SmartFileTools AI" → press Run | The text is sent to `https://www.smartfiletools.app/api/ai` only after you press Run |
-| Save this page as PDF | Toolbar popup → "Save page as PDF", or right-click page menu | The browser's print window ("Save as PDF") |
-| Tool search and shortcuts | Toolbar popup | Links open smartfiletools.app with `?utm_source=chrome_extension&utm_medium=popup` |
+Version 2.0 works in Chrome's side panel, without opening the website.
 
-Languages: English, Armenian, Russian (switch in the popup; the default follows the browser language).
+| Side panel tab | What it does | Where it runs |
+|---|---|---|
+| Convert | PDF: compress, to Word, to text, to JPG/PNG, split, extract pages, rotate, merge. Images: to PDF, change format | On your device |
+| AI | Translate, improve, summarize, rewrite, explain, key points, humanize, AI detection, ask a question | The text is sent to `https://www.smartfiletools.app/api/ai` only after you press an action |
+| Scan | Screenshot area or picture → text (Armenian, English, Russian) | On your device (bundled Tesseract OCR) |
+| Website | Explains the website builder and links to it | Links open smartfiletools.app |
+
+Right-click an image or selected text, or press `Alt+Shift+S`, and the result opens in the side panel. The toolbar popup opens the panel, saves the page as PDF and links to the website's tools.
+
+Languages: English, Armenian, Russian (switch in the popup or the panel; the default follows the browser language).
 
 ### Save as PDF: trade-offs
 - **Print dialog (used here):** no extra permission, works offline, respects the page's print styles, text stays selectable. The user clicks "Save" in the print window, and some pages have poor print layouts.
@@ -23,7 +26,10 @@ Languages: English, Armenian, Russian (switch in the popup; the default follows 
 
 Requires Node 20+.
 
+The PDF tools are imported from the website's code (`../src/lib`, as `@site`), so install the packages in both folders.
+
 ```bash
+npm install      # in the repository root
 cd extension
 npm install
 npm run dev      # starts WXT; opens Chrome with the extension loaded and rebuilds on change
@@ -40,13 +46,14 @@ npm run build    # output: extension/dist/chrome-mv3
 3. Pin the SmartFileTools icon.
 
 ### Test each feature
-1. **Popup:** click the icon, type "merge" in the search box (the grid filters), press Enter (opens the tool in a new tab). Change the language in the top-right selector.
-2. **Image OCR:** on any page with an image containing text, right-click it → "Extract text with SmartFileTools". A small window opens, the first run takes a few seconds, and then the text appears. Try another language in the selector, press Copy and "Open in SmartFileTools".
-3. **Screenshot OCR:** open any normal web page, press `Alt+Shift+S` (or popup → "Screenshot → text"), drag a rectangle over some text.
-4. **AI:** select a sentence → right-click → "Translate / Improve…", pick a task, press Run. Anonymous visitors have a small daily allowance (set on the server); the number left is shown.
-5. **Save as PDF:** popup → "Save page as PDF" → choose "Save as PDF" as the destination.
-6. **Errors:** switch the network off (DevTools → Network → Offline) and run AI to see the offline message; open `chrome://extensions` and try a screenshot to see the "page can't be used" message.
-7. **Theme:** switch your OS between light and dark; the popup and result window follow it. Everything works by keyboard (Tab, Enter, Esc in the selector).
+1. **Popup:** click the icon, press "Open side panel". Search "merge" in the popup and press Enter (opens the website tool).
+2. **Convert:** drop a PDF into the panel, pick "PDF to Word" and press Convert, then Download. Drop two PDFs to merge them, or pictures to make a PDF.
+3. **AI:** select a sentence on a page → right-click → "Translate / Improve…". The panel opens with the text; press an action. Anonymous visitors have a small daily allowance (set on the server).
+4. **Scan:** right-click an image → "Extract text", or press `Alt+Shift+S` and drag over some text. You can also paste a picture into the Scan tab.
+5. **Screenshot button in the panel:** Chrome may not allow it until you have used the extension on that tab; the panel then says to use the shortcut or right-click.
+6. **Save as PDF:** popup → "Save page as PDF".
+7. **Errors:** go offline and run an AI action; drop a `.txt` file into Convert.
+8. **Theme:** switch your OS between light and dark. Dropdowns and tabs work by keyboard (Tab, arrows, Enter, Esc).
 
 ## Build a store package
 
@@ -54,7 +61,7 @@ npm run build    # output: extension/dist/chrome-mv3
 npm run zip      # writes extension/smartfiletools-extension.zip (also in dist/)
 ```
 
-The zip is about 10 MB, mostly OCR language data. `npm run build` and `npm run zip` first copy the OCR engine and language files from `node_modules` into `public/ocr` (`scripts/copy-ocr-assets.mjs`). Icons are generated from the site logo with `npm run icons` (already committed).
+The zip is about 11 MB, mostly OCR language data. `npm run build` and `npm run zip` first copy the OCR engine and language files from `node_modules` into `public/ocr` (`scripts/copy-ocr-assets.mjs`). Icons are generated from the site logo with `npm run icons` (already committed).
 
 ## Publish to the Chrome Web Store
 
@@ -67,11 +74,11 @@ The zip is about 10 MB, mostly OCR language data. `npm run build` and `npm run z
 ## Project layout
 
 ```
-entrypoints/background.ts        context menus, shortcuts, screenshot, page PDF
-entrypoints/popup/               toolbar popup (search + tool grid)
-entrypoints/result/              window that shows OCR text and AI results
+entrypoints/background.ts        context menus, shortcut, screenshot, page PDF
+entrypoints/popup/               toolbar popup (open panel + tool search)
+entrypoints/sidepanel/           the panel: one file per tab
 entrypoints/select-area.content.ts   drag-to-select overlay (injected on demand only)
-lib/                             i18n dictionaries (en/hy/ru), OCR, AI client, errors
+lib/                             translations (en/hy/ru), dropdown, file actions, OCR, AI client
 public/_locales                  manifest name and description (en, ru)
 scripts/                         OCR asset copy, icon generation, zip rename
 ```

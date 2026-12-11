@@ -44,7 +44,10 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
     formatDetection: { telephone: false, email: false, address: false },
     alternates: { languages: languageAlternates("/") },
     openGraph: { type: "website", siteName: t.site.name, locale: LOCALE_META[locale].og },
-    icons: { icon: "/icon.svg", apple: "/icon.svg" },
+    icons: {
+      icon: [{ url: "/favicon.ico", sizes: "48x48" }, { url: "/icon.svg", type: "image/svg+xml" }],
+      apple: "/icons/180.png",
+    },
     manifest: "/manifest.webmanifest",
   };
 }

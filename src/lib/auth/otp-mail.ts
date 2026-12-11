@@ -31,7 +31,7 @@ export function otpMail(code: string, locale: MailLocale): { subject: string; ht
   return {
     subject: t.subject(code),
     text: `${t.title}\n\n${t.intro}\n\n${spaced}\n\n${t.expires}\n${t.ignore}\n\nSmartFileTools`,
-    html: `<!doctype html><html><body style="margin:0;background:#f4f5fb;font-family:system-ui,-apple-system,Segoe UI,sans-serif"><div style="max-width:440px;margin:32px auto;background:#fff;border-radius:16px;padding:32px;color:#1c1d33"><p style="margin:0 0 4px;font-size:13px;color:#6b6d8a">SmartFileTools</p><h1 style="margin:0 0 16px;font-size:20px">${t.title}</h1><p style="margin:0 0 16px;font-size:15px;line-height:1.5">${t.intro}</p><p style="margin:0 0 20px;padding:16px;text-align:center;font-size:34px;font-weight:700;letter-spacing:8px;background:#eef0ff;border-radius:12px">${spaced}</p><p style="margin:0 0 8px;font-size:13px;color:#6b6d8a">${t.expires}</p><p style="margin:0;font-size:13px;color:#6b6d8a">${t.ignore}</p></div></body></html>`,
+    html: `<!doctype html><html><body style="margin:0;background:#e9e9ec;font-family:system-ui,-apple-system,Segoe UI,sans-serif"><div style="max-width:440px;margin:32px auto;background:#fff;border-radius:16px;padding:32px;color:#111116"><p style="margin:0 0 4px;font-size:13px;color:#55555f">SmartFileTools</p><h1 style="margin:0 0 16px;font-size:20px">${t.title}</h1><p style="margin:0 0 16px;font-size:15px;line-height:1.5">${t.intro}</p><p style="margin:0 0 20px;padding:16px;text-align:center;font-size:34px;font-weight:700;letter-spacing:8px;background:#efeffb;border-radius:12px">${spaced}</p><p style="margin:0 0 8px;font-size:13px;color:#55555f">${t.expires}</p><p style="margin:0;font-size:13px;color:#55555f">${t.ignore}</p></div></body></html>`,
   };
 }
 

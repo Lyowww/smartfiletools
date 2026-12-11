@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { ImageResponse } from "next/og";
 import { isLocale, type Locale } from "@/i18n/config";
 import { findSeoPage } from "@/lib/seo/pages";
@@ -31,21 +33,28 @@ export async function GET(request: Request, { params }: { params: Promise<{ loca
   const last = slug[slug.length - 1] ?? "";
   if (!last.endsWith(".png")) return new Response("Not found", { status: 404 });
   const parts = [...slug.slice(0, -1), last.slice(0, -4)];
-  const path = parts.length === 1 && parts[0] === "index" ? "/" : `/${parts.join("/")}`;
-  const page = findSeoPage(path);
+  const route = parts.length === 1 && parts[0] === "index" ? "/" : `/${parts.join("/")}`;
+  const page = findSeoPage(route);
   if (!page) return new Response("Not found", { status: 404 });
 
   const { heading } = page.text(locale);
   const origin = new URL(request.url).origin;
   const [bold, armenian] = await Promise.all([font(origin, "NotoSansDoc-Bold.ttf"), font(origin, "NotoSansArmenian-Bold.ttf")]);
 
+  const svg = await readFile(path.join(process.cwd(), "src/app/icon.svg"), "utf8");
+  const logo = `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
+
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 72, color: "white", fontFamily: "Doc, Armenian", background: "linear-gradient(135deg,#312e81 0%,#6d28d9 55%,#db2777 100%)" }}>
-        <div style={{ display: "flex", fontSize: 38, fontWeight: 700, opacity: 0.92 }}>SmartFileTools</div>
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 72, color: "#f2f2f4", fontFamily: "Doc, Armenian", background: "linear-gradient(145deg,#1c1c24 0%,#08080a 55%,#030304 100%)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 22, fontSize: 40, fontWeight: 700 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={logo} width={72} height={72} alt="" />
+          smartfiletools
+        </div>
         <div style={{ display: "flex", fontSize: fits(heading), fontWeight: 700, lineHeight: 1.1 }}>{heading}</div>
         <div style={{ display: "flex" }}>
-          <div style={{ display: "flex", padding: "12px 28px", borderRadius: 999, background: "white", color: "#4c1d95", fontSize: 30, fontWeight: 700 }}>{path === "/" || ON_DEVICE.test(path) ? TAGLINE[locale] : FREE[locale]}</div>
+          <div style={{ display: "flex", padding: "12px 28px", borderRadius: 999, background: "#f2f2f4", color: "#0a0a0c", fontSize: 30, fontWeight: 700 }}>{route === "/" || ON_DEVICE.test(route) ? TAGLINE[locale] : FREE[locale]}</div>
         </div>
       </div>
     ),

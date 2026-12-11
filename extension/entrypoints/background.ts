@@ -1,8 +1,8 @@
 import { browser } from "wxt/browser";
 import { defineBackground } from "wxt/utils/define-background";
 import { MAX_IMAGE_BYTES } from "@/lib/config";
-import { getLang, translator, type Lang } from "@/lib/i18n";
-import { startJob } from "@/lib/jobs";
+import { getLang, translator } from "@/lib/i18n";
+import { sendJob, type Job } from "@/lib/jobs";
 
 type Tab = { id?: number; windowId?: number; url?: string };
 
@@ -17,10 +17,13 @@ async function buildMenus() {
   browser.contextMenus.create({ id: IDS.shot, title: t("menuShotOcr"), contexts: ["page"] });
 }
 
-const notice = async (key: Parameters<ReturnType<typeof translator>>[0]) => {
-  const t = translator(await getLang());
-  await startJob({ kind: "notice", message: t(key) });
-};
+/** Chrome only opens the side panel straight from a click or shortcut, so call this before any `await`. */
+function openPanel(tab: Tab) {
+  if (tab.windowId !== undefined) void browser.sidePanel.open({ windowId: tab.windowId }).catch(() => {});
+}
+
+const show = (tab: Tab, job: Job) => sendJob(tab.windowId as number, job);
+const notice = (tab: Tab, key: string) => show(tab, { kind: "notice", key });
 
 const blobToDataUrl = (blob: Blob) =>
   new Promise<string>((resolve, reject) => {
@@ -49,7 +52,7 @@ const isBlocked = (tab: Tab) => !tab.id || !/^https?:|^file:/.test(tab.url ?? ""
 
 /** Right-click on an image: read it in the page when allowed, otherwise cut it out of a screenshot. */
 async function ocrImage(tab: Tab, src: string) {
-  if (isBlocked(tab)) return notice("errPageBlocked");
+  if (isBlocked(tab)) return notice(tab, "errPageBlocked");
   const [res] = await browser.scripting.executeScript({
     target: { tabId: tab.id! },
     args: [src, MAX_IMAGE_BYTES],
@@ -79,28 +82,34 @@ async function ocrImage(tab: Tab, src: string) {
     },
   });
   const out = res?.result as { dataUrl?: string; error?: string; rect?: { x: number; y: number; w: number; h: number; dpr: number } | null } | undefined;
-  if (out?.error === "large") return notice("errTooLarge");
-  if (out?.dataUrl) return startJob({ kind: "ocr", image: out.dataUrl });
+  if (out?.error === "large") return notice(tab, "errTooLarge");
+  if (out?.dataUrl) return show(tab, { kind: "ocr", image: out.dataUrl });
   if (out?.rect) {
     await new Promise((r) => setTimeout(r, 200)); // let the scroll settle before the picture is taken
     try {
-      return startJob({ kind: "ocr", image: await captureArea(tab, out.rect, out.rect.dpr) });
+      return await show(tab, { kind: "ocr", image: await captureArea(tab, out.rect, out.rect.dpr) });
     } catch {
-      return notice("errNoImage");
+      return notice(tab, "errNoImage");
     }
   }
-  return notice("errNoImage");
+  return notice(tab, "errNoImage");
 }
 
 async function screenshotOcr(tab: Tab) {
-  if (isBlocked(tab)) return notice("errPageBlocked");
+  // Without a click on the page, Chrome hides the tab's address and refuses to script it.
+  if (!tab.url) return notice(tab, "errNeedClick");
+  if (isBlocked(tab)) return notice(tab, "errPageBlocked");
   const t = translator(await getLang());
-  await browser.scripting.executeScript({ target: { tabId: tab.id! }, args: [t("selectHint")], func: (hint: string) => void ((window as unknown as { __sftHint?: string }).__sftHint = hint) });
-  await browser.scripting.executeScript({ target: { tabId: tab.id! }, files: ["/content-scripts/select-area.js"] });
+  try {
+    await browser.scripting.executeScript({ target: { tabId: tab.id! }, args: [t("selectHint")], func: (hint: string) => void ((window as unknown as { __sftHint?: string }).__sftHint = hint) });
+    await browser.scripting.executeScript({ target: { tabId: tab.id! }, files: ["/content-scripts/select-area.js"] });
+  } catch {
+    await notice(tab, "errNeedClick");
+  }
 }
 
 async function savePdf(tab: Tab) {
-  if (isBlocked(tab)) return notice("errPageBlocked");
+  if (isBlocked(tab)) return notice(tab, "errPageBlocked");
   // The browser's own print window offers "Save as PDF" and handles fonts, pages and links.
   await browser.scripting.executeScript({ target: { tabId: tab.id! }, func: () => window.print() });
 }
@@ -117,26 +126,30 @@ export default defineBackground(() => {
   });
 
   browser.contextMenus.onClicked.addListener((info, tab) => {
-    const t = tab ?? {};
+    const t: Tab = tab ?? {};
+    if (info.menuItemId === IDS.pdf) return void savePdf(t);
+    openPanel(t);
     if (info.menuItemId === IDS.ocrImage && info.srcUrl) void ocrImage(t, info.srcUrl);
-    else if (info.menuItemId === IDS.ai && info.selectionText) void startJob({ kind: "ai", text: info.selectionText });
-    else if (info.menuItemId === IDS.pdf) void savePdf(t);
+    else if (info.menuItemId === IDS.ai && info.selectionText) void show(t, { kind: "ai", text: info.selectionText });
     else if (info.menuItemId === IDS.shot) void screenshotOcr(t);
   });
 
-  browser.commands.onCommand.addListener(async (command) => {
-    if (command === "screenshot-ocr") void screenshotOcr(await activeTab());
+  browser.commands.onCommand.addListener((command, tab) => {
+    if (command !== "screenshot-ocr" || !tab) return;
+    openPanel(tab);
+    void screenshotOcr(tab);
   });
 
   browser.runtime.onMessage.addListener((msg: { type?: string; rect?: { x: number; y: number; w: number; h: number }; dpr?: number }, sender) => {
-    if (msg?.type === "popup-action-shot") void activeTab().then(screenshotOcr);
+    if (msg?.type === "popup-action-shot" || msg?.type === "panel-action-shot") void activeTab().then(screenshotOcr);
     else if (msg?.type === "popup-action-pdf") void activeTab().then(savePdf);
     else if (msg?.type === "area-selected" && msg.rect && sender.tab) {
       const tab = sender.tab as Tab;
-      void captureArea(tab, msg.rect, msg.dpr ?? 1).then((image) => startJob({ kind: "ocr", image }), () => notice("errGeneric"));
+      void captureArea(tab, msg.rect, msg.dpr ?? 1).then(
+        (image) => show(tab, { kind: "ocr", image }),
+        () => notice(tab, "errGeneric"),
+      );
     }
     return false;
   });
 });
-
-export type { Lang };

@@ -10,21 +10,22 @@
   <body>
     <main id="app">
       <header class="top">
-        <img src="/icon/32.png" alt="" width="24" height="24" />
-        <strong>SmartFileTools</strong>
-        <select id="lang" class="field lang" aria-label="Language"></select>
+        <span id="brand" class="brand"></span>
+        <div id="lang" class="lang"></div>
       </header>
-      <label class="sr-only" for="q" id="qLabel"></label>
-      <input id="q" class="field" type="search" autocomplete="off" />
-      <h2 id="quickH"></h2>
+      <button id="panel" class="hero" type="button"></button>
       <div class="quick">
-        <button id="shot" class="btn" type="button"></button>
-        <button id="pdf" class="btn" type="button"></button>
+        <button id="shot" class="tile row-tile" type="button"></button>
+        <button id="pdf" class="tile row-tile" type="button"></button>
+      </div>
+      <div class="search">
+        <label class="sr-only" for="q" id="qLabel"></label>
+        <input id="q" class="field" type="search" autocomplete="off" />
       </div>
       <h2 id="popH"></h2>
-      <ul id="grid" class="grid"></ul>
+      <ul id="grid" class="tiles"></ul>
       <p id="empty" class="muted" hidden></p>
-      <a id="site" class="btn primary" target="_blank" rel="noopener"></a>
+      <a id="site" class="btn" target="_blank" rel="noopener"></a>
     </main>
     <script type="module" src="./main.ts"></script>
   </body>

@@ -1,19 +1,29 @@
 import { browser } from "wxt/browser";
 
+/** Something the side panel should show: sent by a right-click, the shortcut or the popup. */
 export type Job =
-  | { kind: "ocr"; image: string; hy?: boolean }
+  | { kind: "ocr"; image: string }
   | { kind: "ai"; text: string }
-  | { kind: "notice"; message: string };
+  | { kind: "notice"; key: string };
 
-/** Hands work to the result window through session storage (cleared when the browser closes). */
-export async function startJob(job: Job): Promise<void> {
-  const id = crypto.randomUUID();
-  await browser.storage.session.set({ [`job:${id}`]: job });
-  await browser.windows.create({ url: browser.runtime.getURL(`/result.html?job=${id}`), type: "popup", width: 480, height: 680 });
+const keyFor = (windowId: number) => `job:${windowId}`;
+
+/** Hands work to the side panel of one window through session storage (cleared when the browser closes). */
+export async function sendJob(windowId: number, job: Job): Promise<void> {
+  await browser.storage.session.set({ [keyFor(windowId)]: job });
 }
 
-export async function takeJob(id: string): Promise<Job | null> {
-  const key = `job:${id}`;
-  const job = (await browser.storage.session.get(key))[key] as Job | undefined;
-  return job ?? null;
+/** Calls `show` for the waiting job, if any, and for every later one. Each job is delivered once. */
+export async function watchJobs(windowId: number, show: (job: Job) => void): Promise<void> {
+  const key = keyFor(windowId);
+  const take = async () => {
+    const job = (await browser.storage.session.get(key))[key] as Job | undefined;
+    if (!job) return;
+    await browser.storage.session.remove(key);
+    show(job);
+  };
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area === "session" && changes[key]?.newValue) void take();
+  });
+  await take();
 }

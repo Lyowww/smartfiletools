@@ -102,13 +102,20 @@ export function SiteHeader({ sections, labels }: HeaderProps) {
     };
   }, [open, menu]);
 
-  const hoverOpen = (id: string) => {
+  const stopTimer = () => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
-    setMenu(id);
   };
+  // The first menu opens at once. Switching waits a moment, so brushing past a neighbouring
+  // button on the way down to the open menu doesn't swap it.
+  const hoverOpen = (id: string) => {
+    stopTimer();
+    if (!menu) setMenu(id);
+    else if (menu !== id) closeTimer.current = setTimeout(() => setMenu(id), 140);
+  };
+  // Generous, so a pointer that strays outside for a moment can come back.
   const hoverClose = () => {
-    if (closeTimer.current) clearTimeout(closeTimer.current);
-    closeTimer.current = setTimeout(() => setMenu(null), 160);
+    stopTimer();
+    closeTimer.current = setTimeout(() => setMenu(null), 450);
   };
   const current = main.find((s) => s.id === menu);
 
@@ -123,7 +130,11 @@ export function SiteHeader({ sections, labels }: HeaderProps) {
               type="button"
               aria-expanded={menu === s.id}
               aria-controls="section-menu"
-              onClick={() => setMenu((m) => (m === s.id ? null : s.id))}
+              // A mouse click keeps the menu that hovering just opened; Enter or Space toggles it.
+              onClick={(e) => {
+                stopTimer();
+                setMenu((m) => (m === s.id && e.detail === 0 ? null : s.id));
+              }}
               onMouseEnter={() => hoverOpen(s.id)}
               className={cn(
                 "flex items-center gap-1 rounded-xl px-2.5 py-2 text-[13px] font-medium whitespace-nowrap transition-colors",
@@ -142,11 +153,12 @@ export function SiteHeader({ sections, labels }: HeaderProps) {
           >
             {labels.allToolsNav}
           </LocalLink>
+          {/* The see-through padding on top bridges the gap between the buttons and the panel. */}
           {current && (
+            <div onMouseEnter={stopTimer} className="absolute top-[calc(100%-10px)] left-1/2 -translate-x-1/2 pt-[18px]">
             <div
               id="section-menu"
-              onMouseEnter={() => hoverOpen(current.id)}
-              className={cn("menu-surface animate-pop absolute top-[calc(100%+8px)] left-1/2 grid max-h-[calc(100dvh-6rem)] -translate-x-1/2 gap-2 overflow-y-auto rounded-3xl p-2", current.id === "pdf" ? "w-[min(940px,calc(100vw-2rem))] grid-cols-[1fr_200px]" : "w-[min(760px,calc(100vw-2rem))] grid-cols-[1fr_220px]")}
+              className={cn("menu-surface animate-pop grid max-h-[calc(100dvh-6rem)] gap-2 overflow-y-auto rounded-3xl p-2", current.id === "pdf" ? "w-[min(940px,calc(100vw-2rem))] grid-cols-[1fr_200px]" : "w-[min(760px,calc(100vw-2rem))] grid-cols-[1fr_220px]")}
             >
               {current.id === "pdf" ? (
                 <div className="grid grid-cols-3 gap-1 p-1">
@@ -176,6 +188,7 @@ export function SiteHeader({ sections, labels }: HeaderProps) {
                   {labels.seeAll} <Icon name="arrow-right" className="size-4" />
                 </LocalLink>
               </div>
+            </div>
             </div>
           )}
         </nav>

@@ -213,41 +213,44 @@ export function WorkspaceBrowser() {
         ))}
       </ul>
 
-      <div className="glass-strong flex flex-wrap items-center gap-2 rounded-2xl p-2">
-        <div className="flex flex-wrap gap-1 rounded-xl bg-[var(--line)] p-1" role="tablist">
+      {/* One row on wide screens: tabs, then search filling the space, sort and layout. */}
+      <div className="glass-strong flex flex-col gap-2 rounded-2xl p-2 lg:flex-row lg:items-center">
+        <div className="flex gap-1 rounded-xl bg-[var(--line)] p-1" role="tablist">
           {tabs.map((t) => (
             <button
               key={t.id}
               role="tab"
               aria-selected={view === t.id}
               onClick={() => setView(t.id)}
-              className={`min-h-9 rounded-lg px-4 text-sm font-medium transition ${view === t.id ? "bg-grad" : "text-muted hover:text-fg"}`}
+              className={`min-h-9 flex-1 rounded-lg px-2 text-sm font-medium whitespace-nowrap transition sm:px-4 lg:flex-none ${view === t.id ? "bg-grad" : "text-muted hover:text-fg"}`}
             >
               {t.label}
             </button>
           ))}
         </div>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <Input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder={w.search}
-            aria-label={w.search}
-            className="h-10 w-48"
-          />
-          <Select
-            id="ws-sort"
-            value={sort}
-            onChange={(e) => setSort(e.target.value as Sort)}
-            className="w-44"
-          >
-            <option value="updated">{w.sortUpdated}</option>
-            <option value="name">{w.sortName}</option>
-            <option value="size">{w.sortSize}</option>
-            <option value="type">{w.sortType}</option>
-          </Select>
+        <div className="flex min-w-0 flex-wrap items-center gap-2 lg:flex-1 lg:flex-nowrap lg:justify-end">
+          <div className="w-full min-w-0 sm:w-auto sm:flex-1 lg:max-w-72">
+            <Input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder={w.search}
+              aria-label={w.search}
+            />
+          </div>
+          <div className="min-w-0 flex-1 sm:w-48 sm:flex-none">
+            <Select
+              id="ws-sort"
+              value={sort}
+              onChange={(e) => setSort(e.target.value as Sort)}
+            >
+              <option value="updated">{w.sortUpdated}</option>
+              <option value="name">{w.sortName}</option>
+              <option value="size">{w.sortSize}</option>
+              <option value="type">{w.sortType}</option>
+            </Select>
+          </div>
           <div
-            className="inline-flex rounded-xl bg-[var(--line)] p-1"
+            className="inline-flex shrink-0 rounded-xl bg-[var(--line)] p-1"
             role="group"
           >
             {(["grid", "list"] as const).map((l) => (
@@ -255,7 +258,7 @@ export function WorkspaceBrowser() {
                 key={l}
                 aria-pressed={layout === l}
                 onClick={() => setLayout(l)}
-                className={`min-h-8 rounded-lg px-3 text-sm ${layout === l ? "bg-grad" : "text-muted"}`}
+                className={`min-h-9 rounded-lg px-3 text-sm ${layout === l ? "bg-grad" : "text-muted"}`}
               >
                 {l === "grid" ? w.grid : w.list}
               </button>
