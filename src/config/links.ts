@@ -19,5 +19,5 @@ export const SAME_AS: string[] = [
   .map(env)
   .filter(Boolean);
 
-/** Public contact address shown on the About page. Empty = not shown (TODO: set NEXT_PUBLIC_CONTACT_EMAIL). */
-export const CONTACT_EMAIL = env(process.env.NEXT_PUBLIC_CONTACT_EMAIL);
+/** Public contact address shown on the About page. Override with NEXT_PUBLIC_CONTACT_EMAIL. OTP codes are sent from noreply@ (see MAIL_FROM). */
+export const CONTACT_EMAIL = env(process.env.NEXT_PUBLIC_CONTACT_EMAIL) || "info@smartfiletools.app";

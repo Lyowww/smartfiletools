@@ -23,3 +23,6 @@ SmartFileTools brings the free tools of smartfiletools.app into your browser.
 
 Available in English, Armenian and Russian. Made in Yerevan, Armenia.
 
+
+
+Contact: info@smartfiletools.app

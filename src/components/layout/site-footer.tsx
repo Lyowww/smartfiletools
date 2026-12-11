@@ -6,6 +6,7 @@ import { getDict } from "@/i18n/dictionaries";
 import { PAGE_LABELS } from "@/content/labels";
 import { sections } from "@/config/sections";
 import { sectionStrings } from "@/i18n/sections";
+import { CONTACT_EMAIL } from "@/config/links";
 import { Icon, WithArrows } from "@/components/ui/icon";
 
 export function SiteFooter({ locale }: { locale: Locale }) {
@@ -58,6 +59,11 @@ export function SiteFooter({ locale }: { locale: Locale }) {
                   </LocalLink>
                 </li>
               ))}
+              <li>
+                <a href={`mailto:${CONTACT_EMAIL}`} className={link}>
+                  {CONTACT_EMAIL}
+                </a>
+              </li>
             </FooterCol>
           </div>
         </div>

@@ -23,3 +23,6 @@ SmartFileTools приносит бесплатные инструменты smar
 
 Доступно на английском, армянском и русском. Сделано в Ереване.
 
+
+
+Contact: info@smartfiletools.app
