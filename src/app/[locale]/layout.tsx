@@ -45,8 +45,8 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
     alternates: { languages: languageAlternates("/") },
     openGraph: { type: "website", siteName: t.site.name, locale: LOCALE_META[locale].og },
     icons: {
-      icon: [{ url: "/favicon.ico", sizes: "48x48" }, { url: "/icon.svg", type: "image/svg+xml" }],
-      apple: "/icons/180.png",
+      icon: [{ url: "/favicon.ico?v=2", sizes: "48x48" }, { url: "/icon.svg?v=2", type: "image/svg+xml" }],
+      apple: "/icons/180.png?v=2",
     },
     manifest: "/manifest.webmanifest",
   };
