@@ -1,4 +1,5 @@
-import { hubMetadata, SectionHub } from "@/components/marketing/section-hub";
+import { OcrHub } from "@/components/marketing/ocr-hub";
+import { hubMetadata } from "@/components/marketing/hub-metadata";
 import { type LocaleParams, resolveLocale } from "@/lib/seo/tool-route";
 
 export async function generateMetadata({ params }: LocaleParams) {
@@ -6,5 +7,5 @@ export async function generateMetadata({ params }: LocaleParams) {
 }
 
 export default async function Page({ params }: LocaleParams) {
-  return <SectionHub id="ocr" locale={await resolveLocale(params)} />;
+  return <OcrHub locale={await resolveLocale(params)} />;
 }

@@ -6,7 +6,8 @@ import { cn } from "@/lib/core/cn";
 import { Icon } from "@/components/ui/icon";
 import { Logo } from "@/components/ui/logo";
 import { splitLocale } from "@/i18n/config";
-import { LocalLink, useT } from "@/i18n/provider";
+import { designStrings } from "@/i18n/design-pages";
+import { LocalLink, useLocale, useT } from "@/i18n/provider";
 import { AccountButton } from "./account-button";
 import { LanguageChips, LanguageSwitcher } from "./language-switcher";
 import type { Section } from "@/config/sections";
@@ -34,8 +35,29 @@ function ItemTile({ color, icon }: { color: string; icon: Section["icon"] }) {
   );
 }
 
+const PDF_GROUPS = [
+  { id: "organize", hrefs: ["/pdf/merge", "/pdf/split", "/pdf/reorder", "/pdf/rotate", "/pdf/extract"] },
+  { id: "optimize", hrefs: ["/pdf/compress", "/pdf/watermark", "/pdf/metadata"] },
+  { id: "convert", hrefs: ["/pdf/images-to-pdf", "/pdf/pdf-to-images", "/pdf/pdf-to-text"] },
+] as const;
+
+function MenuItem({ item, color }: { item: Section["items"][number]; color: string }) {
+  return (
+    <li>
+      <LocalLink href={item.href} className="flex items-start gap-3 rounded-2xl p-2.5 transition hover:bg-accent-soft">
+        <ItemTile color={color} icon={item.icon} />
+        <span className="min-w-0">
+          <span className="block text-sm font-semibold">{item.label}</span>
+          {item.short && <span className="line-clamp-2 block text-xs leading-snug text-muted">{item.short}</span>}
+        </span>
+      </LocalLink>
+    </li>
+  );
+}
+
 export function SiteHeader({ sections, labels }: HeaderProps) {
   const t = useT();
+  const groupNames = designStrings(useLocale()).menu;
   const pathname = usePathname();
   const isActive = useActive();
   const [open, setOpen] = useState(false);
@@ -124,21 +146,28 @@ export function SiteHeader({ sections, labels }: HeaderProps) {
             <div
               id="section-menu"
               onMouseEnter={() => hoverOpen(current.id)}
-              className="menu-surface animate-pop absolute top-[calc(100%+8px)] left-1/2 grid w-[min(760px,calc(100vw-2rem))] -translate-x-1/2 grid-cols-[1fr_220px] gap-2 rounded-3xl p-2"
+              className={cn("menu-surface animate-pop absolute top-[calc(100%+8px)] left-1/2 grid max-h-[calc(100dvh-6rem)] -translate-x-1/2 gap-2 overflow-y-auto rounded-3xl p-2", current.id === "pdf" ? "w-[min(940px,calc(100vw-2rem))] grid-cols-[1fr_200px]" : "w-[min(760px,calc(100vw-2rem))] grid-cols-[1fr_220px]")}
             >
-              <ul className="grid grid-cols-2 gap-0.5 p-1">
-                {current.items.map((item) => (
-                  <li key={item.href}>
-                    <LocalLink href={item.href} className="flex items-start gap-3 rounded-2xl p-2.5 transition hover:bg-accent-soft">
-                      <ItemTile color={current.color} icon={item.icon} />
-                      <span className="min-w-0">
-                        <span className="block text-sm font-semibold">{item.label}</span>
-                        {item.short && <span className="line-clamp-2 block text-xs leading-snug text-muted">{item.short}</span>}
-                      </span>
-                    </LocalLink>
-                  </li>
-                ))}
-              </ul>
+              {current.id === "pdf" ? (
+                <div className="grid grid-cols-3 gap-1 p-1">
+                  {PDF_GROUPS.map((group) => (
+                    <div key={group.id}>
+                      <p className="px-2.5 pt-1 pb-1.5 text-[11px] font-semibold text-subtle">{groupNames[group.id]}</p>
+                      <ul className="space-y-0.5">
+                        {group.hrefs.flatMap((href) => current.items.filter((i) => i.href === href)).map((item) => (
+                          <MenuItem key={item.href} item={item} color={current.color} />
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <ul className="grid grid-cols-2 gap-0.5 p-1">
+                  {current.items.map((item) => (
+                    <MenuItem key={item.href} item={item} color={current.color} />
+                  ))}
+                </ul>
+              )}
               <div className="flex flex-col gap-3 rounded-2xl bg-[var(--line)] p-4">
                 <ItemTile color={current.color} icon={current.icon} />
                 <p className="font-semibold">{current.name}</p>
