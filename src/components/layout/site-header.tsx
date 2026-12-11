@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/core/cn";
-import { Icon } from "@/components/ui/icon";
+import { Icon, WithArrows } from "@/components/ui/icon";
 import { Logo } from "@/components/ui/logo";
 import { splitLocale } from "@/i18n/config";
 import { designStrings } from "@/i18n/design-pages";
@@ -47,8 +47,8 @@ function MenuItem({ item, color }: { item: Section["items"][number]; color: stri
       <LocalLink href={item.href} className="flex items-start gap-3 rounded-2xl p-2.5 transition hover:bg-accent-soft">
         <ItemTile color={color} icon={item.icon} />
         <span className="min-w-0">
-          <span className="block text-sm font-semibold">{item.label}</span>
-          {item.short && <span className="line-clamp-2 block text-xs leading-snug text-muted">{item.short}</span>}
+          <span className="block text-sm font-semibold"><WithArrows text={item.label} /></span>
+          {item.short && <span className="line-clamp-2 block text-xs leading-snug text-muted"><WithArrows text={item.short} /></span>}
         </span>
       </LocalLink>
     </li>
@@ -239,7 +239,7 @@ export function SiteHeader({ sections, labels }: HeaderProps) {
                       className={cn("flex min-h-12 items-center gap-3 rounded-xl px-2 text-[15px] font-medium", isActive(item.href) ? "bg-accent-soft" : "hover:bg-accent-soft")}
                     >
                       <ItemTile color={s.color} icon={item.icon} />
-                      <span className="min-w-0 truncate">{item.label}</span>
+                      <span className="min-w-0 truncate"><WithArrows text={item.label} /></span>
                     </LocalLink>
                   </li>
                 ))}

@@ -6,7 +6,7 @@ import { getDict } from "@/i18n/dictionaries";
 import { PAGE_LABELS } from "@/content/labels";
 import { sections } from "@/config/sections";
 import { sectionStrings } from "@/i18n/sections";
-import { Icon } from "@/components/ui/icon";
+import { Icon, WithArrows } from "@/components/ui/icon";
 
 export function SiteFooter({ locale }: { locale: Locale }) {
   const t = getDict(locale);
@@ -38,7 +38,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
                 {section.items.slice(0, 7).map((item) => (
                   <li key={item.href}>
                     <LocalLink href={item.href} className={link}>
-                      {item.label}
+                      <WithArrows text={item.label} />
                     </LocalLink>
                   </li>
                 ))}

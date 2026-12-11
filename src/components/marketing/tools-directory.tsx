@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Icon } from "@/components/ui/icon";
+import { Icon, WithArrows } from "@/components/ui/icon";
 import type { Section } from "@/config/sections";
 import { LocalLink } from "@/i18n/provider";
 import { cn } from "@/lib/core/cn";
@@ -76,7 +76,7 @@ export function ToolsDirectory({ sections, labels }: { sections: Section[]; labe
                     <Icon name={item.icon} className="size-5" />
                   </span>
                   <span className="min-w-0">
-                    <span className="block font-semibold">{item.label}</span>
+                    <span className="block font-semibold"><WithArrows text={item.label} /></span>
                     {item.short && <span className="line-clamp-2 block text-sm leading-snug text-muted">{item.short}</span>}
                   </span>
                 </LocalLink>

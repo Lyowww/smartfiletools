@@ -1,6 +1,7 @@
 import { JsonLd } from "@/components/seo/json-ld";
 import { ExtensionPromo } from "@/components/marketing/extension-promo";
 import { HeroStage } from "@/components/marketing/hero-stage";
+import { HomeFaq } from "@/components/marketing/home-faq";
 import { HomeHighlights } from "@/components/marketing/home-highlights";
 import { ToolCard } from "@/components/marketing/tool-card";
 import { LiveStats } from "@/components/marketing/live-stats";
@@ -45,7 +46,7 @@ export default async function HomePage({ params }: LocaleParams) {
   const n = CONVERSIONS.length;
   const featured = OTHER_TOOLS.filter((x) => x.id !== "office" && (!x.flag || FLAGS[x.flag])).map((x) => localizeTool(x, locale));
   const pdf = PDF_TOOLS.slice(0, 4).map((x) => localizeTool(x, locale));
-  const faq = h.faq.map((f) => ({ q: f.q, a: fmt(f.a, { n }) }));
+  const faq = h.faq.map((f) => ({ q: f.q, a: fmt(f.a, { n }), tag: fmt(f.tag, { n }), link: f.link }));
   const secs = siteSections(locale);
   const ui = sectionStrings(locale).ui;
 
@@ -180,19 +181,8 @@ export default async function HomePage({ params }: LocaleParams) {
         </ol>
       </Reveal>
 
-      <Reveal as="section" className="mx-auto w-full max-w-3xl space-y-5">
-        <h2 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">{h.faqTitle}</h2>
-        <div className="space-y-2">
-          {faq.map((f) => (
-            <details key={f.q} className="glass group rounded-2xl p-4 open:shadow-[var(--shadow)]">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-medium">
-                {f.q}
-                <Icon name="chevron-right" className="size-4 shrink-0 transition group-open:rotate-90" />
-              </summary>
-              <p className="mt-2 text-sm leading-relaxed text-muted">{f.a}</p>
-            </details>
-          ))}
-        </div>
+      <Reveal as="section">
+        <HomeFaq title={h.faqTitle} lead={h.faqLead} more={{ title: h.faqMoreTitle, body: h.faqMoreBody, button: h.faqMoreBtn }} items={faq} />
       </Reveal>
 
       <Reveal>
@@ -204,7 +194,7 @@ export default async function HomePage({ params }: LocaleParams) {
         </GlassCard>
       </Reveal>
 
-      <JsonLd data={[faqLd(faq), howToLd(h.howTitle, h.steps.map((s) => `${s.title}. ${s.body}`))]} />
+      <JsonLd data={[faqLd(faq.map(({ q, a }) => ({ q, a }))), howToLd(h.howTitle, h.steps.map((s) => `${s.title}. ${s.body}`))]} />
     </div>
   );
 }

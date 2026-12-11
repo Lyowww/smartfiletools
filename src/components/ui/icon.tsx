@@ -1,4 +1,4 @@
-import type { SVGProps } from "react";
+import { Fragment, type SVGProps } from "react";
 import type { IconName } from "@/lib/seo/tools";
 
 type UiIcon =
@@ -141,6 +141,16 @@ export function ArrowTo() {
       <span className="sr-only">→</span>
     </>
   );
+}
+
+/** A label such as "PDF → Word", with every arrow character drawn as the icon. */
+export function WithArrows({ text }: { text: string }) {
+  return text.split(/\s*→\s*/).map((part, i) => (
+    <Fragment key={i}>
+      {i > 0 && <ArrowTo />}
+      {part}
+    </Fragment>
+  ));
 }
 
 export type { UiIcon };
