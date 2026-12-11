@@ -1,6 +1,7 @@
 import { getDict } from "@/i18n/dictionaries";
 import { pageMetadata } from "@/lib/seo/meta";
 import { type LocaleParams, resolveLocale } from "@/lib/seo/tool-route";
+import { CONTACT_EMAIL } from "@/config/links";
 import { GlassCard } from "@/components/ui/primitives";
 
 export async function generateMetadata({ params }: LocaleParams) {
@@ -24,6 +25,9 @@ export default async function PrivacyPage({ params }: LocaleParams) {
           </section>
         ))}
       </GlassCard>
+      <p className="text-center text-sm text-muted">
+        <a href={`mailto:${CONTACT_EMAIL}`} className="underline">{CONTACT_EMAIL}</a>
+      </p>
     </div>
   );
 }

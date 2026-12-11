@@ -23,3 +23,6 @@ SmartFileTools-ը smartfiletools.app-ի անվճար գործիքները բեր
 
 Հասանելի է հայերեն, անգլերեն և ռուսերեն։ Ստեղծված է Երևանում։
 
+
+
+Contact: info@smartfiletools.app
