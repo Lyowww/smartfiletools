@@ -83,6 +83,12 @@ const nextConfig: NextConfig = {
           { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
         ],
       },
+      // The test copy (dev.smartfiletools.app) must never be indexed: its pages duplicate the real site.
+      { source: "/:path*", has: [{ type: "host", value: "(?:dev|staging)\\..+" }], headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      // Files that are not pages (fonts, manifest, favicon) should not compete in search results.
+      { source: "/_next/static/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex" }] },
+      { source: "/manifest.webmanifest", headers: [{ key: "X-Robots-Tag", value: "noindex" }] },
+      { source: "/favicon.ico", headers: [{ key: "X-Robots-Tag", value: "noindex" }] },
       // The embeddable widgets, and only they, may be framed by other sites. A later rule wins.
       { source: "/embed/:path*", headers: [{ key: "Content-Security-Policy", value: csp.replace("frame-ancestors 'none'", "frame-ancestors *") }] },
     ];
