@@ -1,5 +1,5 @@
 /**
- * The seven site sections: one list that the header menus, the All tools page, the footer and the tool
+ * The eight site sections: one list that the header menus, the All tools page, the footer and the tool
  * cards all read, so a tool can't appear in one place and be missing from another.
  */
 import type { UiIcon } from "@/components/ui/icon";
@@ -58,11 +58,6 @@ export function sections(locale: Locale): Section[] {
   });
 
   return [
-    make("workspace", "folder", "/workspace", [
-      { href: "/workspace", label: s.items.files.label, short: s.items.files.short, icon: "folder" },
-      { href: "/dashboard", label: s.items.dashboard.label, short: s.items.dashboard.short, icon: "home" },
-      FLAGS.office ? toolItem("office", locale) : null,
-    ]),
     make("pdf", "pdf", "/pdf", PDF_TOOLS.map((tool) => toolItem(tool.id, locale))),
     make("convert", "convert", "/convert", [
       ...POPULAR_PAIRS.slice(0, 8).map(([a, b]) => ({
@@ -74,11 +69,20 @@ export function sections(locale: Locale): Section[] {
     ]),
     make("ocr", "scan", "/ocr", [toolItem("image-to-text", locale), toolItem("armenian-ocr", locale), toolItem("file-translator", locale)]),
     make("ai", "sparkles", "/ai", [toolItem("ai-assistant", locale), toolItem("document-summarizer", locale), toolItem("exam-ai", locale)]),
-    make("create", "layout", "/create", [
+    make("cv", "cv", CV_HUB_PATH, [
       toolItem("cv-builder", locale),
-      { href: ARMENIAN_CV_PATH, label: s.items.armenianCv.label, short: s.items.armenianCv.short, icon: "cv" },
+      // A separate page in English only; in Armenian and Russian the CV builder itself is that page.
+      locale === "en" ? { href: ARMENIAN_CV_PATH, label: s.items.armenianCv.label, short: s.items.armenianCv.short, icon: "cv" } : null,
       { href: CV_HUB_PATH, label: cvUi(locale).hub, short: s.items.cvGuides.short, icon: "book" },
-      { href: "/dashboard/websites", label: s.items.websites.label, short: s.items.websites.short, icon: "browser" },
+    ]),
+    make("websites", "browser", "/websites", [
+      { href: "/websites", label: s.items.websites.label, short: s.items.websites.short, icon: "browser" },
+      { href: "/dashboard/websites", label: s.items.mySites.label, short: s.items.mySites.short, icon: "folder" },
+    ]),
+    make("workspace", "folder", "/workspace", [
+      { href: "/workspace", label: s.items.files.label, short: s.items.files.short, icon: "folder" },
+      { href: "/dashboard", label: s.items.dashboard.label, short: s.items.dashboard.short, icon: "home" },
+      FLAGS.office ? toolItem("office", locale) : null,
     ]),
     make("developers", "code", "/developers", [
       { href: "/developers", label: s.items.api.label, short: s.items.api.short, icon: "code" },

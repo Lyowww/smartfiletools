@@ -13,8 +13,8 @@ type Faqs = Record<Locale, { q: string; a: string }[]>;
 export const TOOL_FAQS: Record<string, Faqs> = {
   "armenian-ocr": {
     en: [
-      { q: "Can it read Armenian text from a photo or scanned PDF?", a: `Yes. Upload a photo, screenshot or PDF and it recognises printed Armenian letters. Without an account it reads up to ${PAGES} pages at a time.` },
-      { q: "How accurate is Armenian OCR?", a: "It is in beta. Clear, straight, printed text works best; handwriting, decorative fonts and blurry photos give more mistakes, so check the result." },
+      { q: "Can it read Armenian text from a photo or scanned PDF?", a: `Yes. Upload a photo, screenshot or PDF; AI mode reads it most accurately, and the on-device mode recognises printed Armenian letters. Without an account it reads up to ${PAGES} pages at a time.` },
+      { q: "How accurate is Armenian OCR?", a: "AI mode is the most accurate. The on-device mode is in beta: clear, printed text works best, while handwriting and blurry photos give more mistakes. Check the result." },
       { q: "Can it read Armenian mixed with English or Russian?", a: "Yes. Select the extra language together with Armenian before you start." },
     ],
     hy: [

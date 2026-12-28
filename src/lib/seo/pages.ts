@@ -53,8 +53,8 @@ export interface SeoPage {
  * moves on every build tells search engines nothing.
  */
 export const UPDATED = {
-  home: "2026-12-09",
-  tools: "2026-12-09",
+  home: "2026-12-28",
+  tools: "2026-12-28",
   converter: "2026-12-10",
   cv: "2026-12-10",
   developers: "2026-12-08",
@@ -103,7 +103,7 @@ function build(): SeoPage[] {
     },
   });
 
-  for (const id of ["ocr", "create"] as const) {
+  for (const id of ["ocr", "create", "websites"] as const) {
     list.push({
       path: `/${id}`,
       kind: "hub",
@@ -112,12 +112,12 @@ function build(): SeoPage[] {
       updated: UPDATED.tools,
       text: (locale) => {
         const s = sectionStrings(locale);
-        return { title: s.hubs[id].title + TITLE_SUFFIX, description: s.hubs[id].description, heading: s.names[id] };
+        return { title: s.hubs[id].title + TITLE_SUFFIX, description: s.hubs[id].description, heading: id === "create" ? s.hubs.create.name : s.names[id] };
       },
     });
   }
 
-  const hrefs = new Set<string>(["/", "/pdf", "/tools", "/ocr", "/create"]);
+  const hrefs = new Set<string>(["/", "/pdf", "/tools", "/ocr", "/create", "/websites"]);
   for (const base of ALL_TOOLS) {
     if (!base.indexable || (base.flag && !FLAGS[base.flag]) || hrefs.has(base.href)) continue;
     hrefs.add(base.href);

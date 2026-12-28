@@ -39,6 +39,11 @@ export interface ToolEntry {
   indexable: boolean;
 }
 
+const OCR_PRIVACY_FAQ = {
+  q: "Is my image uploaded?",
+  a: "In “Accurate (AI)” mode the image is sent to our AI provider to be read, and we don't keep it. In “On this device” mode nothing is uploaded.",
+};
+
 const PRIVACY_FAQ = {
   q: "Are my files uploaded to a server?",
   a: "No. This tool runs entirely in your browser using open-source libraries. Your file is never sent to SmartFileTools servers.",
@@ -163,30 +168,30 @@ export const OTHER_TOOLS: ToolEntry[] = [
     id: "image-to-text", href: "/image-to-text", category: "ocr", icon: "scan", indexable: true,
     name: "Image to Text (OCR)", short: "Extract editable text from photos and scans.",
     metaTitle: "Image to text OCR: English, Russian, Armenian",
-    metaDescription: "Extract text from photos, screenshots and scanned pages with in-browser OCR. Supports English, Russian and Armenian.",
+    metaDescription: "Extract text, formulas and symbols from photos, screenshots and scans with AI, or privately in your browser. English, Russian and Armenian.",
     intro: [
-      "Optical character recognition (OCR) reads the letters in an image and turns them into editable text. It runs on your device with Tesseract, your image isn't uploaded.",
-      "Choose the languages that appear in the image for best accuracy. You'll see a confidence score and can edit the result before copying it.",
+      "Optical character recognition (OCR) reads the letters in an image and turns them into editable text. “Accurate (AI)” also reads integrals, fractions, symbols, tables and handwriting. “On this device” uses Tesseract and uploads nothing.",
+      "On your device, choose the languages in the image and you'll see a confidence score. In both modes you can edit the result before copying it.",
     ],
-    steps: ["Upload or take a photo.", "Select the languages in the image.", "Review, edit and copy the text."],
+    steps: ["Choose AI or on-device reading.", "Upload or take a photo.", "Review, edit and copy the text."],
     faqs: [
-      PRIVACY_FAQ,
+      OCR_PRIVACY_FAQ,
       { q: "How accurate is it?", a: "Clear printed text usually recognises well. Handwriting, low light, blur and decorative fonts reduce accuracy. Always review the result." },
-      { q: "Can it read a scanned PDF?", a: "Yes. Choose a PDF and we render each page to an image and run OCR on it." },
+      { q: "Can it read a scanned PDF?", a: "Yes. Choose a PDF and each page is rendered to an image and read." },
     ],
   },
   {
     id: "armenian-ocr", href: "/armenian-ocr", category: "ocr", icon: "scan", badge: "beta", indexable: true,
     name: "Armenian OCR", short: "Recognise Armenian text in images · Հայերեն տեքստի ճանաչում.",
     metaTitle: "Armenian OCR: Հայերեն տեքստը նկարից (free, beta)",
-    metaDescription: "Free Armenian text recognition from photos and scans, in your browser. Mixed Armenian–English and Armenian–Russian documents supported.",
+    metaDescription: "Free Armenian text recognition from photos and scans, with AI or in your browser. Mixed Armenian–English and Armenian–Russian documents supported.",
     intro: [
-      "Armenian OCR uses the open Tesseract model for the Armenian script (hye). It reads clear printed Eastern Armenian text well and supports documents that mix Armenian with English or Russian.",
-      "It's labelled beta because accuracy drops on small print, old typefaces and photos taken at an angle. Known issue: the ligature «և» is often misread, so review the text before using it.",
-      "Հայերեն տեքստը ճանաչվում է անմիջապես ձեր բրաուզերում․ նկարը չի ուղարկվում սերվեր։",
+      "Armenian OCR reads with AI for the best accuracy, or on your device with the open Tesseract model for the Armenian script (hye). It reads clear printed Eastern Armenian text well and supports documents that mix Armenian with English or Russian.",
+      "The on-device model is labelled beta because accuracy drops on small print, old typefaces and photos taken at an angle. Known issue: the ligature «և» is often misread, so review the text before using it.",
+      "«Այս սարքում» ռեժիմում հայերեն տեքստը ճանաչվում է անմիջապես ձեր բրաուզերում․ նկարը չի ուղարկվում սերվեր։",
     ],
     steps: ["Upload a photo or scan.", "Keep Armenian selected (add English/Russian if mixed).", "Review and correct the result, then copy."],
-    faqs: [PRIVACY_FAQ, { q: "Does it support Western or Classical Armenian?", a: "The standard model is trained mainly on modern printed text. Classical orthography may need more corrections." }],
+    faqs: [OCR_PRIVACY_FAQ, { q: "Does it support Western or Classical Armenian?", a: "The standard model is trained mainly on modern printed text. Classical orthography may need more corrections." }],
   },
   {
     id: "convert", href: "/convert", category: "convert", icon: "convert", indexable: true,
@@ -259,15 +264,18 @@ export const OTHER_TOOLS: ToolEntry[] = [
   },
   {
     id: "exam-ai", href: "/exam-ai", category: "study", icon: "exam", flag: "examAi", indexable: true,
-    name: "Exam & Study AI", short: "Type or photograph a question and get a simple, clear answer for free.",
+    name: "Exam & Study AI", short: "Photograph a test or type a question and get checked answers with explanations.",
     metaTitle: "Free AI answers to test questions from a photo or text",
     metaDescription: "Type or photograph a test question and get a clear AI answer with a short explanation. Free, no sign-up, Armenian, Russian and English.",
     intro: [
-      "Type a question or take a photo of the test, the text is recognised automatically. Press one button and get the answer with a short explanation.",
+      "Add photos or a PDF of a test, or type a question. The AI reads the picture itself, so formulas and diagrams are kept, works out the type of test, solves every question and checks its answers.",
       "This tool is for studying and practice. Please don't use it during live exams or where it isn't allowed.",
     ],
     steps: ["Type the question or add a photo.", "Press “Get answer”.", "Read the answer and explanation."],
-    faqs: [{ q: "Why should I check the question text?", a: "Photo recognition can misread letters, numbers and formulas. The answer is only as good as the question text, so a quick check helps." }],
+    faqs: [
+      { q: "Which tests can it solve?", a: "Single and multiple choice, true or false, fill in the blank, matching, open questions, maths and science problems, programming and language tests. AI can still be wrong, so check important answers." },
+      { q: "Is my photo uploaded?", a: "Yes. The photos you add are sent to our AI provider to be solved, and we don't keep them." },
+    ],
   },
   {
     id: "office", href: "/office", category: "office", icon: "office", flag: "office", indexable: false,

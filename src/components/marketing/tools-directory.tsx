@@ -77,7 +77,6 @@ export function ToolsDirectory({ sections, labels }: { sections: Section[]; labe
                   </span>
                   <span className="min-w-0">
                     <span className="block font-semibold"><WithArrows text={item.label} /></span>
-                    {item.short && <span className="line-clamp-2 block text-sm leading-snug text-muted">{item.short}</span>}
                   </span>
                 </LocalLink>
               </li>

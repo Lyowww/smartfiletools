@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
 import { LocalLink } from "@/i18n/provider";
+import { Fold } from "./fold";
 
 /** Left-aligned heading of a section page: breadcrumbs, a large title and one line about it. */
 export function HubHeader({ home, name, title, lead, children }: { home: string; name: string; title: string; lead: string; children?: ReactNode }) {
@@ -21,19 +22,18 @@ export function HubHeader({ home, name, title, lead, children }: { home: string;
 /** Questions that open on click. */
 export function Faq({ title, items }: { title: string; items: { q: string; a: string }[] }) {
   return (
-    <section className="space-y-4">
-      <h2 className="text-2xl font-semibold tracking-tight">{title}</h2>
-      <div className="space-y-2">
+    <div className="max-w-3xl">
+      <Fold title={title}>
         {items.map((f) => (
-          <details key={f.q} className="glass group rounded-2xl p-4 open:pb-5">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
-              {f.q}
-              <Icon name="chevron-down" className="size-4 shrink-0 text-subtle transition group-open:rotate-180" />
-            </summary>
-            <p className="mt-2 text-sm leading-relaxed text-muted">{f.a}</p>
-          </details>
-        ))}
-      </div>
-    </section>
+              <details key={f.q} className="group border-t border-line pt-3">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium">
+                  <h3>{f.q}</h3>
+                  <Icon name="chevron-down" className="size-4 shrink-0 text-subtle transition group-open:rotate-180" />
+                </summary>
+                <p className="mt-2 text-sm leading-relaxed text-muted">{f.a}</p>
+              </details>
+            ))}
+      </Fold>
+    </div>
   );
 }

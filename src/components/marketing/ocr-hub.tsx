@@ -67,7 +67,6 @@ export function OcrHub({ locale }: { locale: Locale }) {
                 <Icon name={c.icon} className="size-5" />
               </span>
               <span className="text-lg font-semibold tracking-tight">{c.title}</span>
-              <span className="leading-relaxed text-muted">{c.body}</span>
               <Icon name="arrow-right" className="mt-auto size-4 text-subtle transition group-hover:translate-x-1 group-hover:text-fg" />
             </LocalLink>
           </Reveal>

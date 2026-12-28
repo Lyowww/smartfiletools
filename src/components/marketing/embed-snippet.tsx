@@ -10,11 +10,8 @@ export function EmbedSnippet({ code }: { code: string }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   return (
-    <div className="glass space-y-3 rounded-2xl p-5">
-      <div>
-        <h2 className="font-semibold">{t.toolPage.embedTitle}</h2>
-        <p className="mt-1 text-sm text-muted">{t.toolPage.embedBody}</p>
-      </div>
+    <div className="space-y-3">
+      <p className="text-sm text-muted">{t.toolPage.embedBody}</p>
       <pre className="overflow-x-auto rounded-xl bg-[var(--surface-2,rgb(0_0_0/0.06))] p-3 text-xs" tabIndex={0}>
         <code>{code}</code>
       </pre>

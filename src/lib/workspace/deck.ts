@@ -358,7 +358,10 @@ export async function pptxToDeck(data: ArrayBuffer): Promise<Deck> {
         if (!/^https?:/i.test(t)) {
           const parts = (t.startsWith("/") ? t.slice(1) : dir + t).split("/");
           const out: string[] = [];
-          for (const p of parts) p === ".." ? out.pop() : p !== "." && out.push(p);
+          for (const p of parts) {
+    if (p === "..") out.pop();
+    else if (p !== ".") out.push(p);
+  }
           t = out.join("/");
         }
         map[r.getAttribute("Id") ?? ""] = { target: t, type: r.getAttribute("Type") ?? "" };

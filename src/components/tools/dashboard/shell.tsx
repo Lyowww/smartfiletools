@@ -82,7 +82,8 @@ const SHORTCUTS: { id: SectionId; href: string }[] = [
   { id: "convert", href: "/convert" },
   { id: "ocr", href: "/ocr" },
   { id: "ai", href: "/ai" },
-  { id: "create", href: "/create" },
+  { id: "cv", href: "/cv" },
+  { id: "websites", href: "/websites" },
   { id: "developers", href: "/developers" },
 ];
 

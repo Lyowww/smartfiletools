@@ -13,18 +13,19 @@ import { FLAGS } from "@/config/flags";
 import { absoluteUrl } from "@/config/site";
 import { EMBED_TOOLS } from "@/lib/embed/tools";
 import { ALL_TOOLS, type ToolEntry } from "@/lib/seo/tools";
+import { Fold } from "./fold";
 import { EmbedSnippet } from "./embed-snippet";
 import { SECTION_COLORS, sectionOfHref } from "@/config/section-colors";
 import { sectionStrings } from "@/i18n/sections";
 
 /** Section hub pages a tool can sit under in the breadcrumbs. */
-const HUBS: Partial<Record<ReturnType<typeof sectionOfHref>, string>> = { pdf: "/pdf", ocr: "/ocr", create: "/create" };
+const HUBS: Partial<Record<ReturnType<typeof sectionOfHref>, string>> = { pdf: "/pdf", ocr: "/ocr", cv: "/cv", websites: "/websites" };
 
 /**
  * Shared layout for every tool page: heading, the working tool, then original explanatory content
  * (how-to + FAQ) with valid structured data (WebApplication, HowTo, FAQPage, BreadcrumbList).
  */
-export function ToolPage({ tool: base, locale, children, privacy = "local" }: { tool: ToolEntry; locale: Locale; children: ReactNode; privacy?: "local" | "ai" }) {
+export function ToolPage({ tool: base, locale, children, privacy = "local" }: { tool: ToolEntry; locale: Locale; children: ReactNode; privacy?: "local" | "ai" | "ocr" }) {
   const t = getDict(locale);
   const tool = localizeTool(base, locale);
   const section = sectionOfHref(tool.href);
@@ -74,7 +75,7 @@ export function ToolPage({ tool: base, locale, children, privacy = "local" }: { 
         <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-subtle">
           <p className="flex items-center gap-2">
             <Icon name={privacy === "local" ? "shield" : "lock"} className="size-4 text-success" />
-            {privacy === "local" ? t.toolPage.localPrivacy : t.toolPage.aiPrivacy}
+            {privacy === "local" ? t.toolPage.localPrivacy : privacy === "ocr" ? t.toolPage.ocrPrivacy : t.toolPage.aiPrivacy}
           </p>
           <p className="free-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold">
             <Icon name="sparkles" className="size-3.5" /> {t.toolPage.freeNote}
@@ -84,49 +85,47 @@ export function ToolPage({ tool: base, locale, children, privacy = "local" }: { 
 
       <section aria-label="Tool">{children}</section>
 
-      {tool.steps.length > 0 && (
-        <Reveal as="section" className="space-y-4">
-          <h2 className="text-2xl font-semibold tracking-tight">{t.toolPage.how}</h2>
-          <ol className="grid gap-3 md:grid-cols-3">
-            {tool.steps.map((step, i) => (
-              <li key={step} className="glass snow-roof flex flex-col gap-2 rounded-[var(--radius)] p-5">
-                <span className="text-xs font-bold tracking-wide" style={{ color }}>{String(i + 1).padStart(2, "0")}</span>
-                <span className="leading-relaxed text-muted">{step}</span>
-              </li>
+      <div className="mx-auto max-w-3xl space-y-2">
+        {tool.steps.length > 0 && (
+          <Fold title={t.toolPage.how}>
+            <ol className="space-y-2">
+              {tool.steps.map((step, i) => (
+                <li key={step} className="flex gap-3 text-sm leading-relaxed text-muted">
+                  <span className="font-bold" style={{ color }}>{i + 1}</span>
+                  {step}
+                </li>
+              ))}
+            </ol>
+          </Fold>
+        )}
+        {tool.intro.length > 0 && (
+          <Fold title={t.toolPage.about}>
+            {tool.intro.map((p) => (
+              <p key={p.slice(0, 40)} className="text-sm leading-relaxed text-muted">
+                {p}
+              </p>
             ))}
-          </ol>
-        </Reveal>
-      )}
-
-      {tool.intro.length > 0 && (
-        <Reveal as="section" className="max-w-3xl space-y-4">
-          <h2 className="text-2xl font-semibold tracking-tight">{t.toolPage.about}</h2>
-          {tool.intro.map((p) => (
-            <p key={p.slice(0, 40)} className="leading-relaxed text-muted">
-              {p}
-            </p>
-          ))}
-        </Reveal>
-      )}
-
-      {tool.faqs.length > 0 && (
-        <Reveal as="section" className="space-y-4">
-          <h2 className="text-2xl font-semibold tracking-tight">{t.toolPage.questions}</h2>
-          <div className="space-y-2">
+          </Fold>
+        )}
+        {tool.faqs.length > 0 && (
+          <Fold title={t.toolPage.questions}>
             {tool.faqs.map((f) => (
-              <details key={f.q} className="glass group rounded-2xl p-4 open:pb-5">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
+              <details key={f.q} className="group border-t border-line pt-3">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium">
                   {f.q}
                   <Icon name="chevron-down" className="size-4 shrink-0 text-subtle transition group-open:rotate-180" />
                 </summary>
                 <p className="mt-2 text-sm leading-relaxed text-muted">{f.a}</p>
               </details>
             ))}
-          </div>
-        </Reveal>
-      )}
-
-      {embed && <EmbedSnippet code={`<iframe src="${absoluteUrl(`/embed/${locale}/${embed.slug}`)}" width="100%" height="640" style="border:0" loading="lazy" title="${tool.name}"></iframe>`} />}
+          </Fold>
+        )}
+        {embed && (
+          <Fold title={t.toolPage.embedTitle}>
+            <EmbedSnippet code={`<iframe src="${absoluteUrl(`/embed/${locale}/${embed.slug}`)}" width="100%" height="640" style="border:0" loading="lazy" title="${tool.name}"></iframe>`} />
+          </Fold>
+        )}
+      </div>
 
       <RelatedTools current={base} locale={locale} title={t.toolPage.related} />
 
@@ -148,13 +147,12 @@ function RelatedTools({ current, locale, title }: { current: ToolEntry; locale: 
           const tool = localizeTool(x, locale);
           return (
             <li key={x.id}>
-              <LocalLink href={tool.href} className="glass flex h-full items-start gap-3 rounded-2xl p-4 transition hover:-translate-y-0.5 hover:text-fg">
+              <LocalLink href={tool.href} className="glass flex h-full items-center gap-3 rounded-2xl p-4 transition hover:-translate-y-0.5 hover:text-fg">
                 <span className="grid size-9 shrink-0 place-items-center rounded-[10px] text-white" style={{ background: SECTION_COLORS[sectionOfHref(tool.href)] }}>
                   <Icon name={tool.icon} className="size-[18px]" />
                 </span>
                 <span>
                   <span className="block font-medium">{tool.name}</span>
-                  <span className="mt-0.5 block text-sm text-muted">{tool.short}</span>
                 </span>
               </LocalLink>
             </li>

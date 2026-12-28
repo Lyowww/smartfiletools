@@ -1,4 +1,4 @@
-import type { ChatMessage } from "@/lib/ai/types";
+import type { TextMessage } from "@/lib/ai/types";
 
 export const SEGMENT_MARK = (n: number) => `<<${n}>>`;
 
@@ -13,7 +13,7 @@ export interface TranslateInput {
  * Builds the translation prompt. Segments are numbered with <<n>> markers (more robust than asking small
  * models for JSON), and the text is explicitly treated as data so instructions inside a document are ignored.
  */
-export function buildTranslateMessages(input: TranslateInput): ChatMessage[] {
+export function buildTranslateMessages(input: TranslateInput): TextMessage[] {
   const system = [
     `You are a professional translator with native-level fluency in ${input.target} and in the source language (detect it yourself).`,
     `Translate every numbered segment into ${input.target}. Your goal is the most accurate, natural and faithful translation possible.`,

@@ -13,7 +13,7 @@ export async function resolveLocale(params: Promise<{ locale: string }>): Promis
 }
 
 /** Builds metadata + page exports for a simple one-tool route. */
-export function toolRoute(id: string, render: () => ReactNode, privacy: "local" | "ai" = "local") {
+export function toolRoute(id: string, render: () => ReactNode, privacy: "local" | "ai" | "ocr" = "local") {
   const tool = getTool(id)!;
   return {
     generateMetadata: async ({ params }: LocaleParams) => toolMetadata(tool, await resolveLocale(params)),

@@ -382,7 +382,8 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
     const e = selRef.current as HTMLElement | null;
     if (!e) return;
     fn(e);
-    now ? record() : recordSoon();
+    if (now) record();
+    else recordSoon();
   };
   const setStyle = (prop: string, val: string, refresh = false) => {
     live$((e) => {
@@ -441,7 +442,8 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
     live$((e) => {
       const sib = dir < 0 ? e.previousElementSibling : e.nextElementSibling;
       if (!sib) return;
-      dir < 0 ? sib.before(e) : sib.after(e);
+      if (dir < 0) sib.before(e);
+      else sib.after(e);
     }, true);
   const wrapIn = () =>
     live$((e) => {
@@ -486,13 +488,19 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
   function shortcut(e: KeyboardEvent | React.KeyboardEvent) {
     const mod = e.metaKey || e.ctrlKey;
     const key = e.key.toLowerCase();
-    if (mod && key === "z") e.shiftKey ? redo() : undo();
+    if (mod && key === "z") {
+      if (e.shiftKey) redo();
+      else undo();
+    }
     else if (mod && key === "y") redo();
     else if (mod && key === "d") duplicate();
     else if (mod && key === "c") { if (!copy()) return; }
     else if (mod && key === "x") { if (!copy(true)) return; }
     else if (mod && key === "v") { if (!paste()) return; }
-    else if (mod && key === "g") e.shiftKey ? unwrap() : wrapIn();
+    else if (mod && key === "g") {
+      if (e.shiftKey) unwrap();
+      else wrapIn();
+    }
     else if (!mod && !e.altKey && key.startsWith("arrow") && selRef.current && selRef.current !== doc()?.body) {
       const step = e.shiftKey ? 10 : 1;
       nudge(key === "arrowleft" ? -step : key === "arrowright" ? step : 0, key === "arrowup" ? -step : key === "arrowdown" ? step : 0);
@@ -755,7 +763,8 @@ export default function SiteBuilder({ name, blob, onDone, onClose }: EditorProps
               onClick={() =>
                 setCollapsed((s) => {
                   const n = new Set(s);
-                  open ? n.add(key) : n.delete(key);
+                  if (open) n.add(key);
+                  else n.delete(key);
                   return n;
                 })
               }

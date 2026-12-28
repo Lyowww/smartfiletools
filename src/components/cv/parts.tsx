@@ -1,3 +1,4 @@
+import { Fold } from "@/components/marketing/fold";
 import { Icon } from "@/components/ui/icon";
 import { LocalLink } from "@/i18n/provider";
 
@@ -20,20 +21,19 @@ export function Breadcrumbs({ items }: { items: { name: string; href: string }[]
 
 export function FaqList({ title, faqs }: { title: string; faqs: { q: string; a: string }[] }) {
   return (
-    <section className="max-w-3xl space-y-4">
-      <h2 className="text-2xl font-semibold tracking-tight">{title}</h2>
-      <div className="space-y-2">
+    <div className="max-w-3xl">
+      <Fold title={title}>
         {faqs.map((f) => (
-          <details key={f.q} className="glass group rounded-2xl p-4 open:pb-5">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
-              <h3>{f.q}</h3>
-              <Icon name="chevron-down" className="size-4 shrink-0 text-subtle transition group-open:rotate-180" />
-            </summary>
-            <p className="mt-2 text-sm leading-relaxed text-muted">{f.a}</p>
-          </details>
-        ))}
-      </div>
-    </section>
+              <details key={f.q} className="group border-t border-line pt-3">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium">
+                  <h3>{f.q}</h3>
+                  <Icon name="chevron-down" className="size-4 shrink-0 text-subtle transition group-open:rotate-180" />
+                </summary>
+                <p className="mt-2 text-sm leading-relaxed text-muted">{f.a}</p>
+              </details>
+            ))}
+      </Fold>
+    </div>
   );
 }
 

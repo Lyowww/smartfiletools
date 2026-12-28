@@ -7,7 +7,8 @@ export const SECTION_COLORS: Record<SectionId, string> = {
   convert: "#6366f1",
   ocr: "#3b82f6",
   ai: "#a855f7",
-  create: "#14b8a6",
+  cv: "#14b8a6",
+  websites: "#0ea5e9",
   developers: "#f59e0b",
 };
 
@@ -17,7 +18,8 @@ export function sectionOfHref(href: string): SectionId {
   if (href.startsWith("/convert")) return "convert";
   if (href.startsWith("/ocr") || href.startsWith("/image-to-text") || href.startsWith("/armenian-ocr") || href.startsWith("/translate")) return "ocr";
   if (href.startsWith("/ai") || href.startsWith("/exam-ai")) return "ai";
-  if (href.startsWith("/create") || href.startsWith("/cv") || href.startsWith("/armenian-cv") || href.startsWith("/dashboard/websites")) return "create";
+  if (href.startsWith("/websites") || href.startsWith("/dashboard/websites")) return "websites";
+  if (href.startsWith("/create") || href.startsWith("/cv") || href.startsWith("/armenian-cv")) return "cv";
   if (href.startsWith("/developers") || href.startsWith("/chrome-extension")) return "developers";
   return "workspace";
 }

@@ -15,7 +15,10 @@ export const attrs = (tag: string): Record<string, string> =>
 export function resolvePart(from: string, target: string): string {
   const parts = target.startsWith("/") ? target.slice(1).split("/") : [...from.split("/").slice(0, -1), ...target.split("/")];
   const out: string[] = [];
-  for (const p of parts) p === ".." ? out.pop() : p !== "." && out.push(p);
+  for (const p of parts) {
+    if (p === "..") out.pop();
+    else if (p !== ".") out.push(p);
+  }
   return out.join("/");
 }
 

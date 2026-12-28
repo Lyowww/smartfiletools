@@ -1,8 +1,7 @@
+import { Fold } from "@/components/marketing/fold";
 import { ToolPage, toolMetadata } from "@/components/marketing/tool-page";
 import { ConvertPicker } from "@/components/tools/convert/convert-picker";
 import { PopularConversions } from "@/components/tools/convert/popular-conversions";
-import { Reveal } from "@/components/ui/reveal";
-import { designStrings } from "@/i18n/design-pages";
 import { getDict, fmt } from "@/i18n/dictionaries";
 import { LocalLink } from "@/i18n/provider";
 import { ALL_FORMATS, CONVERSIONS, availableTargets, FORMAT_INFO } from "@/lib/convert/registry";
@@ -26,22 +25,11 @@ export default async function ConvertPage({ params }: LocaleParams) {
       <div className="space-y-12">
         <ConvertPicker />
         <PopularConversions />
-        <ul className="grid gap-3 md:grid-cols-3">
-          {designStrings(locale).convert.cards.map((c) => (
-            <li key={c.title} className="glass space-y-2 rounded-2xl p-5">
-              <h3 className="font-semibold">{c.title}</h3>
-              <p className="text-sm leading-relaxed text-muted">{c.body}</p>
-            </li>
-          ))}
-        </ul>
       </div>
       {/* Crawlable index of every conversion page. */}
       <div id="all-conversions" className="scroll-mt-24">
-      <Reveal as="section" className="mt-16 space-y-6">
-        <header className="space-y-1">
-          <h2 className="text-2xl font-semibold tracking-tight">{t.hubs.convertAll}</h2>
-          <p className="text-muted">{t.hubs.convertAllBody}</p>
-        </header>
+      <div className="mt-8">
+        <Fold title={t.hubs.convertAll}>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {sources.map((from) => (
             <div key={from} className="glass rounded-2xl p-4">
@@ -58,7 +46,8 @@ export default async function ConvertPage({ params }: LocaleParams) {
             </div>
           ))}
         </div>
-      </Reveal>
+        </Fold>
+      </div>
       </div>
     </ToolPage>
   );

@@ -1,3 +1,4 @@
+import { Fold } from "@/components/marketing/fold";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -111,17 +112,18 @@ export default async function CvExamplePage({ params }: Params) {
         </figure>
       </div>
 
-      <section className="max-w-3xl space-y-4">
-        <h2 className="text-2xl font-semibold tracking-tight">{ui.tips}</h2>
-        <ul className="space-y-2">
-          {c.tips.map((tip) => (
-            <li key={tip} className="flex gap-3 leading-relaxed text-muted">
-              <Icon name="check" className="mt-1 size-4 shrink-0 text-success" />
-              <span>{tip}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <div className="max-w-3xl">
+        <Fold title={ui.tips}>
+          <ul className="space-y-2">
+            {c.tips.map((tip) => (
+              <li key={tip} className="flex gap-3 text-sm leading-relaxed text-muted">
+                <Icon name="check" className="mt-1 size-4 shrink-0 text-success" />
+                <span>{tip}</span>
+              </li>
+            ))}
+          </ul>
+        </Fold>
+      </div>
 
       <LinkList title={ui.otherExamples} links={CV_EXAMPLES.filter((e) => e.slug !== def.slug).map((e) => ({ href: cvExamplePath(e.slug), label: exampleCopy(locale, e.slug).h1 }))} />
 

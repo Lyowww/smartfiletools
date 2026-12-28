@@ -122,7 +122,7 @@ export function DashboardOverview() {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {ACTIONS.map((a) => (
           <LocalLink key={a.href} href={a.href} className="group glass snow-roof flex flex-col gap-2 rounded-[var(--radius)] p-4 transition hover:-translate-y-0.5 hover:shadow-lg">
-            <span className="grid size-10 place-items-center rounded-xl text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3)] transition group-hover:scale-105" style={{ background: SECTION_COLORS[a.href === "/workspace" ? "create" : sectionOfHref(a.href)] }}>
+            <span className="grid size-10 place-items-center rounded-xl text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3)] transition group-hover:scale-105" style={{ background: SECTION_COLORS[a.href === "/workspace" ? "websites" : sectionOfHref(a.href)] }}>
               <Icon name={a.icon} className="size-5" />
             </span>
             <span className="text-sm leading-tight font-semibold">{tx(a.label)}</span>

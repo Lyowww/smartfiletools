@@ -11,7 +11,8 @@ async function getPdfJs(): Promise<PdfJs> {
     throw new Error("PDF rendering is only available in the browser.");
   pdfjsPromise ??= import("pdfjs-dist").then((pdfjs) => {
     pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-      "pdfjs-dist/build/pdf.worker.min.mjs",
+      // A file path, not a package name: pdfjs-dist is external on the server, and this is the browser worker.
+      "../../../node_modules/pdfjs-dist/build/pdf.worker.min.mjs",
       import.meta.url,
     ).toString();
     return pdfjs;

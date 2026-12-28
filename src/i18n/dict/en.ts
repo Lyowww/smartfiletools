@@ -143,10 +143,8 @@ const en = {
   },
   home: {
     h1a: "SmartFileTools:",
-    h1b: "online file converter.",
-    sub: "SmartFileTools is an online, browser-based web tool: convert, edit and read PDF, Word, Excel, PowerPoint, images and other popular formats with OCR and AI. Completely free, no installation needed.",
-    ctaConvert: "Convert a file for free",
-    ctaPdf: "Explore PDF tools",
+    h1b: "files, AI, CVs and websites.",
+    sub: "Free tools in your browser: convert and edit files, work with AI, build a CV or publish a website. No installation needed.",
     stats: [
       { n: "{n}", label: "ways to convert" },
       { n: "0", label: "files uploaded" },
@@ -177,7 +175,7 @@ const en = {
       },
       {
         title: "Private by default",
-        body: "PDF, OCR and conversion tools run on your device. Files are never uploaded for those tools.",
+        body: "PDF and conversion tools run on your device, and files are never uploaded for them. OCR can too, or can use AI for better accuracy.",
       },
       {
         title: "Honest results",
@@ -214,7 +212,7 @@ const en = {
       },
       {
         q: "Are my files uploaded to a server?",
-        a: "No. Converters, PDF tools and OCR run entirely in your browser, so your files never leave your device. AI features send only the text you choose to run.",
+        a: "Converters and PDF tools run entirely in your browser, so those files never leave your device. OCR does too in “On this device” mode. AI features, including AI reading of images, send only what you choose to run.",
         tag: "No uploads",
         link: "Try a PDF tool",
       },
@@ -268,13 +266,14 @@ const en = {
     pricing: "Free forever",
     privacy: "Privacy",
     rights:
-      "All rights reserved. Files in PDF, OCR and converter tools are processed on your device.",
+      "All rights reserved. Files in PDF and converter tools are processed on your device.",
     madeFor: "Made for people who just want their file to work.",
   },
   toolPage: {
     breadcrumbHome: "Home",
     localPrivacy: "Runs in your browser. Your files are not uploaded.",
-    aiPrivacy: "Text is sent to the AI only when you press Run.",
+    aiPrivacy: "Text and pictures are sent to the AI only when you press the button.",
+    ocrPrivacy: "AI mode sends your image to be read. “On this device” uploads nothing.",
     about: "About this tool",
     how: "How it works",
     questions: "Questions",
@@ -472,30 +471,29 @@ const en = {
     toSame: "Convert other formats to {b}",
   },
   exam: {
-    note: "For study and practice only. Don't use it during live exams or anywhere it isn't allowed.",
-    step1: "1. Add your question",
-    step1Hint:
-      "Type or paste it below, or add a photo and the text appears here.",
+    note: "For study and practice only. Don't use it during live exams or anywhere it isn't allowed. Your photos are sent to our AI provider to be solved; we don't keep them. AI can make mistakes, so check important answers.",
+    step1: "1. Add your test or question",
+    step1Hint: "Add photos, screenshots or a PDF of the test, or type the question. The AI looks at the picture itself, so formulas and diagrams are kept.",
     placeholder:
       "Example:\nWhat is the capital of France?\nA) Berlin\nB) Paris\nC) Madrid",
-    photoTitle: "Add a photo of the question",
-    photoHint: "Take a photo or choose an image",
-    photoLang: "Language in the photo:",
-    reading: "Reading the photo…",
+    photoTitle: "Add photos of the test",
+    photoHint: "Take a photo, choose images or a PDF, or paste a screenshot · up to 4 pages",
+    reading: "Preparing the pictures…",
     getAnswer: "2. Get answer",
     answer: "Answer",
-    errNoText:
-      "Couldn't read any text from the photo. Try a clearer photo, or type the question.",
-    errRead:
-      "Couldn't read the photo. Check your connection and try again, or type the question.",
+    errRead: "Couldn't open that file. Try a JPG, PNG or PDF, or type the question.",
     errEmpty: "Type a question or add a photo first.",
     notConfigured: "AI is not set up",
     notConfiguredBody:
       "Add OPENROUTER_API_KEY to .env.local to turn on answers.",
     limit: "You've used today's free AI answers. They reset every day.",
     title: "Exam & Study AI",
-    short:
-      "Type or photograph a question and get a clear, simple answer for free.",
+    short: "Photograph a test or type a question and get checked answers with explanations.",
+    notePlaceholder: "Optional: add a note, for example “only questions 3–5”.",
+    solving: "Solving and double-checking. This can take up to a minute…",
+    testType: "Detected test:",
+    remove: "Remove picture",
+    pagesMore: "Only the first {n} pages are used.",
   },
   cv: {
     language: "CV language",

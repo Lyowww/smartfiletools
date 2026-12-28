@@ -36,7 +36,7 @@ export function MySites() {
             </p>
           )}
         </div>
-        <LinkButton href="/workspace" size="sm" variant="secondary">
+        <LinkButton href="/websites" size="sm" variant="secondary">
           {tx("Build a website")}
         </LinkButton>
       </div>

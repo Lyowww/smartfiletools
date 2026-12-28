@@ -25,7 +25,7 @@ export default async function EmbedPage({ params }: { params: Promise<{ locale: 
     <EmbedFrame>
       <main className="space-y-3">
         <h1 className="text-lg font-semibold">{tool.name}</h1>
-        {slug === "convert" ? <ConverterTool /> : slug === "ocr" ? <OcrTool defaultLangs={["eng"]} /> : <PdfTool id={slug as PdfToolId} />}
+        {slug === "convert" ? <ConverterTool /> : slug === "ocr" ? <OcrTool defaultLangs={["eng"]} allowAi={false} /> : <PdfTool id={slug as PdfToolId} />}
       </main>
       <p className="flex flex-wrap justify-between gap-2 text-xs text-subtle">
         <span>{getDict(locale).toolPage.localPrivacy}</span>

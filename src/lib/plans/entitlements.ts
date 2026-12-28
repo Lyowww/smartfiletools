@@ -63,13 +63,14 @@ export function effectivePlan(profile: { plan?: string | null; plan_expires_at?:
   return "free";
 }
 
-export type AiFeature = "assistant" | "exam_explain" | "cv_improve" | "edit" | "cv" | "helper";
+export type AiFeature = "assistant" | "exam_explain" | "cv_improve" | "edit" | "cv" | "helper" | "ocr";
 
 /** Which entitlement gates each AI feature. */
 export const AI_FEATURE_GATE: Record<AiFeature, Feature | null> = {
   assistant: null,
   cv_improve: null,
   exam_explain: "examAi",
+  ocr: null,
   edit: null,
   cv: null,
   helper: null,

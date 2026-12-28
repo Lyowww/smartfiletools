@@ -23,7 +23,7 @@ const SITE_CHIPS = [...SITE_PICKS, "event", "portfolio"];
 export function CreateHub({ locale }: { locale: Locale }) {
   const s = designStrings(locale).create;
   const home = getDict(locale).toolPage.breadcrumbHome;
-  const name = sectionStrings(locale).names.create;
+  const name = sectionStrings(locale).hubs.create.name;
   const tr = (text: string) => (locale === "ru" ? EDITOR_STRINGS[text]?.[0] : locale === "hy" ? EDITOR_STRINGS[text]?.[1] : undefined) ?? text;
   const sites = SITE_PICKS.flatMap((id) => SITE_TEMPLATES.filter((t) => t.id === id));
   const chip = "inline-block rounded-full bg-[var(--line)] px-3 py-1.5 text-xs font-medium text-muted";
@@ -38,7 +38,7 @@ export function CreateHub({ locale }: { locale: Locale }) {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="glass-strong flex flex-col gap-4 rounded-[28px] p-6 sm:p-8">
-          <Kicker color={SECTION_COLORS.create} icon="cv" label={s.cvKicker} />
+          <Kicker color={SECTION_COLORS.cv} icon="cv" label={s.cvKicker} />
           <h2 className="text-3xl font-semibold tracking-tight">{s.cvTitle}</h2>
           <p className="leading-relaxed text-muted">{s.cvBody}</p>
           <ul className="flex flex-wrap gap-2">
@@ -55,7 +55,7 @@ export function CreateHub({ locale }: { locale: Locale }) {
         </section>
 
         <section className="glass-strong flex flex-col gap-4 rounded-[28px] p-6 sm:p-8">
-          <Kicker color="#0ea5e9" icon="browser" label={s.siteKicker} />
+          <Kicker color={SECTION_COLORS.websites} icon="browser" label={s.siteKicker} />
           <h2 className="text-3xl font-semibold tracking-tight">{s.siteTitle}</h2>
           <p className="leading-relaxed text-muted">{s.siteBody}</p>
           <ul className="flex flex-wrap gap-2">
@@ -64,7 +64,7 @@ export function CreateHub({ locale }: { locale: Locale }) {
             ))}
           </ul>
           <div className="mt-auto flex flex-wrap gap-3 pt-2">
-            <LinkButton href="/workspace">{s.siteButton}</LinkButton>
+            <LinkButton href="/websites">{s.siteButton}</LinkButton>
           </div>
         </section>
       </div>
@@ -74,7 +74,7 @@ export function CreateHub({ locale }: { locale: Locale }) {
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {sites.map((t) => (
             <li key={t.id}>
-              <LocalLink href="/workspace" className="glass block h-full rounded-2xl p-2 transition hover:-translate-y-1">
+              <LocalLink href="/websites" className="glass block h-full rounded-2xl p-2 transition hover:-translate-y-1">
                 <span aria-hidden className="relative block h-40 overflow-hidden rounded-xl bg-white [container-type:inline-size]">
                   <iframe title={tr(t.name)} srcDoc={t.html} sandbox="" tabIndex={-1} loading="lazy" className="pointer-events-none absolute top-0 left-0 h-[900px] w-[1200px] origin-top-left border-0 [transform:scale(calc(100cqw/1200px))]" />
                 </span>

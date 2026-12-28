@@ -326,14 +326,16 @@ export default function SlidesEditor({ name, blob, onDone, onClose }: EditorProp
     };
   }, [blob]);
 
+  // The stage appears once the file has loaded; editing the deck must not re-attach the observer.
+  const loaded = deck !== null;
   useLayoutEffect(() => {
     const n = stageRef.current;
-    if (!n || !deck) return;
+    if (!n || !loaded) return;
     const ro = new ResizeObserver(() => setBox({ w: n.clientWidth - 32, h: n.clientHeight - 32 }));
     ro.observe(n);
     setBox({ w: n.clientWidth - 32, h: n.clientHeight - 32 });
     return () => ro.disconnect();
-  }, [deck === null]);
+  }, [loaded]);
 
   /** Applies a change and records it for undo. */
   const commit = useCallback(
@@ -641,7 +643,8 @@ export default function SlidesEditor({ name, blob, onDone, onClose }: EditorProp
     const mod = e.metaKey || e.ctrlKey;
     if (mod && e.key.toLowerCase() === "z") {
       e.preventDefault();
-      e.shiftKey ? redo() : undo();
+      if (e.shiftKey) redo();
+      else undo();
     } else if (mod && e.key.toLowerCase() === "y") {
       e.preventDefault();
       redo();

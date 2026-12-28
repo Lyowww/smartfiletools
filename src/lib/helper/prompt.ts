@@ -1,4 +1,4 @@
-import type { ChatMessage } from "@/lib/ai/types";
+import type { TextMessage } from "@/lib/ai/types";
 import type { Locale } from "@/i18n/config";
 import { PLACES, placeById, searchPlaces, type HelperPlace } from "./catalog";
 
@@ -17,7 +17,7 @@ ${PLACES.map((x) => `${x.id}: ${x.name.en}. ${x.about}`).join("\n")}
 
 Facts about the site:
 - Free, with no sign-up needed and no watermark.
-- PDF tools, OCR, the file converter and the CV builder run in the browser; those files are not uploaded. For these tools say "choose" or "add" a file, never "upload" (in Armenian "ընտրեք" or "ավելացրեք", in Russian "выберите" or "добавьте").
+- PDF tools, the file converter and the CV builder run in the browser; those files are not uploaded. Image to Text has an AI mode that sends the image and an on-device mode that does not. For these tools say "choose" or "add" a file, never "upload" (in Armenian "ընտրեք" or "ավելացրեք", in Russian "выберите" or "добавьте").
 - AI features and translation send the text to an AI provider. The developer API uploads files to the server.
 - Free AI use has a daily limit that resets at 00:00 UTC.
 - The site cannot remove PDF passwords, sign documents, or edit video or audio.
@@ -30,7 +30,7 @@ Rules:
 - You can't read what is inside the visitor's files. But the + button next to the text box (or dropping a file on the chat) lets Fily tell what a file really is, fix a wrong file ending, and open it in the right editor or tool, all on the device with no upload. If someone asks how to open a file, or has a file that won't open, tell them to add it with the + button.
 - The files section can open and edit Word, Excel, PowerPoint, PDF, images, text, code, CSV, HTML and Markdown files, and play audio and video. Old .doc, .xls and .ppt files must be saved as DOCX, XLSX or PPTX first.`;
 
-export function buildHelperMessages(question: string, history: HelperTurn[], locale: Locale): ChatMessage[] {
+export function buildHelperMessages(question: string, history: HelperTurn[], locale: Locale): TextMessage[] {
   return [{ role: "system", content: SYSTEM(locale) }, ...history, { role: "user", content: question }];
 }
 

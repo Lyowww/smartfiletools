@@ -44,11 +44,10 @@ const PDF_GROUPS = [
 function MenuItem({ item, color }: { item: Section["items"][number]; color: string }) {
   return (
     <li>
-      <LocalLink href={item.href} className="flex items-start gap-3 rounded-2xl p-2.5 transition hover:bg-accent-soft">
+      <LocalLink href={item.href} className="flex items-center gap-3 rounded-2xl p-2.5 transition hover:bg-accent-soft">
         <ItemTile color={color} icon={item.icon} />
         <span className="min-w-0">
           <span className="block text-sm font-semibold"><WithArrows text={item.label} /></span>
-          {item.short && <span className="line-clamp-2 block text-xs leading-snug text-muted"><WithArrows text={item.short} /></span>}
         </span>
       </LocalLink>
     </li>
@@ -65,7 +64,8 @@ export function SiteHeader({ sections, labels }: HeaderProps) {
   const [scrolled, setScrolled] = useState(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const navRef = useRef<HTMLElement>(null);
-  const main = sections.filter((s) => s.id !== "developers");
+  const main = sections.filter((s) => s.id !== "developers" && s.id !== "workspace");
+  const files = sections.find((s) => s.id === "workspace");
   const sectionActive = (s: Section) => s.items.some((i) => isActive(i.href)) || isActive(s.href);
 
   useEffect(() => {
@@ -204,6 +204,11 @@ export function SiteHeader({ sections, labels }: HeaderProps) {
             <SnowToggle />
           </span>
           <ThemeToggle />
+          {files && (
+            <LocalLink href={files.href} aria-label={files.name} title={files.name} aria-current={isActive(files.href) ? "page" : undefined} className="hidden size-10 place-items-center rounded-xl text-muted transition hover:bg-accent-soft hover:text-fg sm:grid">
+              <Icon name={files.icon} />
+            </LocalLink>
+          )}
           <span className="hidden sm:contents">
             <AccountButton />
           </span>

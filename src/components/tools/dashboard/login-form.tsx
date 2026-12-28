@@ -23,6 +23,8 @@ export function LoginForm({ initial = "signin" }: { initial?: "signin" | "signup
         ]}
       />
       {/* key: switching tabs starts the form fresh */}
+      {/* A full load on purpose: the server has to see the new session cookie. */}
+      {/* eslint-disable-next-line @next/next/no-location-assign-relative-destination */}
       <OtpLogin key={mode} mode={mode} onSwitch={() => setMode("signup")} onSignedIn={() => window.location.assign(`/${locale}/dashboard`)} />
     </div>
   );

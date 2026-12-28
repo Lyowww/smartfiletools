@@ -77,8 +77,8 @@ export function SiteFooter({ locale }: { locale: Locale }) {
 
 function FooterCol({ title, color, children }: { title: string; color?: string; children: React.ReactNode }) {
   return (
-    <nav aria-label={title}>
-      <p className="mb-3 flex items-center gap-2 text-xs font-bold tracking-[0.14em] text-subtle uppercase">
+    <nav aria-label={title} className="min-w-0 wrap-anywhere">
+      <p className="mb-3 flex items-center gap-2 text-[11px] font-bold tracking-normal text-subtle uppercase sm:text-xs sm:tracking-[0.14em]">
         {color && <span className="size-2 rounded-full" style={{ background: color }} aria-hidden />}
         {title}
       </p>

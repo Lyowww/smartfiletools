@@ -1,3 +1,4 @@
+import { Fold } from "@/components/marketing/fold";
 import { JsonLd } from "@/components/seo/json-ld";
 import { TemplateIndex } from "@/components/tools/cv/template-index";
 import { Icon } from "@/components/ui/icon";
@@ -56,37 +57,38 @@ export function CvLandingPage({ locale, variant, path, builder }: { locale: Loca
         </section>
       )}
 
-      <section className="space-y-4">
-        <h2 className="text-2xl font-semibold tracking-tight">{c.stepsTitle}</h2>
-        <ol className="grid gap-3 md:grid-cols-3">
-          {c.steps.map((s, i) => (
-            <li key={s.title} className="glass-strong space-y-2 rounded-[28px] p-6">
-              <span className="text-grad-accent text-3xl font-bold" aria-hidden>0{i + 1}</span>
-              <h3 className="font-semibold">{s.title}</h3>
-              <p className="text-sm text-muted">{s.body}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      {c.sections.map((s) => (
-        <section key={s.h} className="max-w-3xl space-y-4">
-          <h2 className="text-2xl font-semibold tracking-tight">{s.h}</h2>
-          {s.paras?.map((p) => (
-            <p key={p.slice(0, 40)} className="leading-relaxed text-muted">{p}</p>
-          ))}
-          {s.bullets && (
-            <ul className="space-y-2">
-              {s.bullets.map((b) => (
-                <li key={b.slice(0, 40)} className="flex gap-3 leading-relaxed text-muted">
-                  <Icon name="check" className="mt-1 size-4 shrink-0 text-success" />
-                  <span>{b}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      ))}
+      <div className="max-w-3xl space-y-2">
+        <Fold title={c.stepsTitle}>
+          <ol className="space-y-2">
+            {c.steps.map((s, i) => (
+              <li key={s.title} className="flex gap-3 text-sm">
+                <span className="text-grad-accent font-bold" aria-hidden>{i + 1}</span>
+                <span>
+                  <span className="block font-semibold">{s.title}</span>
+                  <span className="text-muted">{s.body}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </Fold>
+        {c.sections.map((s) => (
+          <Fold key={s.h} title={s.h}>
+            {s.paras?.map((p) => (
+              <p key={p.slice(0, 40)} className="text-sm leading-relaxed text-muted">{p}</p>
+            ))}
+            {s.bullets && (
+              <ul className="space-y-2">
+                {s.bullets.map((b) => (
+                  <li key={b.slice(0, 40)} className="flex gap-3 text-sm leading-relaxed text-muted">
+                    <Icon name="check" className="mt-1 size-4 shrink-0 text-success" />
+                    <span>{b}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Fold>
+        ))}
+      </div>
 
       <TemplateGallery locale={locale} />
 

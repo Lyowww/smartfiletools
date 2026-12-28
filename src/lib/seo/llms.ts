@@ -88,7 +88,7 @@ export function llmsFullTxt(): string {
     "## Facts",
     "",
     "- Price: free. No sign-up is needed for the tools, and exports have no watermark.",
-    "- Privacy: the PDF tools, converters, OCR and CV builder run in the visitor's browser; files are not uploaded to SmartFileTools servers. AI tools send only the text the visitor chooses to the AI provider, after pressing the action button, and do not store it. Details: " + url("/privacy"),
+    "- Privacy: the PDF tools, converters, and CV builder run in the visitor's browser; files are not uploaded to SmartFileTools servers. OCR has an on-device mode that uploads nothing and an AI mode that sends the image. AI tools send only what the visitor chooses to the AI provider, after pressing the action button, and do not store it. Details: " + url("/privacy"),
     `- Languages: ${LOCALES.map((l) => LOCALE_META[l].label).join(", ")}. Each page exists at /en/..., /hy/... and /ru/...`,
     `- Size limits of the browser tools: ${ANON.maxFileMb} MB per file and up to ${ANON.maxFilesPerJob} files per job; OCR reads up to ${ANON.ocrPagesPerJob} pages per job. The file translator takes up to 10 files of up to 25 MB each.`,
     `- AI limits: ${ANON.aiRequestsPerDay} AI requests per day without an account (up to ${ANON.aiMaxInputChars.toLocaleString("en-US")} characters each), ${FREE.aiRequestsPerDay} with a free account. Limits reset at 00:00 UTC.`,
@@ -98,7 +98,11 @@ export function llmsFullTxt(): string {
     "",
   ];
   for (const t of tools()) {
-    const where = AI_TOOLS.has(t.id) ? "Uses AI: only the text the visitor submits is sent for processing." : "Runs in the browser; files are not uploaded.";
+    const where = AI_TOOLS.has(t.id)
+      ? "Uses AI: only what the visitor submits is sent for processing."
+      : t.category === "ocr"
+        ? "Reads with AI (the image is sent) or entirely in the browser (nothing is uploaded), as the visitor chooses."
+        : "Runs in the browser; files are not uploaded.";
     out.push(`### ${t.name}`, "", `URL: ${url(t.href)}`, "", `${t.short}`, "", ...t.intro.flatMap((p) => [p, ""]));
     if (t.steps.length) out.push("How it works:", ...t.steps.map((s, i) => `${i + 1}. ${s}`), "");
     out.push(where, "Free. Available in English, Armenian and Russian.", "");

@@ -21,7 +21,7 @@ interface OpenRouterOptions {
 
 interface OpenRouterResponse {
   model?: string;
-  choices?: { message?: { content?: string | null } }[];
+  choices?: { message?: { content?: string | null }; finish_reason?: string }[];
   usage?: { prompt_tokens?: number; completion_tokens?: number };
   error?: { message?: string; code?: number };
 }
@@ -36,13 +36,17 @@ export class OpenRouterProvider implements AiProvider {
   async complete(req: CompletionRequest, signal?: AbortSignal): Promise<CompletionResult> {
     if (!this.configured) throw new AiError("not_configured", "AI is not configured on this server.");
     const doFetch = this.opts.fetchImpl ?? fetch;
-    const deadline = Date.now() + (this.opts.totalMs ?? 55_000);
-    return withModelFallback(this.opts.models, async (model): Promise<CompletionResult | AttemptError> => {
+    const deadline = Date.now() + (req.totalMs ?? this.opts.totalMs ?? 55_000);
+    const models = req.models ?? this.opts.models;
+    // Text inside a picture can't be checked for Chinese, so pictures skip that check.
+    const hasImage = req.messages.some((m) => Array.isArray(m.content) && m.content.some((p) => p.type === "image_url"));
+    const requestText = req.messages.map((m) => (typeof m.content === "string" ? m.content : m.content.map((p) => (p.type === "text" ? p.text : "")).join("\n"))).join("\n");
+    return withModelFallback(models, async (model): Promise<CompletionResult | AttemptError> => {
       const left = deadline - Date.now();
       if (left < 2_000) return { model, status: 408 };
       const controller = new AbortController();
       // A hanging model must leave time for another one.
-      const share = this.opts.models.length > 1 && model !== this.opts.models.at(-1) ? 32_000 : left;
+      const share = models.length > 1 && model !== models.at(-1) ? 32_000 : left;
       const timer = setTimeout(() => controller.abort(), Math.min(this.opts.timeoutMs ?? 45_000, share, left));
       const onAbort = () => controller.abort();
       signal?.addEventListener("abort", onAbort);
@@ -62,7 +66,7 @@ export class OpenRouterProvider implements AiProvider {
             max_tokens: req.maxTokens,
             temperature: req.temperature ?? 0.4,
             // Reasoning models otherwise spend the whole token budget thinking and return empty content.
-            reasoning: { enabled: false },
+            reasoning: req.reasoning ? { effort: req.reasoning } : { enabled: false },
             provider: PROVIDER_RULES,
           }),
         });
@@ -75,7 +79,8 @@ export class OpenRouterProvider implements AiProvider {
         const json = (await res.json()) as OpenRouterResponse;
         const text = json.choices?.[0]?.message?.content?.trim();
         if (json.error || !text) return { model, status: json.error?.code ?? 502 };
-        if (answeredInUnaskedChinese(req.messages.map((m) => m.content).join("\n"), text)) return { model, status: 502 };
+        if (!hasImage && answeredInUnaskedChinese(requestText, text)) return { model, status: 502 };
+        if (req.wholeAnswer && json.choices?.[0]?.finish_reason === "length") return { model, status: 502 };
         if (req.accept && !req.accept(text)) return { model, status: 502 };
         return {
           text,

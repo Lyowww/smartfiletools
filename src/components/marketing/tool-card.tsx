@@ -26,10 +26,7 @@ export function ToolCard({ tool, className }: { tool: ToolEntry; className?: str
         </span>
         {tool.badge && <Badge tone={tool.badge === "pro" ? "accent" : "warning"}>{tool.badge}</Badge>}
       </div>
-      <div className="space-y-1">
-        <h3 className="font-semibold tracking-tight">{tool.name}</h3>
-        <p className="text-sm leading-relaxed text-muted">{tool.short}</p>
-      </div>
+      <h3 className="font-semibold tracking-tight">{tool.name}</h3>
       <Icon name="chevron-right" className="absolute right-4 bottom-5 size-4 text-fg opacity-0 transition group-hover:translate-x-1 group-hover:opacity-100" />
     </LocalLink>
   );

@@ -35,7 +35,7 @@ const EN = {
     faqs: [
       { q: "Is the CV builder free?", a: "Yes. You can build, edit and download your CV as a PDF at no cost." },
       { q: "Can I write my CV in Armenian?", a: "Yes. The CV builder works in Armenian, English and Russian." },
-      { q: "How do I make a website?", a: "Open your Workspace, create a new website, pick a template and edit it. To publish it with its own link, sign in." },
+      { q: "How do I make a website?", a: "Open the website builder, pick a template and edit it. To publish it with its own link, sign in." },
     ],
   },
   convert: {
@@ -116,7 +116,7 @@ const HY: DesignStrings = {
     faqs: [
       { q: "CV կառուցիչն անվճա՞ր է։", a: "Այո։ Կարող եք անվճար կազմել, խմբագրել և ներբեռնել ձեր CV-ն PDF ձևաչափով։" },
       { q: "Կարո՞ղ եմ CV-ն գրել հայերեն։", a: "Այո։ CV կառուցիչն աշխատում է հայերեն, անգլերեն և ռուսերեն։" },
-      { q: "Ինչպե՞ս ստեղծել կայք։", a: "Բացեք աշխատանքային տարածքը, ստեղծեք նոր կայք, ընտրեք ձևանմուշ և խմբագրեք։ Սեփական հղումով հրապարակելու համար մուտք գործեք։" },
+      { q: "Ինչպե՞ս ստեղծել կայք։", a: "Բացեք կայքերի կառուցիչը, ընտրեք ձևանմուշ և խմբագրեք։ Սեփական հղումով հրապարակելու համար մուտք գործեք։" },
     ],
   },
   convert: {
@@ -195,7 +195,7 @@ const RU: DesignStrings = {
     faqs: [
       { q: "Конструктор резюме бесплатный?", a: "Да. Составить, отредактировать и скачать резюме в PDF можно бесплатно." },
       { q: "Можно написать резюме на армянском?", a: "Да. Конструктор работает на армянском, английском и русском." },
-      { q: "Как сделать сайт?", a: "Откройте рабочую область, создайте новый сайт, выберите шаблон и отредактируйте. Чтобы опубликовать его по своей ссылке, войдите в аккаунт." },
+      { q: "Как сделать сайт?", a: "Откройте конструктор сайтов, выберите шаблон и отредактируйте. Чтобы опубликовать его по своей ссылке, войдите в аккаунт." },
     ],
   },
   convert: {

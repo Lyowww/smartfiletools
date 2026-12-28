@@ -1,82 +1,67 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Dropzone } from "@/components/ui/dropzone";
-import { Button, GlassCard, Notice, Progress, Textarea } from "@/components/ui/primitives";
+import { Icon } from "@/components/ui/icon";
+import { Badge, Button, GlassCard, Notice, Textarea } from "@/components/ui/primitives";
 import { recordActivity } from "@/lib/core/history";
-import { OCR_LANGUAGES, type OcrLanguageCode } from "@/lib/ocr/languages";
-import { TesseractOcrEngine } from "@/lib/ocr/tesseract";
+import { MAX_AI_IMAGES } from "@/lib/ai/image-limits";
+import { fileToAiImages } from "@/lib/ai/images";
+import { fmt } from "@/i18n/dictionaries";
 import { useT } from "@/i18n/provider";
-import { cn } from "@/lib/core/cn";
 import { MAX_BYTES } from "../pdf/use-pdf-file";
 import { useAi } from "../ai/use-ai";
-
-/** Turn model output into clean plain text: no tags, markdown marks or LaTeX symbols. */
-export function cleanAnswer(raw: string): string {
-  return raw
-    .replace(/<\/?[a-z][^>]*>/gi, "")
-    .replace(/\\\(|\\\)|\\\[|\\\]/g, "")
-    .replace(/\\(approx|times|cdot|div|leq|geq|neq)\b/g, (_m, w: string) => ({ approx: "≈", times: "×", cdot: "·", div: "÷", leq: "≤", geq: "≥", neq: "≠" })[w] ?? "")
-    .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, "$1/$2")
-    .replace(/\\([a-zA-Z]+)/g, "$1")
-    .replace(/[{}]/g, "")
-    .replace(/^#{1,6}\s*/gm, "")
-    .replace(/(\*\*|__)(.*?)\1/g, "$2")
-    .replace(/(^|\s)[*_]([^*_\n]+)[*_](?=\s|[.,;:!?]|$)/g, "$1$2")
-    .replace(/`+/g, "")
-    .replace(/^\s*[-*•]\s+/gm, "• ")
-    .replace(/[ \t]+$/gm, "")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-}
-
-/** Split "Answer: …" off the explanation so it can be highlighted. */
-function splitAnswer(text: string): { answer: string | null; rest: string } {
-  const m = /^\s*(?:Answer|Պատասխան|Ответ)\s*:\s*(.+)$/im.exec(text);
-  if (!m) return { answer: null, rest: text };
-  return { answer: m[1]!.trim(), rest: (text.slice(0, m.index) + text.slice(m.index + m[0].length)).trim() };
-}
+import { parseSolution } from "@/lib/exam/solution";
 
 /**
- * One screen: type/paste a question OR add a photo (its text is read into the box), then press "Get answer".
+ * One screen: add photos of a test (or type the question), then press "Get answer". The pictures go to the AI
+ * as they are, so formulas and diagrams are never lost in a text copy.
  */
 export function ExamTool() {
   const t = useT();
   const e = t.exam;
   const ai = useAi();
   const [text, setText] = useState("");
-  const [langs, setLangs] = useState<OcrLanguageCode[]>(["eng"]);
-  const [progress, setProgress] = useState<{ label: string; value: number } | null>(null);
+  const [images, setImages] = useState<string[]>([]);
+  const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const engine = useRef<TesseractOcrEngine | null>(null);
-  useEffect(() => () => void engine.current?.terminate(), []);
 
   const canAnswer = ai.status?.examAi && ai.status.configured;
-  const busy = Boolean(progress) || ai.state.status === "running";
+  const solving = ai.state.status === "running";
+  const busy = preparing || solving;
+  const ready = images.length > 0 || text.trim().length >= 3;
 
-  async function readPhotos(files: File[]) {
+  async function addFiles(files: File[]) {
     setError(null);
-    engine.current ??= new TesseractOcrEngine();
-    const parts: string[] = [];
+    setPreparing(true);
+    ai.reset();
     try {
-      for (const [i, f] of files.entries()) {
-        const r = await engine.current.recognize(f, langs, (p) => setProgress({ label: e.reading, value: (i + p) / files.length }));
-        parts.push(r.text.trim());
+      const added: string[] = [];
+      let left = MAX_AI_IMAGES - images.length;
+      let cut = false;
+      for (const file of files) {
+        if (left <= 0) {
+          cut = true;
+          break;
+        }
+        const r = await fileToAiImages(file, left);
+        added.push(...r.images);
+        left -= r.images.length;
+        if (r.total > r.images.length) cut = true;
       }
-      const read = parts.filter(Boolean).join("\n\n");
-      if (!read) setError(e.errNoText);
-      else setText((c) => (c.trim() ? `${c.trim()}\n\n${read}` : read));
+      setImages((cur) => [...cur, ...added].slice(0, MAX_AI_IMAGES));
+      if (cut) setError(fmt(e.pagesMore, { n: MAX_AI_IMAGES }));
     } catch {
       setError(e.errRead);
     } finally {
-      setProgress(null);
+      setPreparing(false);
     }
   }
 
   async function answer() {
     setError(null);
-    if (text.trim().length < 3) return setError(e.errEmpty);
-    await ai.call({ feature: "exam_explain", question: text.trim().slice(0, 4000), choices: [], language: "auto" });
+    if (!ready) return setError(e.errEmpty);
+    await ai.call({ feature: "exam_explain", question: text.trim().slice(0, 4000), images, language: "auto" });
     recordActivity({ tool: "exam", label: "Asked a question" });
   }
 
@@ -87,47 +72,50 @@ export function ExamTool() {
           <h2 className="font-semibold">{e.step1}</h2>
           <p className="text-sm text-muted">{e.step1Hint}</p>
         </div>
-        <Textarea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          className="min-h-40"
-          aria-label={e.step1}
-          placeholder={e.placeholder}
-        />
-        <Dropzone accept={["image"]} capture maxBytes={MAX_BYTES} maxFiles={3} title={e.photoTitle} hint={e.photoHint} onFiles={(f) => void readPhotos(f)} />
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-muted">{e.photoLang}</span>
-          {OCR_LANGUAGES.map((l) => (
-            <button
-              key={l.code}
-              type="button"
-              aria-pressed={langs.includes(l.code)}
-              onClick={() => setLangs((c) => (c.includes(l.code) ? (c.length > 1 ? c.filter((x) => x !== l.code) : c) : [...c, l.code]))}
-              className={cn("min-h-9 rounded-full px-4 text-sm", langs.includes(l.code) ? "bg-accent-soft ring-2 ring-[var(--ring)]" : "bg-[var(--line)] text-muted")}
-            >
-              {l.nativeLabel}
-            </button>
-          ))}
-        </div>
+        {images.length > 0 && (
+          <ul className="flex flex-wrap gap-3">
+            {images.map((src, i) => (
+              <li key={`${i}-${src.length}`} className="relative">
+                {/* eslint-disable-next-line @next/next/no-img-element -- local data URL preview */}
+                <img src={src} alt={`${i + 1}`} className="h-28 w-24 rounded-xl border border-[var(--line)] bg-white object-cover" />
+                <button
+                  type="button"
+                  disabled={busy}
+                  aria-label={`${e.remove} ${i + 1}`}
+                  onClick={() => {
+                    setImages((cur) => cur.filter((_, x) => x !== i));
+                    ai.reset();
+                  }}
+                  className="absolute -top-2 -right-2 grid size-7 place-items-center rounded-full bg-[var(--fg)] text-[var(--bg)] disabled:opacity-50"
+                >
+                  <Icon name="x" className="size-4" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {images.length < MAX_AI_IMAGES && (
+          <Dropzone accept={["image", "pdf"]} multiple capture maxBytes={MAX_BYTES} maxFiles={MAX_AI_IMAGES} variant={images.length ? "compact" : "full"} title={e.photoTitle} hint={e.photoHint} onFiles={(f) => void addFiles(f)} />
+        )}
+        <Textarea value={text} onChange={(ev) => setText(ev.target.value)} className="min-h-28" aria-label={e.step1} placeholder={images.length ? e.notePlaceholder : e.placeholder} />
       </GlassCard>
 
-      {progress && (
-        <GlassCard className="p-5">
-          <Progress value={progress.value} label={progress.label} />
-        </GlassCard>
-      )}
       {error && <Notice tone="warning">{error}</Notice>}
 
       <div className="flex flex-wrap items-center gap-3">
-        <Button icon="sparkles" size="lg" loading={ai.state.status === "running"} disabled={busy || !canAnswer || text.trim().length < 3} onClick={() => void answer()}>
+        <Button icon="sparkles" size="lg" loading={solving} disabled={busy || !canAnswer || !ready} onClick={() => void answer()}>
           {e.getAnswer}
         </Button>
-        {text && (
-          <Button variant="ghost" disabled={busy} onClick={() => { setText(""); ai.reset(); setError(null); }}>
+        {(text || images.length > 0) && (
+          <Button variant="ghost" disabled={busy} onClick={() => { setText(""); setImages([]); ai.reset(); setError(null); }}>
             {t.ui.clear}
           </Button>
         )}
       </div>
+
+      {(preparing || solving) && (
+        <p className="animate-pulse text-sm text-muted" aria-live="polite">{preparing ? e.reading : e.solving}</p>
+      )}
 
       {ai.status && !canAnswer && (
         <Notice tone={ai.status.configured ? "warning" : "info"} title={ai.status.configured ? e.limit : e.notConfigured}>
@@ -135,7 +123,7 @@ export function ExamTool() {
         </Notice>
       )}
 
-      {ai.state.status === "done" && <AnswerCard text={ai.state.text} label={e.answer} />}
+      {ai.state.status === "done" && <Solution text={ai.state.text} />}
       {ai.state.status === "error" && <Notice tone="error">{ai.state.message}</Notice>}
 
       <p className="text-xs text-muted">{e.note}</p>
@@ -143,18 +131,30 @@ export function ExamTool() {
   );
 }
 
-function AnswerCard({ text, label: answerLabel }: { text: string; label: string }) {
-  const clean = cleanAnswer(text);
-  const { answer, rest } = splitAnswer(clean);
+function Solution({ text }: { text: string }) {
+  const t = useT();
+  const e = t.exam;
+  const { type, blocks } = parseSolution(text);
   return (
-    <GlassCard strong className="animate-fade-up space-y-4 p-5">
-      {answer && (
-        <div className="rounded-2xl bg-accent-soft p-4">
-          <p className="text-xs font-semibold tracking-wide text-accent uppercase">{answerLabel}</p>
-          <p className="mt-1 text-lg font-semibold">{answer}</p>
-        </div>
+    <div className="animate-fade-up space-y-3">
+      {type && (
+        <p className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted">{e.testType}</span>
+          <Badge tone="success">{type}</Badge>
+        </p>
       )}
-      <div className="text-[15px] leading-relaxed whitespace-pre-wrap text-fg">{rest}</div>
-    </GlassCard>
+      {blocks.map((b, i) => (
+        <GlassCard key={i} strong className="space-y-3 p-5">
+          {b.title && <p className="font-semibold">{b.title}</p>}
+          {b.answer && (
+            <div className="rounded-2xl bg-accent-soft p-4">
+              <p className="text-xs font-semibold tracking-wide text-accent uppercase">{e.answer}</p>
+              <p className="mt-1 text-lg font-semibold whitespace-pre-wrap">{b.answer}</p>
+            </div>
+          )}
+          {b.rest && <div className="text-[15px] leading-relaxed whitespace-pre-wrap text-fg">{b.rest}</div>}
+        </GlassCard>
+      ))}
+    </div>
   );
 }

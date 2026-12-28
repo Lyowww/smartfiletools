@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/seo/json-ld";
+import { Fold } from "@/components/marketing/fold";
 import { ConverterTool } from "@/components/tools/converter-tool";
 import { FormatChip } from "@/components/ui/format-chip";
 import { Icon, ArrowTo } from "@/components/ui/icon";
@@ -92,48 +93,38 @@ export default async function PairPage({ params }: Params) {
         <ConverterTool fixedFrom={conv.from} fixedTo={conv.to} />
       </section>
 
-      <Reveal as="section" className="space-y-4">
-        <h2 className="text-xl font-semibold tracking-tight">{content.useTitle}</h2>
-        <p className="max-w-3xl leading-relaxed text-muted">{content.use}</p>
-        <div className="grid gap-4 md:grid-cols-2">
-          <FactList title={content.keptTitle} icon="check" tone="text-accent" items={content.kept} />
-          <FactList title={content.lostTitle} icon="info" tone="text-subtle" items={content.lost} />
-        </div>
-      </Reveal>
-
-      <Reveal as="section" className="grid gap-6 lg:grid-cols-5">
-        <div className="space-y-4 lg:col-span-3">
-          <h2 className="text-xl font-semibold tracking-tight">{fmt(t.pair.whatIs, v)}</h2>
-          <p className="leading-relaxed text-muted"><strong className="text-fg">{a}</strong>: {t.formats[conv.from].full}. {t.formats[conv.from].about}</p>
-          <p className="leading-relaxed text-muted"><strong className="text-fg">{b}</strong>: {t.formats[conv.to].full}. {t.formats[conv.to].about}</p>
-        </div>
-        <div className="glass-strong snow-roof space-y-3 rounded-[28px] p-6 lg:col-span-2">
-          <h2 className="font-semibold">{fmt(t.pair.howTitle, v)}</h2>
-          <ol className="space-y-3">
+      <div className="max-w-3xl space-y-2">
+        <Fold title={fmt(t.pair.howTitle, v)}>
+          <ol className="space-y-2">
             {steps.map((s, i) => (
-              <li key={s} className="flex gap-3 text-sm">
-                <span className="bg-grad grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold">{i + 1}</span>
-                <span className="pt-0.5 text-muted">{s}</span>
+              <li key={s} className="flex gap-3 text-sm leading-relaxed text-muted">
+                <span className="font-bold text-accent">{i + 1}</span>
+                {s}
               </li>
             ))}
           </ol>
-        </div>
-      </Reveal>
-
-      <Reveal as="section" className="space-y-4">
-        <h2 className="text-xl font-semibold tracking-tight">{fmt(t.pair.faqTitle, v)}</h2>
-        <div className="space-y-2">
+        </Fold>
+        <Fold title={content.useTitle}>
+          <p className="text-sm leading-relaxed text-muted">{content.use}</p>
+          <FactList title={content.keptTitle} icon="check" tone="text-accent" items={content.kept} />
+          <FactList title={content.lostTitle} icon="info" tone="text-subtle" items={content.lost} />
+        </Fold>
+        <Fold title={fmt(t.pair.whatIs, v)}>
+          <p className="text-sm leading-relaxed text-muted"><strong className="text-fg">{a}</strong>: {t.formats[conv.from].full}. {t.formats[conv.from].about}</p>
+          <p className="text-sm leading-relaxed text-muted"><strong className="text-fg">{b}</strong>: {t.formats[conv.to].full}. {t.formats[conv.to].about}</p>
+        </Fold>
+        <Fold title={fmt(t.pair.faqTitle, v)}>
           {faqs.map((f) => (
-            <details key={f.q} className="glass group rounded-2xl p-4 open:pb-5">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
+            <details key={f.q} className="group border-t border-line pt-3">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium">
                 {f.q}
                 <Icon name="chevron-down" className="size-4 shrink-0 text-subtle transition group-open:rotate-180" />
               </summary>
               <p className="mt-2 text-sm leading-relaxed text-muted">{f.a}</p>
             </details>
           ))}
-        </div>
-      </Reveal>
+        </Fold>
+      </div>
 
       <Reveal as="section" className="grid gap-6 sm:grid-cols-2">
         <RelatedList title={fmt(t.pair.fromSame, { a })} items={same} />
@@ -147,7 +138,7 @@ export default async function PairPage({ params }: Params) {
 
 function FactList({ title, icon, tone, items }: { title: string; icon: "check" | "info"; tone: string; items: string[] }) {
   return (
-    <div className="glass rounded-2xl p-5">
+    <div>
       <h3 className="mb-3 text-sm font-bold">{title}</h3>
       <ul className="space-y-2.5">
         {items.map((item) => (

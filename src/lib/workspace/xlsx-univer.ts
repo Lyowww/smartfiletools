@@ -57,7 +57,7 @@ export function workbookToRows(wb: IWorkbookData): string[][] {
   let maxR = -1;
   let maxC = -1;
   for (const [r, row] of Object.entries(cd))
-    for (const [c, cell] of Object.entries(row)) if (cell && cell.v !== undefined && cell.v !== null && cell.v !== "") (maxR = Math.max(maxR, +r)), (maxC = Math.max(maxC, +c));
+    for (const [c, cell] of Object.entries(row)) if (cell && cell.v !== undefined && cell.v !== null && cell.v !== "") { maxR = Math.max(maxR, +r); maxC = Math.max(maxC, +c); }
   const out: string[][] = [];
   for (let r = 0; r <= maxR; r++) out.push(Array.from({ length: maxC + 1 }, (_, c) => String(cd[r]?.[c]?.v ?? "")));
   return out;
@@ -180,22 +180,22 @@ export async function xlsxToWorkbook(buf: ArrayBuffer, id: string, title: string
           out.v = toSerial(val);
           out.t = 2;
           if (!cell.numFmt || cell.numFmt === "General") (cell as { numFmt: string }).numFmt = "yyyy-mm-dd";
-        } else if (typeof val === "number") (out.v = val), (out.t = 2);
-        else if (typeof val === "boolean") (out.v = val ? 1 : 0), (out.t = 3);
-        else if (typeof val === "string") (out.v = val), (out.t = 1);
+        } else if (typeof val === "number") { out.v = val; out.t = 2; }
+        else if (typeof val === "boolean") { out.v = val ? 1 : 0; out.t = 3; }
+        else if (typeof val === "string") { out.v = val; out.t = 1; }
         else if (typeof val === "object") {
           const o = val as { formula?: string; sharedFormula?: string; result?: unknown; richText?: { text: string }[]; text?: string; error?: string };
-          if (o.richText) (out.v = o.richText.map((r) => r.text).join("")), (out.t = 1);
-          else if (o.error) (out.v = o.error), (out.t = 1);
+          if (o.richText) { out.v = o.richText.map((r) => r.text).join(""); out.t = 1; }
+          else if (o.error) { out.v = o.error; out.t = 1; }
           else if (o.formula || o.sharedFormula) {
             const f = o.formula ?? cell.formula;
             if (f) out.f = `=${f}`;
             const r = o.result;
-            if (r instanceof Date) (out.v = toSerial(r)), (out.t = 2);
-            else if (typeof r === "number") (out.v = r), (out.t = 2);
-            else if (typeof r === "boolean") (out.v = r ? 1 : 0), (out.t = 3);
-            else if (typeof r === "string") (out.v = r), (out.t = 1);
-            else if (r && typeof r === "object" && "error" in (r as object)) (out.v = (r as { error: string }).error), (out.t = 1);
+            if (r instanceof Date) { out.v = toSerial(r); out.t = 2; }
+            else if (typeof r === "number") { out.v = r; out.t = 2; }
+            else if (typeof r === "boolean") { out.v = r ? 1 : 0; out.t = 3; }
+            else if (typeof r === "string") { out.v = r; out.t = 1; }
+            else if (r && typeof r === "object" && "error" in (r as object)) { out.v = (r as { error: string }).error; out.t = 1; }
           } else if (o.text !== undefined) {
             const text = String(o.text);
             out.v = text;

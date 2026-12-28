@@ -24,8 +24,13 @@ export interface AiCallResult {
   headers?: Record<string, string>;
 }
 
+type AiOptions = Pick<CompletionRequest, "accept" | "temperature" | "models" | "reasoning" | "totalMs" | "wholeAnswer"> & {
+  /** A second model that re-checks the first answer. Counted as the same request. */
+  check?: { messages: (draft: string) => ChatMessage[]; models: readonly string[] };
+};
+
 /** Full AI request pipeline: identify → burst limit → quota → provider → record usage. */
-export async function runAi(headers: Headers, feature: AiFeature, messages: ChatMessage[], inputChars: number, maxTokens: number, options: Pick<CompletionRequest, "accept" | "temperature"> = {}): Promise<AiCallResult> {
+export async function runAi(headers: Headers, feature: AiFeature, messages: ChatMessage[], inputChars: number, maxTokens: number, options: AiOptions = {}): Promise<AiCallResult> {
   const rid = requestId();
   const session = await getSession();
   const subject: Subject = {
@@ -60,7 +65,17 @@ export async function runAi(headers: Headers, feature: AiFeature, messages: Chat
 
   const started = Date.now();
   try {
-    const result = await provider.complete({ messages, maxTokens, ...options });
+    const { check, ...request } = options;
+    let result = await provider.complete({ messages, maxTokens, ...request });
+    if (check) {
+      // Only with time to spare, and the first answer stands if the check fails.
+      const left = 56_000 - (Date.now() - started);
+      if (left >= 12_000) {
+        result = await provider
+          .complete({ ...request, messages: check.messages(result.text), maxTokens, models: check.models, totalMs: left })
+          .catch(() => (logEvent("ai.check_failed", { rid, feature }), result));
+      }
+    }
     await store.record(subject, usageBucket(feature), 1).catch(() => logEvent("ai.record_failed", { rid }));
     await track("ai", `${feature}:ok`);
     logEvent("ai.ok", { rid, feature, plan: subject.plan, model: result.model, ms: Date.now() - started, inChars: inputChars });

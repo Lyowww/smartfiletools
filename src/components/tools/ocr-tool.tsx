@@ -8,21 +8,34 @@ import { cn } from "@/lib/core/cn";
 import { copyText, downloadBlob } from "@/lib/core/download";
 import { recordActivity } from "@/lib/core/history";
 import { trackFileProcessed } from "@/lib/gtag";
+import { fileToAiImages } from "@/lib/ai/images";
+import { MAX_AI_IMAGES } from "@/lib/ai/image-limits";
+import { cleanAnswer } from "@/lib/exam/solution";
 import { OCR_LANGUAGES, type OcrLanguageCode } from "@/lib/ocr/languages";
 import { confidenceLabel, TesseractOcrEngine, type OcrResult } from "@/lib/ocr/tesseract";
 import { fmt } from "@/i18n/dictionaries";
 import { localizeMessage } from "@/i18n/errors";
 import { useT } from "@/i18n/provider";
 import { CLIENT_LIMITS, MAX_BYTES } from "./pdf/use-pdf-file";
+import { useAi } from "./ai/use-ai";
 
 interface PageResult extends OcrResult {
   label: string;
 }
 
-/** Image/PDF → text. Selectable PDF text is extracted directly; scanned pages go through OCR. */
-export function OcrTool({ defaultLangs = ["eng"], onText }: { defaultLangs?: OcrLanguageCode[]; onText?: (text: string) => void }) {
+/**
+ * Image/PDF → text, two ways. "AI" sends the pictures to the model, which keeps formulas and symbols.
+ * "On this device" runs Tesseract and uploads nothing; there, selectable PDF text is extracted directly.
+ */
+export function OcrTool({ defaultLangs = ["eng"], onText, allowAi = true }: { defaultLangs?: OcrLanguageCode[]; onText?: (text: string) => void; allowAi?: boolean }) {
   const t = useT();
   const o = t.app.ocr;
+  const { status: aiStatus, request } = useAi();
+  const [mode, setMode] = useState<"ai" | "device">("ai");
+  // Before the status arrives AI is assumed; if it then fails, the file is read on the device instead.
+  const aiOff = !allowAi || (aiStatus !== null && (!aiStatus.configured || aiStatus.remaining <= 0));
+  const useAiMode = mode === "ai" && !aiOff;
+  const [byAi, setByAi] = useState(false);
   const [langs, setLangs] = useState<OcrLanguageCode[]>(defaultLangs);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -44,13 +57,42 @@ export function OcrTool({ defaultLangs = ["eng"], onText }: { defaultLangs?: Ocr
 
   const toggleLang = (c: OcrLanguageCode) => setLangs((cur) => (cur.includes(c) ? (cur.length > 1 ? cur.filter((x) => x !== c) : cur) : [...cur, c]));
 
+  /** Reads the file with the AI. Returns why it couldn't, or null when done. */
+  async function runAi(target: File): Promise<string | null> {
+    setStatus({ label: o.aiReading, progress: 0.1 });
+    const { images, total } = await fileToAiImages(target, CLIENT_LIMITS.ocrPagesPerJob);
+    const parts: string[] = [];
+    for (let i = 0; i < images.length; i += MAX_AI_IMAGES) {
+      setStatus({ label: o.aiReading, progress: Math.max(0.1, i / images.length) });
+      const res = await request({ feature: "ocr", images: images.slice(i, i + MAX_AI_IMAGES) });
+      if (res.status === "error") return res.message;
+      parts.push(cleanAnswer(res.text));
+    }
+    const joined = parts.join("\n\n").trim();
+    setByAi(true);
+    setResults([{ label: o.image, text: joined, confidence: 100, rotationDegrees: 0 }]);
+    setText(joined);
+    if (total > images.length) setNote(fmt(o.onlyFirst, { l: images.length, c: total }));
+    if (!joined) setError(o.noText);
+    recordActivity({ tool: "ocr", label: "OCR (AI)", fileName: target.name });
+    if (joined) trackFileProcessed("ocr");
+    return null;
+  }
+
   async function run(target: File) {
     setError(null);
     setNote(null);
     setResults(null);
     setCopied(false);
-    engine.current ??= new TesseractOcrEngine();
+    setByAi(false);
+    let fallback: string | null = null;
     try {
+      if (useAiMode) {
+        fallback = await runAi(target).catch(() => t.app.err.aiUnavailable);
+        if (fallback === null) return;
+        setNote(fmt(o.aiFallback, { reason: fallback }));
+      }
+      engine.current ??= new TesseractOcrEngine();
       let images: { blob: Blob; label: string }[] = [{ blob: target, label: o.image }];
       if (target.type === "application/pdf" || target.name.toLowerCase().endsWith(".pdf")) {
         setStatus({ label: o.readingPdf, progress: 0 });
@@ -61,7 +103,7 @@ export function OcrTool({ defaultLangs = ["eng"], onText }: { defaultLangs?: Ocr
           const txt = textLayer.pages.join("\n\n").trim();
           setResults([{ label: o.textLayer, text: txt, confidence: 100, rotationDegrees: 0 }]);
           setText(txt);
-          setNote(o.nativeNote);
+          if (!fallback) setNote(o.nativeNote);
           setStatus(null);
           recordActivity({ tool: "ocr", label: "PDF text extracted", fileName: target.name });
           if (txt) trackFileProcessed("ocr");
@@ -70,7 +112,7 @@ export function OcrTool({ defaultLangs = ["eng"], onText }: { defaultLangs?: Ocr
         const limit = CLIENT_LIMITS.ocrPagesPerJob;
         const count = textLayer.pages.length;
         const pages = Array.from({ length: Math.min(count, limit) }, (_, i) => i);
-        if (count > limit) setNote(fmt(o.onlyFirst, { l: limit, c: count }));
+        if (count > limit && !fallback) setNote(fmt(o.onlyFirst, { l: limit, c: count }));
         const rendered = await renderPdfPages(bytes, { scale: 2, pages, onProgress: (d, t) => setStatus({ label: fmt(o.preparing, { d, t }), progress: d / t }) });
         images = rendered.map((r) => ({ blob: r.blob, label: fmt(t.app.pdf.pageWord, { n: r.index + 1 }) }));
       }
@@ -104,6 +146,35 @@ export function OcrTool({ defaultLangs = ["eng"], onText }: { defaultLangs?: Ocr
 
   return (
     <div className="space-y-4">
+      {allowAi && (
+        <GlassCard className="space-y-3 p-5">
+          <p className="text-sm font-medium">{o.modeLabel}</p>
+          <div className="flex flex-wrap gap-2" role="group" aria-label={o.modeLabel}>
+            {(["ai", "device"] as const).map((m) => {
+              const on = (m === "ai") === useAiMode;
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={on}
+                  disabled={Boolean(status) || (m === "ai" && aiOff)}
+                  onClick={() => setMode(m)}
+                  className={cn(
+                    "flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition disabled:opacity-50",
+                    on ? "bg-accent-soft text-fg ring-2 ring-[var(--ring)]" : "bg-[var(--line)] text-muted hover:text-fg",
+                  )}
+                >
+                  {on && <Icon name="check" className="size-4 text-accent" />}
+                  {m === "ai" ? o.modeAi : o.modeDevice}
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-xs text-muted">{useAiMode ? o.modeAiNote : o.modeDeviceNote}</p>
+        </GlassCard>
+      )}
+
+      {!useAiMode && (
       <GlassCard className="space-y-3 p-5">
         <p className="text-sm font-medium">{o.langs}</p>
         <div className="flex flex-wrap gap-2" role="group" aria-label={o.langsAria}>
@@ -126,13 +197,14 @@ export function OcrTool({ defaultLangs = ["eng"], onText }: { defaultLangs?: Ocr
         </div>
         {hyBeta && <p className="text-xs text-muted">{hyBeta}</p>}
       </GlassCard>
+      )}
 
       {!file ? (
         <Dropzone
           accept={["image", "pdf"]}
           capture
           maxBytes={MAX_BYTES}
-          hint={o.hint}
+          hint={useAiMode ? o.hintAi : o.hint}
           onFiles={(f) => {
             if (!f[0]) return;
             pick(f[0]);
@@ -176,7 +248,7 @@ export function OcrTool({ defaultLangs = ["eng"], onText }: { defaultLangs?: Ocr
       {status && (
         <GlassCard className="p-5" aria-live="polite">
           <Progress value={status.progress} label={status.label} />
-          <p className="mt-2 text-xs text-subtle">{o.firstRun}</p>
+          {!useAiMode && <p className="mt-2 text-xs text-subtle">{o.firstRun}</p>}
         </GlassCard>
       )}
       {note && <Notice tone="info">{note}</Notice>}
@@ -185,11 +257,17 @@ export function OcrTool({ defaultLangs = ["eng"], onText }: { defaultLangs?: Ocr
       {results && text.trim() && (
         <GlassCard strong className="animate-fade-up space-y-3 p-5">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={conf.tone === "good" ? "success" : conf.tone === "warn" ? "warning" : "danger"}>{confText}</Badge>
-            <span className="text-xs text-subtle">{fmt(o.avg, { n: Math.round(avgConfidence) })}</span>
+            {byAi ? (
+              <Badge tone="success">{o.aiBadge}</Badge>
+            ) : (
+              <>
+                <Badge tone={conf.tone === "good" ? "success" : conf.tone === "warn" ? "warning" : "danger"}>{confText}</Badge>
+                <span className="text-xs text-subtle">{fmt(o.avg, { n: Math.round(avgConfidence) })}</span>
+              </>
+            )}
             {results.some((r) => r.rotationDegrees !== 0) && <span className="text-xs text-subtle">{o.orient}</span>}
           </div>
-          <p className="text-sm text-muted">{o.review}</p>
+          <p className="text-sm text-muted">{byAi ? o.aiReview : o.review}</p>
           <Textarea value={text} onChange={(e) => setText(e.target.value)} className="min-h-72 text-[15px]" aria-label={o.textAria} lang={langs.includes("hye") ? "hy" : undefined} />
           <div className="flex flex-wrap gap-2">
             <Button icon="copy" variant="secondary" onClick={async () => setCopied(await copyText(text))}>

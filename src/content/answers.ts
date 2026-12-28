@@ -63,14 +63,14 @@ export const TOOL_ANSWERS: Record<string, A> = {
     ru: "SmartFileTools «Метаданные PDF» — бесплатный онлайн-инструмент, который показывает и редактирует заголовок, автора, тему и ключевые слова PDF в браузере.",
   },
   "image-to-text": {
-    en: "SmartFileTools Image to Text is a free online OCR tool that extracts editable text from photos and scans in English, Russian and Armenian, running in your browser so the image is not uploaded.",
-    hy: "SmartFileTools Նկարից տեքստը անվճար առցանց OCR գործիք է, որը լուսանկարներից և սկաներից հանում է խմբագրելի տեքստ՝ անգլերեն, ռուսերեն և հայերեն, աշխատում է բրաուզերում, ուստի նկարը չի վերբեռնվում։",
-    ru: "SmartFileTools «Изображение в текст» — бесплатный онлайн-OCR, который извлекает редактируемый текст из фото и сканов на английском, русском и армянском; работает в браузере, поэтому изображение не загружается.",
+    en: "SmartFileTools Image to Text is a free online OCR tool that turns photos and scans into editable text in English, Russian and Armenian, including formulas and symbols with AI, or entirely on your device without uploading the image.",
+    hy: "SmartFileTools Նկարից տեքստը անվճար առցանց OCR գործիք է, որը լուսանկարներից և սկաներից հանում է խմբագրելի տեքստ՝ անգլերեն, ռուսերեն և հայերեն. AI-ով կարդում է նաև բանաձևեր և նշաններ, իսկ սարքի ռեժիմում նկարը չի վերբեռնվում։",
+    ru: "SmartFileTools «Изображение в текст» — бесплатный онлайн-OCR, который превращает фото и сканы в редактируемый текст на английском, русском и армянском: с ИИ читает и формулы с символами, а в режиме на устройстве изображение не загружается.",
   },
   "armenian-ocr": {
-    en: "SmartFileTools Armenian OCR is a free online tool that recognises Armenian (Հայերեն) text in images and scans in your browser, without uploading the image; Armenian recognition is in beta, so review the result.",
-    hy: "SmartFileTools Հայերեն OCR-ը անվճար առցանց գործիք է, որը նկարներում և սկաններում ճանաչում է հայերեն տեքստը՝ բրաուզերում, առանց նկարը վերբեռնելու. հայերենի ճանաչումը բետա է, ուստի ստուգեք արդյունքը։",
-    ru: "SmartFileTools «Армянский OCR» — бесплатный онлайн-инструмент, который распознаёт армянский текст на изображениях и сканах в браузере, без загрузки изображения; распознавание армянского в бета-версии, поэтому проверяйте результат.",
+    en: "SmartFileTools Armenian OCR is a free online tool that recognises Armenian (Հայերեն) text in images and scans, with AI for the best accuracy or on your device without uploading the image; review the result.",
+    hy: "SmartFileTools Հայերեն OCR-ը անվճար առցանց գործիք է, որը նկարներում և սկաններում ճանաչում է հայերեն տեքստը՝ AI-ով՝ առավելագույն ճշգրտության համար, կամ ձեր սարքում՝ առանց նկարը վերբեռնելու. ստուգեք արդյունքը։",
+    ru: "SmartFileTools «Армянский OCR» — бесплатный онлайн-инструмент, который распознаёт армянский текст на изображениях и сканах: с ИИ для максимальной точности или на вашем устройстве без загрузки изображения; проверяйте результат.",
   },
   convert: {
     en: "SmartFileTools File converter is a free online converter that turns PDF, Word, Excel, PowerPoint, images, HTML, Markdown, CSV, JSON and other formats into one another in your browser, without uploading the file.",

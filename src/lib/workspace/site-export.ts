@@ -148,7 +148,10 @@ function resolve(base: string, rel: string): string {
   const clean = rel.split(/[?#]/)[0]!;
   const parts = (clean.startsWith("/") ? clean.slice(1) : base + clean).split("/");
   const out: string[] = [];
-  for (const p of parts) p === ".." ? out.pop() : p !== "." && p !== "" && out.push(p);
+  for (const p of parts) {
+    if (p === "..") out.pop();
+    else if (p !== "." && p !== "") out.push(p);
+  }
   return out.join("/");
 }
 
